@@ -1,0 +1,258 @@
+# USC Simulator: Campus Build Spec
+
+## 1. Overview
+
+**Goal:** A browser-based 3D model of USC's University Park campus that is recognizably USC and that you can **walk around at street level**, as well as view from above.
+
+**In scope:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **first-person walking with collision**, and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
+
+**Out of scope for now:** gameplay, NPCs, multiplayer, interiors, mobile/touch support, clickable buildings (see Stretch list).
+
+**Input devices:** must be fully usable with **a laptop trackpad and keyboard only**. No mouse, right-click, or scroll wheel required.
+
+**Definition of done:** a public URL where someone who knows USC can walk from Tommy Trojan down Trousdale Parkway to Doheny, and fly over to the Coliseum, recognizing everything without being told.
+
+## 2. Tech stack and structure
+
+- **Node.js** (LTS) and **Git** installed locally
+- **Vite** for project setup and the local dev server
+- **Three.js** for 3D, in plain JavaScript (no React)
+- **osmtogeojson** (npm) to convert OSM data, including buildings with courtyards
+- **OpenStreetMap** data via the Overpass API, downloaded once and saved as files
+- **Cloudflare Pages** for free hosting
+- **@gltf-transform/cli** (npm) to shrink downloaded 3D models
+- **No Blender.** Landmarks are built in code from a shared kit of parts (towers, arches, pitched roofs, stone bands, columns). The one exception is Tommy Trojan, which uses a downloaded Sketchfab model (see section 6).
+
+```
+usc-sim/
+├── SPEC.md
+├── index.html
+├── reference/               # photos of each landmark (NOT deployed)
+├── scripts/
+│   └── fetch-osm.js         # one-time download of campus data
+├── public/
+│   ├── data/                # saved GeoJSON files + heights.json
+│   ├── textures/            # brick, stone, grass, asphalt, concrete
+│   └── models/              # downloaded, compressed .glb files (Tommy Trojan)
+└── src/
+    ├── main.js              # scene, renderer, loop, mode switching
+    ├── config.js            # bounding box, colors, speeds, landmark camera spots
+    ├── projection.js        # lat/lon → meters
+    ├── buildings.js
+    ├── ground.js
+    ├── trees.js
+    ├── lighting.js
+    ├── landmarks/
+    │   ├── kit.js           # shared parts: archedWindow, tower, hippedRoof, stoneBand, column
+    │   ├── doheny.js        # one file per landmark, built from kit.js
+    │   └── tommy-trojan.js  # loads the .glb model
+    ├── credits.js           # list of all attributions (OSM, models)
+    ├── controls/
+    │   ├── map-controls.js  # overhead view
+    │   ├── walk-controls.js # first-person walking
+    │   ├── collision.js     # 2D collision against building outlines
+    │   └── fly-to.js        # smooth camera moves to landmarks
+    └── ui/
+        ├── hud.js           # landmark buttons, attribution, help overlay
+        └── compass.js
+```
+
+**Rule:** each file does one job. If a file passes about 300 lines, split it.
+
+## 3. Data
+
+**Source:** OSM via Overpass, fetched once by `scripts/fetch-osm.js` and saved to `public/data/`. The site loads these local files and never calls Overpass live.
+
+**Bounding box** (approximate; check against a map and adjust before Phase 1):
+
+| Edge  | Value      | Roughly                                 |
+|-------|------------|-----------------------------------------|
+| North | 34.0290    | just north of USC Village (30th St)     |
+| South | 34.0125    | south side of the Coliseum              |
+| West  | −118.2920  | Vermont Ave                             |
+| East  | −118.2800  | Figueroa St                             |
+
+That's roughly 1.1 km × 1.8 km.
+
+**Layers to fetch:**
+
+| File | OSM query |
+|---|---|
+| buildings.geojson | `way["building"]`, `relation["building"]` |
+| roads.geojson | `way["highway"~"primary\|secondary\|tertiary\|residential\|service"]` |
+| paths.geojson | `way["highway"~"footway\|pedestrian\|path\|cycleway\|steps"]` |
+| green.geojson | `landuse=grass`, `leisure=park\|garden\|pitch`, `natural=wood` |
+| plazas.geojson | `area:highway`, `place=square`, `highway=pedestrian` areas |
+| trees.geojson | `node["natural"="tree"]` |
+| water.geojson | `natural=water`, `amenity=fountain` |
+
+Convert all of it with `osmtogeojson` so buildings with courtyards (multipolygon relations) come out correctly.
+
+**Projection:** local meters around the bounding box center $(\phi_0, \lambda_0)$:
+
+$$x = (\lambda - \lambda_0)\cdot 111{,}320 \cdot \cos\phi_0, \qquad z = -(\phi - \phi_0)\cdot 110{,}540$$
+
+1 scene unit = 1 meter. North is $-z$.
+
+**Building height rules,** in priority order:
+
+1. An override in `public/data/heights.json` (keyed by OSM ID). Expect to fill in a few dozen of these; OSM height data for USC is patchy. Measure heights with the ruler tool in Google Earth's 3D view.
+2. The `height` tag
+3. `building:levels` × 3.5 m
+4. Default: 10 m
+
+**Attribution:** show "© OpenStreetMap contributors" in a corner of the screen at all times, plus a credit line for every outside 3D model (see section 6). All credits live in `src/credits.js`. Never add an outside model without checking its license first.
+
+## 4. Build phases
+
+Do these in order. Don't start the next phase until the current one meets its acceptance criteria. Commit to Git after each phase.
+
+### Phase 0: Setup
+- Install Node.js and Git; create the Vite project; create a GitHub repo
+- Blank Three.js scene with sky color, a ground plane, and a few test boxes
+- Deploy to Cloudflare Pages (connected to the GitHub repo so every push redeploys)
+- ✅ **Done when:** the live URL shows sky and ground, and you can look around with the trackpad
+
+### Phase 1: Data download
+- `fetch-osm.js` saves all layers from section 3
+- ✅ **Done when:** the files exist in `public/data/` and the script prints how many items each layer has
+
+### Phase 2: Buildings
+- Extrude every building footprint, handling holes (courtyards)
+- One plain material for now
+- Merge all buildings into as few meshes as possible, **but keep each building's OSM ID** as a vertex attribute (so clickable buildings can be added later cheaply)
+- Save building outlines in a form `collision.js` can use in Phase 3
+- ✅ **Done when:** a top-down view matches Google Maps' layout for campus, the Village, and the Coliseum area, with no missing or inside-out buildings
+
+### Phase 3: Walking and map view (the core experience)
+Two modes. Press **Tab** (or click the mode button) to switch.
+
+**Map view** (overhead):
+- Two-finger scroll or pinch: zoom
+- One-finger click-drag: pan across the ground
+- Keyboard: **Q/E** rotate, **R/F** tilt, **arrow keys/WASD** pan (because trackpads can't easily right-drag)
+- Limits: camera never goes below the horizon (`maxPolarAngle` a bit under $\pi/2$), can't pan off the bounding box, zoom between ~20 m and ~2,000 m
+- **Double-click on the ground: drop into walk mode at that spot**
+
+**Walk mode** (first-person):
+- Click to capture the pointer (`PointerLockControls`); moving a finger on the trackpad looks around
+- **WASD or arrow keys** to move; **Shift** to run
+- Eye height 1.7 m; walk 1.5 m/s; run 5 m/s
+- **Esc** releases the pointer; **Tab** returns to map view above your current position
+- **Collision:** campus is flat, so this is 2D. The player is a circle (radius 0.3 m) tested against building outline segments. On contact, slide along the wall instead of stopping dead. Use a simple grid so only nearby buildings are checked.
+- Can't walk outside the bounding box
+
+**Both modes:**
+- A help overlay listing the controls, shown on first load and on **H**
+- ✅ **Done when:** using only a trackpad and keyboard, you can drop onto Trousdale, walk to the end without passing through any building, slide smoothly along walls, and switch back to map view
+
+### Phase 4: Ground
+- Flat layers with small height offsets to prevent flickering: grass ($y=0$), plazas ($y=0.02$), roads ($y=0.04$), paths ($y=0.06$)
+- Roads and paths become strips with widths based on type (primary 14 m, secondary 11 m, tertiary 9 m, residential 7 m, service 4 m, footway/path 3 m, pedestrian 6 m)
+- Water and fountains as a separate blue layer
+- ✅ **Done when:** Trousdale Parkway and Alumni Park are clearly readable from above, and paths look right underfoot in walk mode
+
+### Phase 5: Lighting and atmosphere
+- Directional sun with soft shadows, hemisphere fill light, light fog toward the edges
+- **Shadows must look sharp at street level:** use cascaded shadow maps (`three/addons/csm/CSM.js`), or a shadow area that follows the player. One shadow map over the whole area will be too blurry.
+- Tone mapping (ACES Filmic) and sRGB output color space
+- Gradient sky
+- ✅ **Done when:** the scene reads as a sunny LA afternoon, buildings cast crisp shadows when you're walking, and fps stays at target
+
+### Phase 6: Materials and roofs
+- Tiling textures: red brick, cream stone trim band, asphalt, grass, concrete
+- **Textures sized in real meters,** so bricks are the same size on every building: each wall's horizontal texture coordinate = running distance along the footprint edge in meters; vertical = height in meters
+- Simple window pattern on walls (texture only; no real geometry)
+- Roofs: flat by default; use `roof:shape` (hipped, gabled) when tagged
+- ✅ **Done when:** it reads as USC's brick campus, not gray boxes, both from above and at eye level
+
+### Phase 7: Trees
+- Low-poly trees at OSM tree points, plus scattered fill in parks and along Trousdale (OSM tree coverage may be sparse)
+- Drawn with instancing (one draw call per tree type)
+- Two or three tree types, including a palm
+- Trees are **not** collision objects (keeps walking smooth)
+- ✅ **Done when:** campus looks leafy and performance stays at target
+
+### Phase 8: Landmarks
+- **First build `kit.js`:** reusable functions for arched windows, towers, hipped and gabled roofs, stone bands, and columns. Doheny, Bovard, and Mudd share a brick-and-stone Romanesque style, so they reuse the same parts.
+- Replace the auto-extruded version of each section 6 landmark with one built from kit parts on top of its OSM footprint, one file each in `src/landmarks/`
+- **Detail budget:** real 3D shapes only for what people look at: the entrance, the tower, the arches. Everything else (brick pattern, window frames, carving) is texture.
+- **Workflow per landmark:** gather photos into `reference/` (front, sides, aerial) → build the rough shape → screenshot it from the same angle as a photo → fix what's off → repeat
+- **Tommy Trojan** loads from `public/models/tommy-trojan.glb` with `GLTFLoader`. Scale it to real size (about 4 m tall including the base) and set its position and rotation in `config.js`.
+- Each landmark's collision outline still comes from OSM so walking keeps working
+- ✅ **Done when:** a USC student can name each landmark on sight, and each one holds up next to a real photo from the same angle, both from above and standing in front of it
+
+### Phase 9: Camera and polish
+- Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
+- Compass in a corner
+- Names float above landmarks
+- Loading screen while data loads
+- ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
+
+### Stretch list
+- Hover/click a building to see its name (OSM IDs are already stored from Phase 2)
+- Minimap with "you are here" dot
+- Street name labels
+- Footstep sounds
+- Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues, like Hecuba in USC Village
+- Day/night
+
+## 5. Visual style guide
+
+- **Overall feel:** warm, sunny, slightly stylized. Clean, not photorealistic.
+- **Palette:**
+  - Brick walls `#B5563C`, stone trim `#E8DCC4`, roofs `#8C4A32`
+  - Grass `#7FAF5F`, asphalt `#4A4A4E`, paths/plazas `#D8CFC0`
+  - Sky `#BFD9F2`, water `#5FA8D3`
+  - Accent (signage, UI): cardinal `#990000` and gold `#FFCC00`
+- **Lighting:** sun from the southwest around 4 p.m. for long, warm shadows.
+- **UI:** minimal. Landmark buttons along the bottom, mode toggle and compass in a corner, attribution in a corner.
+
+## 6. Landmarks and performance
+
+**Landmarks** (priority order):
+
+1. Doheny Memorial Library
+2. Bovard Auditorium (with its tower)
+3. Tommy Trojan statue
+4. Los Angeles Memorial Coliseum (bowl and peristyle arches; OSM gives only an outline, so this must be built in code)
+5. Mudd Hall (with its tower)
+6. USC Village (central plaza and Hecuba statue)
+7. Leavey Library
+8. Ronald Tutor Campus Center
+9. Alumni Park fountain
+
+**Outside 3D models:**
+
+| Landmark | Source | License | Required credit |
+|---|---|---|---|
+| Tommy Trojan | [Sketchfab, by zenith_3d](https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be) | CC BY 4.0 | "Tommy Trojan" by zenith_3d (Sketchfab), CC BY 4.0, linked to the model page |
+
+The original has about 1 million triangles, far too heavy. Download it as glTF/GLB, then shrink it before putting it in `public/models/`:
+
+```
+npx @gltf-transform/cli optimize tommy.glb public/models/tommy-trojan.glb --simplify-ratio 0.04 --texture-size 1024
+```
+
+**Every outside model must be under 2 MB after compression** and use the GLB format.
+
+**Performance budget:**
+- 60 fps on a normal laptop, **in walk mode at street level** as well as map view
+- Under 200 draw calls (merge buildings by material, instance trees)
+- Total download under 10 MB
+- Initial load under 5 seconds on decent Wi-Fi
+
+## 7. How to work with your AI coding tool
+
+- Start each session with: *"Read SPEC.md. We are on Phase X. Only do Phase X."*
+- I'm new to JavaScript and Three.js, so ask the AI to **tell me exactly what commands to run and what I should see** in the browser at the end.
+- Ask for one phase at a time, and check its acceptance criteria yourself in the browser.
+- When something looks wrong, describe what you see and paste a screenshot plus any red errors from the browser console (open with **Cmd+Option+J** in Chrome on Mac, **Ctrl+Shift+J** on Windows).
+- Commit to Git every time something works, so you can always go back.
+- If the AI wants to add something not in the spec, say no and add it to the Stretch list instead.
+
+## Open questions to decide later
+
+- Should it show day/night?
+- Is the long-term plan gameplay, or pure exploration?
+- Should Exposition Park beyond the Coliseum (museums, rose garden) be included?
