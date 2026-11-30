@@ -1,15 +1,19 @@
-// Scene, renderer, and render loop.
+// Scene, renderer, render loop, and switching between map view and walk mode.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BBOX } from './config.js';
-import { project } from './projection.js';
+import { START, GOLD, CARDINAL } from './config.js';
 import { loadBuildings } from './buildings.js';
+import { createCharacter } from './character.js';
+import { createCollision } from './controls/collision.js';
+import { createMapControls } from './controls/map-controls.js';
+import { createWalkControls } from './controls/walk-controls.js';
+import { createHud } from './ui/hud.js';
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
 
 // Scene and sky color
 const scene = new THREE.Scene();
@@ -17,7 +21,6 @@ scene.background = new THREE.Color('#BFD9F2');
 
 // Camera (1 unit = 1 meter; Tommy Trojan is at 0, 0, 0; north is -z)
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 8000);
-camera.position.set(250, 350, 500);
 
 // Lights
 scene.add(new THREE.HemisphereLight('#ffffff', '#7FAF5F', 1.2));
@@ -33,40 +36,127 @@ const ground = new THREE.Mesh(
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-// Buildings. The outlines are kept for collision in Phase 3.
-let buildingOutlines = [];
+// Character, standing at the "you are here" spot until walk mode moves it
+const character = createCharacter();
+character.group.position.set(START.x, 0, START.z);
+scene.add(character.group);
+
+// "You are here" marker: a pin above the character, only shown in map view
+const marker = new THREE.Group();
+const pin = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.4, 16), new THREE.MeshBasicMaterial({ color: CARDINAL }));
+pin.rotation.x = Math.PI; // point down
+pin.position.y = 0.7;
+const pinTop = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), new THREE.MeshBasicMaterial({ color: GOLD }));
+pinTop.position.y = 1.6;
+marker.add(pin, pinTop);
+scene.add(marker);
+
+// Controls
+const mapControls = createMapControls(camera, canvas);
+const walkControls = createWalkControls(camera, canvas, character);
+let mode = 'map';
+let collision = null;
+
+const hud = createHud({ onToggleMode: toggleMode });
+
+function setCameraNear(near) {
+  camera.near = near;
+  camera.updateProjectionMatrix();
+}
+
+function enterMap() {
+  const { x, z } = walkControls.position;
+  const rotation = walkControls.yaw; // keep facing the same way
+  walkControls.exit();
+  mode = 'map';
+  setCameraNear(1);
+  mapControls.enabled = true;
+  mapControls.lookAt(x, z, 150, rotation, 0.9); // above your current position
+  marker.visible = true;
+  hud.setMode('map');
+  updateHint();
+}
+
+function enterWalk(x, z, facing) {
+  mode = 'walk';
+  mapControls.enabled = false;
+  setCameraNear(0.1);
+  marker.visible = false;
+  walkControls.enter(x, z, facing);
+  hud.setMode('walk');
+  updateHint();
+}
+
+function toggleMode() {
+  if (mode === 'map') {
+    const { x, z } = walkControls.position;
+    enterWalk(x, z, walkControls.yaw); // back to where you last stood
+  } else {
+    enterMap();
+  }
+}
+
+function updateHint() {
+  if (mode === 'map') hud.setHint('Double-click the ground to walk there, or press Tab to walk from the pin');
+  else if (document.pointerLockElement !== canvas) hud.setHint('Click to look around');
+  else hud.setHint('');
+}
+document.addEventListener('pointerlockchange', updateHint);
+
+// Walk mode: click to capture the pointer
+canvas.addEventListener('click', () => {
+  if (mode === 'walk') walkControls.capturePointer();
+});
+
+// Map view: double-click the ground to drop into walk mode there
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const pointer = new THREE.Vector2();
+const dropPoint = new THREE.Vector3();
+canvas.addEventListener('dblclick', (event) => {
+  if (mode !== 'map') return;
+  pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  if (!raycaster.ray.intersectPlane(groundPlane, dropPoint)) return;
+  const buildings = scene.getObjectByName('buildings');
+  const onBuilding = buildings && raycaster.intersectObject(buildings).length > 0;
+  if (onBuilding || (collision && collision.isInsideBuilding(dropPoint.x, dropPoint.z))) {
+    hud.setHint("Can't walk on a building. Double-click open ground instead.");
+    return;
+  }
+  // Face the same way the map camera was facing
+  const facing = Math.atan2(camera.position.x - mapControls.target.x, camera.position.z - mapControls.target.z);
+  enterWalk(dropPoint.x, dropPoint.z, facing);
+});
+
+// Keys: Tab switches mode, H shows help, V switches third/first person
+window.addEventListener('keydown', (event) => {
+  if (event.code === 'Tab') {
+    event.preventDefault(); // stop Tab from moving browser focus
+    if (!event.repeat) {
+      hud.hideHelp();
+      toggleMode();
+    }
+  } else if (event.code === 'KeyH' && !event.repeat) {
+    hud.toggleHelp();
+  } else if (event.code === 'KeyV' && !event.repeat && mode === 'walk') {
+    walkControls.toggleFirstPerson();
+  }
+});
+
+// Buildings, then collision built from their outlines
 loadBuildings().then(({ mesh, outlines, count }) => {
   scene.add(mesh);
-  buildingOutlines = outlines;
-  console.log(`Loaded ${count} buildings`);
+  collision = createCollision(outlines);
+  walkControls.setCollision(collision);
+  console.log(`Loaded ${count} buildings, ${collision.segmentCount} wall segments`);
 });
 
-// Temporary controls until Phase 3:
-//   one-finger click-drag = orbit, two-finger scroll/pinch = zoom,
-//   Shift + click-drag or arrow keys = pan
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0, 0);
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI / 2 - 0.05; // never look from below the ground
-controls.minDistance = 20;
-controls.maxDistance = 3000;
-controls.keyPanSpeed = 20;
-controls.listenToKeyEvents(window);
+// Start in map view above the "you are here" spot
+walkControls.enter(START.x, START.z, START.yaw, false);
+enterMap();
 
-// TEMPORARY (Phase 2 check): press T for a straight-down view of the whole
-// area with north up, to compare against Google Maps.
-const boxNW = project(BBOX.west, BBOX.north);
-const boxSE = project(BBOX.east, BBOX.south);
-const boxCenter = { x: (boxNW.x + boxSE.x) / 2, z: (boxNW.z + boxSE.z) / 2 };
-window.addEventListener('keydown', (event) => {
-  if (event.code !== 'KeyT') return;
-  controls.target.set(boxCenter.x, 0, boxCenter.z);
-  // The tiny z offset keeps north at the top of the screen
-  camera.position.set(boxCenter.x, 1900, boxCenter.z + 0.01);
-  controls.update();
-});
-
-// TEMPORARY (Phase 2 check): fps and draw call readout in the top-left corner
+// TEMPORARY: fps and draw call readout in the top-left corner
 const readout = document.createElement('div');
 readout.style.cssText =
   'position:fixed;top:8px;left:8px;padding:4px 8px;background:rgba(0,0,0,.6);color:#fff;font:12px monospace;border-radius:4px';
@@ -82,8 +172,21 @@ window.addEventListener('resize', () => {
 });
 
 // Render loop
+let lastFrame = performance.now();
 renderer.setAnimationLoop(() => {
-  controls.update();
+  const frameStart = performance.now();
+  const dt = Math.min((frameStart - lastFrame) / 1000, 0.05); // cap so a paused tab doesn't cause a huge jump
+  lastFrame = frameStart;
+
+  if (mode === 'map') {
+    mapControls.update(dt);
+    // Keep the pin a readable size however far the camera is
+    const { x, z } = walkControls.position;
+    marker.position.set(x, 2.2, z);
+    marker.scale.setScalar(Math.max(1, camera.position.distanceTo(marker.position) / 45));
+  } else {
+    walkControls.update(dt);
+  }
   renderer.render(scene, camera);
 
   frames++;
@@ -97,3 +200,6 @@ renderer.setAnimationLoop(() => {
     lastReadout = now;
   }
 });
+
+// For checking things from the browser console
+window.__debug = { walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };

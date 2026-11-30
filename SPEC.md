@@ -4,7 +4,7 @@
 
 **Goal:** A browser-based 3D model of USC's University Park campus that is recognizably USC and that you can **walk around at street level**, as well as view from above.
 
-**In scope:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **first-person walking with collision**, and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
+**In scope:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **walking with collision** (third-person, with a first-person option), and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
 
 **Out of scope for now:** gameplay, NPCs, multiplayer, interiors, mobile/touch support, clickable buildings (see Stretch list).
 
@@ -42,6 +42,7 @@ usc-sim/
     ├── ground.js
     ├── trees.js
     ├── lighting.js
+    ├── character.js         # code-built walking character
     ├── landmarks/
     │   ├── kit.js           # shared parts: archedWindow, tower, hippedRoof, stoneBand, column
     │   ├── doheny.js        # one file per landmark, built from kit.js
@@ -49,7 +50,8 @@ usc-sim/
     ├── credits.js           # list of all attributions (OSM, models)
     ├── controls/
     │   ├── map-controls.js  # overhead view
-    │   ├── walk-controls.js # first-person walking
+    │   ├── walk-controls.js # third-/first-person walking
+    │   ├── keys.js          # which keys are held down
     │   ├── collision.js     # 2D collision against building outlines
     │   └── fly-to.js        # smooth camera moves to landmarks
     └── ui/
@@ -134,13 +136,17 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - Limits: camera never goes below the horizon (`maxPolarAngle` a bit under $\pi/2$), can't pan off the bounding box, zoom between ~20 m and ~2,000 m
 - **Double-click on the ground: drop into walk mode at that spot**
 
-**Walk mode** (first-person):
-- Click to capture the pointer (`PointerLockControls`); moving a finger on the trackpad looks around
-- **WASD or arrow keys** to move; **Shift** to run
-- Eye height 1.7 m; walk 1.5 m/s; run 5 m/s
+**Walk mode** (third-person by default; **V** switches between third-person and first-person):
+- Click to capture the pointer (Pointer Lock API); moving a finger on the trackpad orbits the camera around the character (third-person) or looks around (first-person)
+- **WASD or arrow keys** move the character relative to where the camera faces (W forward, S back, A/D sideways); **Shift** to run
+- Walk 1.5 m/s; run 5 m/s
+- **Character:** a simple stylized person built in code (`src/character.js`), about 1.75 m tall: body, head, arms, legs, in cardinal `#990000` and gold `#FFCC00`. Arms and legs swing while walking (faster when running) and stay still when idle. The character turns smoothly to face the direction it's moving.
+- **Third-person camera:** behind and slightly above the character (about 4 m back, 2 m up). If a building would come between the camera and the character, the camera pulls in closer so it never goes inside a wall.
+- **First-person camera:** eye height 1.7 m; the character is hidden
 - **Esc** releases the pointer; **Tab** returns to map view above your current position
-- **Collision:** campus is flat, so this is 2D. The player is a circle (radius 0.3 m) tested against building outline segments. On contact, slide along the wall instead of stopping dead. Use a simple grid so only nearby buildings are checked.
+- **Collision:** campus is flat, so this is 2D. The character is a circle (radius 0.3 m) tested against building outline segments. On contact, slide along the wall instead of stopping dead. Use a simple grid so only nearby buildings are checked.
 - Can't walk outside the bounding box
+- Walk mode starts at a "you are here" spot on Trousdale Parkway near Tommy Trojan (set in `config.js`), shown as a marker in map view
 
 **Both modes:**
 - A help overlay listing the controls, shown on first load and on **H**
@@ -196,6 +202,8 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - Footstep sounds
 - Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues, like Hecuba in USC Village
 - Day/night
+- Swap the code-built character for an animated model
+- Clip the map to a polygon that follows the real streets instead of a rectangle
 
 ## 5. Visual style guide
 
