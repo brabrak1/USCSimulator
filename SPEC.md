@@ -88,11 +88,11 @@ That's roughly 1.1 km × 1.8 km.
 
 Convert all of it with `osmtogeojson` so buildings with courtyards (multipolygon relations) come out correctly.
 
-**Projection:** local meters around the bounding box center $(\phi_0, \lambda_0)$:
+**Projection:** local meters around a **fixed origin** $(\phi_0, \lambda_0)$ at the Tommy Trojan statue (OSM node 2305853438: $\phi_0 = 34.0205678$, $\lambda_0 = -118.2854346$), stored as `ORIGIN` in `src/config.js`. The origin is independent of the bounding box, so changing the bounding box later never moves anything:
 
 $$x = (\lambda - \lambda_0)\cdot 111{,}320 \cdot \cos\phi_0, \qquad z = -(\phi - \phi_0)\cdot 110{,}540$$
 
-1 scene unit = 1 meter. North is $-z$.
+Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 
 **Building height rules,** in priority order:
 

@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "fetch-osm": "node scripts/fetch-osm.js"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "osmtogeojson": "^3.0.0-beta.5",
     "vite": "^8.4.0"
   }
 }
