@@ -4,6 +4,7 @@ import { START, GOLD, CARDINAL } from './config.js';
 import { loadBuildings } from './buildings.js';
 import { loadGround } from './ground.js';
 import { createLighting } from './lighting.js';
+import { createTextures } from './textures.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -26,7 +27,8 @@ const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerH
 const lighting = createLighting(scene, camera, renderer);
 
 // Ground layers: grass, plazas, roads, paths, water
-loadGround().then((ground) => {
+const textures = createTextures(renderer);
+loadGround(textures).then((ground) => {
   scene.add(ground);
   lighting.addShadows(ground, { cast: false });
 });
@@ -140,7 +142,7 @@ window.addEventListener('keydown', (event) => {
 });
 
 // Buildings, then collision built from their outlines
-loadBuildings().then(({ mesh, outlines, count }) => {
+loadBuildings(textures).then(({ mesh, outlines, count }) => {
   scene.add(mesh);
   lighting.addShadows(mesh);
   collision = createCollision(outlines);

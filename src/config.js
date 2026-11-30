@@ -57,6 +57,11 @@ export const WAY_WIDTH = {
 
 // Palette (SPEC section 5)
 export const COLORS = {
+  brick: '#B5563C',
+  mortar: '#C9B7A2', // between the bricks
+  stone: '#E8DCC4', // trim bands and window frames
+  roof: '#8C4A32',
+  concreteWall: '#CFC8BA', // stadiums, parking structures
   grass: '#7FAF5F',
   asphalt: '#4A4A4E',
   paving: '#D8CFC0', // paths and plazas
@@ -81,4 +86,30 @@ export const SUN = {
   intensity: 3.0,
   fillIntensity: 1.9, // hemisphere light that brightens the shadows
   exposure: 1.0,
+};
+
+// Textures and walls (SPEC Phase 6). All sizes are real meters, so bricks
+// and windows are the same size on every building.
+export const TILE = {
+  wall: { width: 4, height: 3.5 }, // one window bay: 4 m wide, one floor (3.5 m) tall
+  window: { width: 1.4, height: 2, sill: 0.9 }, // sill = height above the floor
+  brickLength: 0.4, // stylized: bigger than real bricks so they read from a distance
+  brickHeight: 0.125,
+  stone: { width: 2, height: 1 },
+  roof: { width: 2, height: 2 },
+  ground: { width: 4, height: 4 },
+  minWindowWall: 3, // walls shorter than this (meters) get plain brick, no windows
+};
+export const TRIM = { base: 0.5, top: 0.5 }; // height of the stone bands, meters
+
+// OSM building types drawn as plain concrete without windows
+export const PLAIN_BUILDING_TYPES = [
+  'stadium', 'grandstand', 'parking', 'garage', 'garages', 'roof', 'shed', 'industrial', 'warehouse', 'hangar',
+];
+
+export const ROOF = {
+  defaultRise: 3, // height of a pitched roof when roof:height isn't tagged, meters
+  rectangleFill: 0.8, // an outline filling this share of its bounding rectangle counts as a rectangle
+  insetDistance: 3, // hipped roofs on irregular outlines slope inward this far, meters
+  pitch: 0.6, // rise per meter of inset for those roofs
 };

@@ -51,6 +51,7 @@ function stripGeometry(features) {
     if (facesUp) positions.push(ax, 0, az, bx, 0, bz, cx, 0, cz);
     else positions.push(ax, 0, az, cx, 0, cz, bx, 0, bz);
   };
+  // (texture coordinates are added below: simply each point's position in meters)
 
   for (const feature of features) {
     const half = (WAY_WIDTH[feature.properties.highway] ?? 3) / 2;
@@ -90,6 +91,7 @@ function stripGeometry(features) {
   const normals = new Float32Array(positions.length);
   for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', metersUv(geometry));
   return geometry;
 }
 
@@ -108,9 +110,10 @@ function fountainDiscs(features) {
 
 // order: higher layers win when two overlap, even when seen from far away
 // (the height offsets alone are too small for the camera to tell apart up high)
-function makeLayer(name, geometry, color, y, order) {
+function makeLayer(name, geometry, look, y, order) {
   const material = new THREE.MeshStandardMaterial({
-    color,
+    ...look, // a texture ({ map }) or a plain color ({ color })
+    roughness: 0.95,
     polygonOffset: true,
     polygonOffsetFactor: -order,
     polygonOffsetUnits: -order,
@@ -122,17 +125,27 @@ function makeLayer(name, geometry, color, y, order) {
   return mesh;
 }
 
-function mergeFlat(geometries) {
-  // Keep only what every piece has in common, so they can be merged
-  const cleaned = geometries.map((g) => {
-    const flat = g.index ? g.toNonIndexed() : g;
-    flat.deleteAttribute('uv');
-    return flat;
-  });
-  return cleaned.length ? mergeGeometries(cleaned) : new THREE.BufferGeometry();
+// Texture coordinates in real meters: each point's own ground position.
+// The textures then repeat by their real size (set in textures.js).
+function metersUv(geometry) {
+  const position = geometry.attributes.position;
+  const uv = new Float32Array(position.count * 2);
+  for (let i = 0; i < position.count; i++) {
+    uv[i * 2] = position.getX(i);
+    uv[i * 2 + 1] = position.getZ(i);
+  }
+  return new THREE.BufferAttribute(uv, 2);
 }
 
-export async function loadGround() {
+function mergeFlat(geometries) {
+  const cleaned = geometries.map((g) => (g.index ? g.toNonIndexed() : g));
+  if (!cleaned.length) return new THREE.BufferGeometry();
+  const merged = mergeGeometries(cleaned);
+  merged.setAttribute('uv', metersUv(merged));
+  return merged;
+}
+
+export async function loadGround(textures) {
   const [green, plazas, roads, paths, water] = await Promise.all(
     ['green.geojson', 'plazas.geojson', 'roads.geojson', 'paths.geojson', 'water.geojson'].map(loadFeatures)
   );
@@ -141,24 +154,23 @@ export async function loadGround() {
   group.name = 'ground';
 
   // Plain base under everything
-  const base = new THREE.Mesh(
-    new THREE.PlaneGeometry(20000, 20000),
-    new THREE.MeshStandardMaterial({ color: COLORS.baseGround })
-  );
-  base.rotation.x = -Math.PI / 2;
+  const baseGeometry = new THREE.PlaneGeometry(20000, 20000);
+  baseGeometry.rotateX(-Math.PI / 2);
+  baseGeometry.setAttribute('uv', metersUv(baseGeometry));
+  const base = new THREE.Mesh(baseGeometry, new THREE.MeshStandardMaterial({ map: textures.baseGround, roughness: 0.95 }));
   base.position.y = -0.02;
   base.name = 'base';
 
   group.add(
     base,
-    makeLayer('grass', mergeFlat(areaGeometries(green)), COLORS.grass, LAYER_HEIGHT.grass, 1),
-    makeLayer('plazas', mergeFlat(areaGeometries(plazas)), COLORS.paving, LAYER_HEIGHT.plazas, 2),
-    makeLayer('roads', stripGeometry(roads), COLORS.asphalt, LAYER_HEIGHT.roads, 3),
-    makeLayer('paths', stripGeometry(paths), COLORS.paving, LAYER_HEIGHT.paths, 4),
+    makeLayer('grass', mergeFlat(areaGeometries(green)), { map: textures.grass }, LAYER_HEIGHT.grass, 1),
+    makeLayer('plazas', mergeFlat(areaGeometries(plazas)), { map: textures.paving }, LAYER_HEIGHT.plazas, 2),
+    makeLayer('roads', stripGeometry(roads), { map: textures.asphalt }, LAYER_HEIGHT.roads, 3),
+    makeLayer('paths', stripGeometry(paths), { map: textures.paving }, LAYER_HEIGHT.paths, 4),
     makeLayer(
       'water',
       mergeFlat([...areaGeometries(water), ...fountainDiscs(water)]),
-      COLORS.water,
+      { color: COLORS.water },
       LAYER_HEIGHT.water,
       5
     )

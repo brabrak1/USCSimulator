@@ -43,7 +43,10 @@ usc-sim/
     ├── config.js            # bounding box, colors, speeds, landmark camera spots
     ├── projection.js        # lat/lon → meters
     ├── building-sources.js  # picks footprints and heights: overrides > USC > OSM
-    ├── buildings.js         # turns the chosen footprints into 3D shapes
+    ├── buildings.js         # turns the chosen footprints into walls, trim bands, and roofs
+    ├── roofs.js             # flat, hipped, and gabled roof shapes
+    ├── mesh-data.js         # collects triangles into one mesh per material
+    ├── textures.js          # generic tiling textures, painted in code
     ├── ground.js
     ├── trees.js
     ├── lighting.js
@@ -202,10 +205,13 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - **Texture sources:**
   - *Landmark facades:* my own photos when available; otherwise the cleanest straight-on Mapillary photo, perspective-corrected
   - *All other buildings:* generic brick and window textures
+  - *Generic textures are painted in code* (`src/textures.js`), not loaded from image files: nothing to download and no licenses to track. `public/textures/` is only for photo-based landmark textures later.
+- Walls: a stone band at the base and top, brick in between, with rows of windows on whole floors. The window pattern is centered on each wall so windows aren't cut off at one end. Walls shorter than 3 m get plain brick.
+- Stadiums, grandstands, parking structures, sheds, and similar get plain concrete walls and tops instead of brick and roof tiles
   - *Mapillary-derived textures are CC BY-SA 4.0.* Keep them in `public/textures/cc-by-sa/` with a README saying so, and credit each one in `src/credits.js` as: "Title" (link to image) by username (link to profile), licensed under CC BY-SA 4.0
 - **Textures sized in real meters,** so bricks are the same size on every building: each wall's horizontal texture coordinate = running distance along the footprint edge in meters; vertical = height in meters
 - Simple window pattern on walls (texture only; no real geometry)
-- Roofs: flat by default; use `roof:shape` (hipped, gabled) when tagged
+- Roofs: flat by default; use `roof:shape` (hipped, gabled) when tagged. Roughly rectangular buildings get a true hipped or gabled roof; other hipped outlines slope inward from every wall to a smaller flat top. Add `roof:shape` to a building in `building-overrides.geojson` to give it a pitched roof.
 - ✅ **Done when:** it reads as USC's brick campus, not gray boxes, both from above and at eye level
 
 ### Phase 7: Trees
