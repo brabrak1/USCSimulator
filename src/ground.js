@@ -142,7 +142,7 @@ export async function loadGround() {
 
   // Plain base under everything
   const base = new THREE.Mesh(
-    new THREE.PlaneGeometry(6000, 6000),
+    new THREE.PlaneGeometry(20000, 20000),
     new THREE.MeshStandardMaterial({ color: COLORS.baseGround })
   );
   base.rotation.x = -Math.PI / 2;

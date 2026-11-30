@@ -1,8 +1,9 @@
 // Scene, renderer, render loop, and switching between map view and walk mode.
 import * as THREE from 'three';
-import { START, GOLD, CARDINAL, COLORS } from './config.js';
+import { START, GOLD, CARDINAL } from './config.js';
 import { loadBuildings } from './buildings.js';
 import { loadGround } from './ground.js';
+import { createLighting } from './lighting.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -16,26 +17,25 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
 
-// Scene and sky color
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(COLORS.sky);
 
 // Camera (1 unit = 1 meter; Tommy Trojan is at 0, 0, 0; north is -z)
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 8000);
 
-// Lights
-scene.add(new THREE.HemisphereLight('#ffffff', COLORS.grass, 1.2));
-const sun = new THREE.DirectionalLight('#ffffff', 2);
-sun.position.set(-300, 400, 200);
-scene.add(sun);
+// Sun, shadows, fog, and sky
+const lighting = createLighting(scene, camera, renderer);
 
 // Ground layers: grass, plazas, roads, paths, water
-loadGround().then((ground) => scene.add(ground));
+loadGround().then((ground) => {
+  scene.add(ground);
+  lighting.addShadows(ground, { cast: false });
+});
 
 // Character, standing at the "you are here" spot until walk mode moves it
 const character = createCharacter();
 character.group.position.set(START.x, 0, START.z);
 scene.add(character.group);
+lighting.addShadows(character.group);
 
 // "You are here" marker: a pin above the character, only shown in map view
 const marker = new THREE.Group();
@@ -143,6 +143,7 @@ window.addEventListener('keydown', (event) => {
 // Buildings, then collision built from their outlines
 loadBuildings().then(({ mesh, outlines, count }) => {
   scene.add(mesh);
+  lighting.addShadows(mesh);
   collision = createCollision(outlines);
   walkControls.setCollision(collision);
   console.log(`Loaded ${count} buildings, ${collision.segmentCount} wall segments`);
@@ -165,6 +166,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  lighting.onResize();
 });
 
 // Render loop
@@ -183,6 +185,8 @@ renderer.setAnimationLoop(() => {
   } else {
     walkControls.update(dt);
   }
+  // Shadows reach further the higher the camera is
+  lighting.update(mode === 'walk' ? 450 : THREE.MathUtils.clamp(mapControls.distance * 3, 450, 6000));
   renderer.render(scene, camera);
 
   frames++;

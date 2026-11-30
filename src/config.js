@@ -49,9 +49,24 @@ export const COLORS = {
   asphalt: '#4A4A4E',
   paving: '#D8CFC0', // paths and plazas
   water: '#5FA8D3',
-  sky: '#BFD9F2',
   baseGround: '#B9B2A4', // plain ground wherever OSM has nothing mapped
 };
 
 export const CARDINAL = '#990000';
 export const GOLD = '#FFCC00';
+
+// Sky and sun (SPEC Phase 5): a sunny LA afternoon around 4 p.m.
+export const SKY = {
+  horizon: '#DCEAF7', // hazy near the horizon; also the fog color
+  zenith: '#86B7EB', // deeper blue overhead (palette sky #BFD9F2 sits in between)
+  fill: '#E9F0F8', // soft light from the whole sky, brightens shadows
+  groundBounce: '#CDBBA0', // warm light bouncing up off the ground
+};
+export const SUN = {
+  azimuth: 245, // compass direction of the sun: southwest
+  elevation: 35, // degrees above the horizon
+  color: '#FFE6C2', // warm afternoon light
+  intensity: 3.0,
+  fillIntensity: 1.9, // hemisphere light that brightens the shadows
+  exposure: 1.0,
+};
