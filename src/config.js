@@ -21,6 +21,7 @@ export const REPLACE_OVERLAP = 0.25; // a building is replaced when this share o
 export const SAME_BUILDING_OVERLAP = 0.7; // USC and OSM outlines count as the same building above this share, both ways
 export const OUTLINE_TOLERANCE = 0.25; // meters; smaller wiggles in outlines are smoothed away
 export const USC_MIN_PART_AREA = 4; // square meters; smaller pieces of a USC footprint (columns) are left out
+export const TOWER_MIN_INSIDE = 0.7; // an OSM building with at least this share inside one USC footprint, and taller than it, is drawn as a tower
 export const USC_SKIP_CODES = []; // USC building codes to ignore, e.g. ['BKS'], so OSM's outline is used there instead
 
 // Building height rules (SPEC section 3)
@@ -33,7 +34,10 @@ export const MAP_MAX_ALTITUDE = 2000;
 export const MAP_FLY_SPEED = 0.9; // flying speed, as a multiple of altitude per second
 export const MAP_FAST_MULTIPLIER = 3; // how much faster Shift makes you fly
 
+export const MAP_NEAR_PER_ALTITUDE = 0.05; // camera near plane in map view = altitude x this (0.5 m to 100 m)
+
 // Walk mode (SPEC Phase 3)
+export const WALK_NEAR = 0.1; // camera near plane in walk mode, meters
 export const WALK_SPEED = 3; // meters per second
 export const RUN_SPEED = 8; // sprint (hold Shift)
 export const EYE_HEIGHT = 1.7;

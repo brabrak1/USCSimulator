@@ -1,6 +1,6 @@
 // Scene, renderer, render loop, and switching between map view and walk mode.
 import * as THREE from 'three';
-import { START, GOLD, CARDINAL } from './config.js';
+import { START, GOLD, CARDINAL, WALK_NEAR, MAP_NEAR_PER_ALTITUDE } from './config.js';
 import { loadBuildings } from './buildings.js';
 import { loadGround } from './ground.js';
 import { createLighting } from './lighting.js';
@@ -57,7 +57,10 @@ let collision = null;
 
 const hud = createHud({ onToggleMode: toggleMode });
 
+// The near plane is the closest distance the camera can see. Keeping it as
+// far out as we can get away with makes distant depth much more precise.
 function setCameraNear(near) {
+  if (Math.abs(near - camera.near) < camera.near * 0.1) return; // close enough already
   camera.near = near;
   camera.updateProjectionMatrix();
 }
@@ -67,7 +70,6 @@ function enterMap() {
   const rotation = walkControls.yaw; // keep facing the same way
   walkControls.exit();
   mode = 'map';
-  setCameraNear(1);
   mapControls.enabled = true;
   mapControls.lookAt(x, z, 150, rotation, 0.9); // above your current position
   marker.visible = true;
@@ -78,7 +80,7 @@ function enterMap() {
 function enterWalk(x, z, facing) {
   mode = 'walk';
   mapControls.enabled = false;
-  setCameraNear(0.1);
+  setCameraNear(WALK_NEAR);
   marker.visible = false;
   walkControls.enter(x, z, facing);
   hud.setMode('walk');
@@ -179,6 +181,8 @@ renderer.setAnimationLoop(() => {
 
   if (mode === 'map') {
     mapControls.update(dt);
+    // Flying higher, nothing is close to the camera, so push the near plane out
+    setCameraNear(THREE.MathUtils.clamp(mapControls.altitude * MAP_NEAR_PER_ALTITUDE, 0.5, 100));
     // Keep the pin a readable size however far the camera is
     const { x, z } = walkControls.position;
     marker.position.set(x, 2.2, z);

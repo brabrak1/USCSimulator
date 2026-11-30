@@ -16,11 +16,12 @@ function ringArea(ring) {
 // Adds the walls around one ring (outer wall or courtyard).
 // Texture coordinates are in meters: across = distance along the wall,
 // up = height above the ground. The textures repeat by their own real size.
-function addWalls(layers, ring, isHole, wallTop, plain, index) {
+// bottom: where the walls start (0 = the ground; higher for raised parts).
+function addWalls(layers, ring, isHole, wallTop, plain, index, bottom = 0) {
   // Which side of the ring is "outside the building"
   const outward = (ringArea(ring) > 0 ? 1 : -1) * (isHole ? -1 : 1);
-  const tall = wallTop > TRIM.base + TRIM.top + 1;
-  const base = tall ? TRIM.base : 0;
+  const tall = wallTop - bottom > TRIM.base + TRIM.top + 1;
+  const base = bottom + (tall && bottom === 0 ? TRIM.base : 0); // stone base band only at ground level
   const top = tall ? wallTop - TRIM.top : wallTop;
   // Rows of windows fill whole floors; any leftover height is plain brick
   const floors = Math.floor((top - base) / TILE.wall.height);
@@ -49,10 +50,10 @@ function addWalls(layers, ring, isHole, wallTop, plain, index) {
     const u1 = u0 + length;
 
     if (plain) {
-      strip(layers.concrete, 0, wallTop, u0, u1);
+      strip(layers.concrete, bottom, wallTop, u0, u1);
       continue;
     }
-    strip(layers.stone, 0, base, 0, length);
+    strip(layers.stone, bottom, base, 0, length);
     const windows = floors > 0 && length >= TILE.minWindowWall;
     if (windows) {
       strip(layers.brickWindows, base, windowTop, u0, u1, base); // window rows start right above the base band
@@ -84,17 +85,20 @@ export async function loadBuildings(textures) {
     const rise = roofRise(record, shape);
     const wallTop = record.height - rise;
     const outline = { id: record.id, height: record.height, rings: [] };
+    const bottom = Math.min(record.minHeight ?? 0, wallTop - 0.5);
 
     // In each polygon the first ring is the outer wall; the rest are courtyards
     for (const [outer, ...holes] of record.polygons) {
-      addWalls(layers, outer, false, wallTop, plain, index);
-      for (const hole of holes) addWalls(layers, hole, true, wallTop, plain, index);
+      outline.rings.push(outer, ...holes); // courtyard walls block walking too
+      if (record.hidden) continue; // drawn as its parts instead
+      addWalls(layers, outer, false, wallTop, plain, index, bottom);
+      for (const hole of holes) addWalls(layers, hole, true, wallTop, plain, index, bottom);
       // Plain concrete buildings (stadiums, parking) get a concrete top, not roof tiles
       const roofLayer = plain ? layers.concrete : layers.roof;
       if (addRoof(roofLayer, layers.brick, outer, holes, shape, wallTop, rise, index)) pitchedRoofs++;
-      outline.rings.push(outer, ...holes); // courtyard walls block walking too
     }
-    outlines.push(outline);
+    // Towers and parts are drawn but don't block walking: the footprint under them does
+    if (!record.renderOnly) outlines.push(outline);
   });
 
   const material = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
@@ -108,9 +112,9 @@ export async function loadBuildings(textures) {
     layers.roof.toMesh('roofs', material(textures.roof))
   );
   // Look up a building from a vertex's buildingIndex: id, source, code, name, height
-  group.userData.buildings = records.map(({ id, source, code, name, shortName, height }) => ({
-    id, source, code, name, shortName, height,
+  group.userData.buildings = records.map(({ id, source, code, name, shortName, height, partOf }) => ({
+    id, source, code, name, shortName, height, partOf,
   }));
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
-  return { mesh: group, outlines, count: records.length };
+  return { mesh: group, outlines, count: outlines.length };
 }

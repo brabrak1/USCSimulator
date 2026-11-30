@@ -108,21 +108,27 @@ function fountainDiscs(features) {
     });
 }
 
-// order: higher layers win when two overlap, even when seen from far away
-// (the height offsets alone are too small for the camera to tell apart up high)
+// The ground layers are flat and nearly touching, so the graphics card can't
+// reliably tell which is on top from far away. Instead of relying on depth,
+// they are simply painted in a fixed order, each over the one before:
+// base, grass, plazas, roads, paths, water. Everything else (buildings, the
+// character) is drawn afterwards, on top of the finished ground.
+function paintInOrder(mesh, order) {
+  mesh.material.depthTest = false;
+  mesh.material.depthWrite = false;
+  mesh.renderOrder = -100 + order; // negative: before all normal objects
+  return mesh;
+}
+
 function makeLayer(name, geometry, look, y, order) {
   const material = new THREE.MeshStandardMaterial({
     ...look, // a texture ({ map }) or a plain color ({ color })
     roughness: 0.95,
-    polygonOffset: true,
-    polygonOffsetFactor: -order,
-    polygonOffsetUnits: -order,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.position.y = y;
-  mesh.renderOrder = order;
-  return mesh;
+  return paintInOrder(mesh, order);
 }
 
 // Texture coordinates in real meters: each point's own ground position.
@@ -160,6 +166,7 @@ export async function loadGround(textures) {
   const base = new THREE.Mesh(baseGeometry, new THREE.MeshStandardMaterial({ map: textures.baseGround, roughness: 0.95 }));
   base.position.y = -0.02;
   base.name = 'base';
+  paintInOrder(base, 0);
 
   group.add(
     base,

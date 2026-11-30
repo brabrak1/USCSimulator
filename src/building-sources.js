@@ -4,7 +4,7 @@
 import { projectRing } from './projection.js';
 import {
   USE_USC_BUILDINGS, METERS_PER_LEVEL, DEFAULT_BUILDING_HEIGHT,
-  REPLACE_OVERLAP, SAME_BUILDING_OVERLAP, OUTLINE_TOLERANCE, USC_MIN_PART_AREA, USC_SKIP_CODES,
+  REPLACE_OVERLAP, SAME_BUILDING_OVERLAP, OUTLINE_TOLERANCE, USC_MIN_PART_AREA, USC_SKIP_CODES, TOWER_MIN_INSIDE,
 } from './config.js';
 
 const loadJson = (file) => fetch(`/data/${file}`).then((r) => r.json());
@@ -155,8 +155,9 @@ const osmHeight = (tags) => positive(tags.height) ?? (positive(tags['building:le
 // ---------- the main job ----------
 
 export async function loadBuildingRecords() {
-  const [osmData, heightOverrides, overrideData, uscData] = await Promise.all([
+  const [osmData, partData, heightOverrides, overrideData, uscData] = await Promise.all([
     loadJson('buildings.geojson'),
+    loadJson('building-parts.geojson'),
     loadJson('heights.json'),
     loadJson('building-overrides.geojson'),
     USE_USC_BUILDINGS ? loadJson('usc-buildings.geojson') : { features: [] },
@@ -198,6 +199,7 @@ export async function loadBuildingRecords() {
 
   // USC replaces any OSM building it overlaps
   const report = { osmReplaced: 0, partial: [], measuredHeights: 0 };
+  const tallerCandidates = []; // replaced OSM buildings that might be towers: [osmBuilding, uscBuilding]
   if (usc.length) {
     const keptOsm = [];
     for (const building of osm) {
@@ -210,11 +212,12 @@ export async function loadBuildingRecords() {
       report.osmReplaced++;
       if (total < 0.6) report.partial.push(`${building.id} ${building.name ?? ''} replaced (but only ${Math.round(total * 100)}% under USC)`);
 
-      // Same building in both sources? Then borrow OSM's measured height and
-      // friendlier name: USC's height is only "floors x 12 ft".
+      // Same building in both sources? (The USC outline sits inside the OSM
+      // one, and no other USC building shares it.) Then borrow OSM's measured
+      // height and friendlier name: USC's height is only "floors x 12 ft".
       const [match, share] = [...byOther.entries()].sort((a, b) => b[1] - a[1])[0];
       const sameBuilding =
-        share >= SAME_BUILDING_OVERLAP && coverage(match, [building]).total >= SAME_BUILDING_OVERLAP;
+        share / total >= 0.9 && coverage(match, [building]).total >= SAME_BUILDING_OVERLAP;
       if (sameBuilding) {
         if (positive(building.tags.height)) {
           match.height = positive(building.tags.height);
@@ -223,6 +226,10 @@ export async function loadBuildingRecords() {
         }
         match.shortName = building.name;
         match.osmTags = building.tags; // roof shape and similar details
+      } else {
+        // A different OSM building overlapping a USC footprint. If it turns
+        // out taller than the USC building it may be a tower (decided below).
+        tallerCandidates.push([building, match, share]);
       }
     }
     osm = keptOsm;
@@ -239,13 +246,82 @@ export async function loadBuildingRecords() {
   for (const record of records) {
     // heights.json always wins, keyed by id ("way/123", "usc/THH", ...)
     record.height = positive(heightOverrides[record.id]) ?? record.height ?? DEFAULT_BUILDING_HEIGHT;
-    delete record.samples;
   }
+
+  // ---------- towers and other parts with their own height ----------
+  // The footprints above stay the outline (for collision, code, and name).
+  // On top of them we draw: (1) OSM building:part pieces, and (2) OSM
+  // buildings inside a USC footprint that are taller than it.
+  const extras = [];
+  const tallerThanUsc = []; // for the console report
+  const notApplied = [];
+
+  const addExtra = (piece, host, kind) => {
+    piece.renderOnly = true; // drawn, but not used for collision
+    piece.partOf = host?.id;
+    piece.kind = kind;
+    piece.height = positive(heightOverrides[piece.id]) ?? piece.height;
+    extras.push(piece);
+    if (host?.source === 'usc' && piece.height > host.height + 5) {
+      tallerThanUsc.push(
+        `${host.code} ${host.name}: USC outline ${host.height} m, OSM ${kind} ${piece.id} ${piece.height} m`
+      );
+    }
+  };
+
+  // (1) building:part pieces
+  const footprintIds = new Set(osmData.features.map((f) => f.id));
+  const parts = partData.features
+    .filter((f) => !footprintIds.has(f.id)) // some outlines are tagged as a part too; skip those
+    .map((f) =>
+      makeRecord(f.id, 'osm-part', f, {
+        height: osmHeight(f.properties),
+        minHeight: positive(f.properties.min_height) ?? (positive(f.properties['building:min_level']) ?? 0) * METERS_PER_LEVEL,
+      })
+    )
+    .filter((part) => part && part.height); // a part with no height tells us nothing
+
+  const partsByHost = new Map();
+  for (const part of parts) {
+    const { total, byOther } = coverage(part, records);
+    const host = total >= REPLACE_OVERLAP ? [...byOther.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
+    // Skip parts that would be invisible: lower than the building and fully inside it
+    if (host && part.height <= host.height + 0.5 && total >= 0.9) continue;
+    addExtra(part, host, 'part');
+    if (host) partsByHost.set(host, [...(partsByHost.get(host) ?? []), part]);
+  }
+  // An OSM building mostly made of parts is drawn as its parts only
+  // (the usual OSM convention); its outline still blocks walking.
+  for (const [host, hostParts] of partsByHost) {
+    if (host.source === 'osm' && coverage(host, hostParts).total >= SAME_BUILDING_OVERLAP) host.hidden = true;
+  }
+
+  // (2) taller OSM buildings sitting inside one USC footprint (towers)
+  for (const [building, host, share] of tallerCandidates) {
+    if (!building.height || building.height <= host.height + 0.5) continue;
+    if (share >= TOWER_MIN_INSIDE) {
+      addExtra(building, host, 'building');
+    } else if (building.height > host.height + 5) {
+      // Taller, but it spreads across several USC buildings, so we can't tell
+      // which one it describes. Left alone; listed for a manual check.
+      notApplied.push(
+        `${host.code} ${host.name}: USC outline ${host.height} m, OSM building ${building.id} ${building.name ?? ''} ${building.height} m (only ${Math.round(share * 100)}% of it is inside this USC footprint)`
+      );
+    }
+  }
+
+  records.push(...extras);
+  for (const record of records) delete record.samples;
 
   console.log(
     `Buildings: ${records.length} total = ${usc.length} USC + ${osm.length} OSM + ${overrides.length} overrides. ` +
       `${report.osmReplaced} OSM buildings replaced by USC footprints; ${report.measuredHeights} USC buildings use OSM's measured height.`
   );
   if (report.partial.length) console.log('Partial overlaps worth a look:\n  ' + report.partial.join('\n  '));
+  console.log(
+    `Towers and parts drawn on top of footprints: ${extras.length}.` +
+      (tallerThanUsc.length ? ` More than 5 m taller than the USC outline:\n  ${tallerThanUsc.join('\n  ')}` : '') +
+      (notApplied.length ? `\nTaller in OSM but NOT applied (check by hand):\n  ${notApplied.join('\n  ')}` : '')
+  );
   return records;
 }

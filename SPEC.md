@@ -89,6 +89,7 @@ That's roughly 1.1 km × 1.8 km.
 | File | OSM query |
 |---|---|
 | buildings.geojson | `way["building"]`, `relation["building"]` |
+| building-parts.geojson | `way["building:part"]`, `relation["building:part"]` (towers and wings with their own height) |
 | roads.geojson | `way["highway"~"primary\|secondary\|tertiary\|residential\|service"]` |
 | paths.geojson | `way["highway"~"footway\|pedestrian\|path\|cycleway\|steps"]` |
 | green.geojson | `landuse=grass`, `leisure=park\|garden\|pitch`, `natural=wood` |
@@ -130,6 +131,13 @@ Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 1. `public/data/building-overrides.geojson`, edited by hand. Each feature is a footprint with optional `code`, `name`, `height` (meters), `building:levels`, and `roof:shape` properties, or `"remove": true` to just delete what is under it. **Overrides always win.**
 2. **USC footprints** (when `USE_USC_BUILDINGS` in `config.js` is `true`). A USC footprint replaces any OSM building it overlaps (at least 25% of the OSM building lies under USC footprints).
 3. **OSM** everywhere else (Exposition Park, the Coliseum, off-campus). With `USE_USC_BUILDINGS = false`, OSM is used for everything.
+
+**Towers and parts.** The footprint chosen above stays the outline (collision, code, name). On top of it, pieces with their own height are drawn but never used for collision:
+
+- OSM `building:part` pieces (with `height` and `min_height`), unless a piece is lower than its building and fully inside it
+- An OSM building with at least 70% of its area inside one USC footprint and taller than it (a tower mapped as its own building, like the DMC tower)
+- An OSM building mostly covered by its parts is drawn as its parts only
+- The console lists every case where OSM is more than 5 m taller than the USC outline, including ones the rule could not apply
 
 Collision uses whatever footprints are rendered. USC codes and names are attached to each building for the Phase 9 labels; every USC footprint has both, so no separate building-codes download is needed. When a USC footprint and an OSM building are clearly the same building (each covers at least 70% of the other), the USC building also keeps OSM's shorter name and tags.
 
@@ -188,7 +196,8 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - ✅ **Done when:** using only a trackpad and keyboard, you can drop onto Trousdale, walk to the end without passing through any building, slide smoothly along walls, and switch back to map view
 
 ### Phase 4: Ground
-- Flat layers with small height offsets to prevent flickering: grass ($y=0$), plazas ($y=0.02$), roads ($y=0.04$), paths ($y=0.06$)
+- Flat layers: grass ($y=0$), plazas ($y=0.02$), roads ($y=0.04$), paths ($y=0.06$), water ($y=0.08$). The height gaps are too small to prevent flickering from far away, so the layers are **painted in a fixed order** (base, grass, plazas, roads, paths, water), each over the one below, without depth testing; buildings and everything else are drawn afterwards.
+- The camera's near plane scales with altitude in map view (altitude × 0.05, between 0.5 m and 100 m) to keep depth precise when flying high
 - Roads and paths become strips with widths based on type (primary 14 m, secondary 11 m, tertiary 9 m, residential 7 m, service 4 m, footway/path 3 m, pedestrian 6 m)
 - Water and fountains as a separate blue layer
 - ✅ **Done when:** Trousdale Parkway and Alumni Park are clearly readable from above, and paths look right underfoot in walk mode

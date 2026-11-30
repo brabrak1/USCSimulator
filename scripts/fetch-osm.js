@@ -26,6 +26,12 @@ const LAYERS = [
     keep: (p, g) => p.building && isArea(g),
   },
   {
+    // Pieces of a building with their own height (towers, wings)
+    file: 'building-parts.geojson',
+    query: ['way["building:part"]', 'relation["building:part"]'],
+    keep: (p, g) => p['building:part'] && p['building:part'] !== 'no' && isArea(g),
+  },
+  {
     file: 'roads.geojson',
     query: ['way["highway"~"^(primary|secondary|tertiary|residential|service)$"]'],
     keep: (p, g) => oneOf(p.highway, ['primary', 'secondary', 'tertiary', 'residential', 'service']) && isLine(g),
@@ -118,7 +124,13 @@ async function main() {
   console.log(`Bounding box (S,W,N,E): ${bbox}\n`);
   const counts = [];
 
-  for (const [i, layer] of LAYERS.entries()) {
+  // To re-download only some layers, name them:
+  //   npm run fetch-osm -- building-parts.geojson
+  const wanted = process.argv.slice(2);
+  const layers = wanted.length ? LAYERS.filter((layer) => wanted.includes(layer.file)) : LAYERS;
+  if (!layers.length) throw new Error(`No such layer. Choose from: ${LAYERS.map((l) => l.file).join(', ')}`);
+
+  for (const [i, layer] of layers.entries()) {
     if (i > 0) await sleep(PAUSE_MS);
     console.log(`Fetching ${layer.file}...`);
     const osm = await fetchOverpass(buildQuery(layer.query), layer.file);
