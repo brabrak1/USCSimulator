@@ -18,8 +18,10 @@ export const METERS_PER_LEVEL = 3.5;
 export const DEFAULT_BUILDING_HEIGHT = 10;
 
 // Map view (SPEC Phase 3)
-export const MAP_MIN_DISTANCE = 20;
-export const MAP_MAX_DISTANCE = 2000;
+export const MAP_MIN_ALTITUDE = 10; // meters above the ground
+export const MAP_MAX_ALTITUDE = 2000;
+export const MAP_FLY_SPEED = 0.9; // flying speed, as a multiple of altitude per second
+export const MAP_FAST_MULTIPLIER = 3; // how much faster Shift makes you fly
 
 // Walk mode (SPEC Phase 3)
 export const WALK_SPEED = 3; // meters per second

@@ -7,11 +7,11 @@ const HELP_HTML = `
   <div class="columns">
     <div>
       <h2>Map view</h2>
-      <p><b>Click-drag</b> pan</p>
+      <p><b>W A S D / arrows</b> fly</p>
+      <p><b>Q / E</b> down / up</p>
+      <p><b>Shift</b> fly faster</p>
+      <p><b>Click-drag</b> look around</p>
       <p><b>Two-finger scroll, pinch</b> zoom</p>
-      <p><b>W A S D / arrows</b> pan</p>
-      <p><b>Q / E</b> rotate</p>
-      <p><b>R / F</b> tilt</p>
       <p><b>Double-click ground</b> walk there</p>
     </div>
     <div>
@@ -19,7 +19,7 @@ const HELP_HTML = `
       <p><b>Click</b> capture pointer</p>
       <p><b>Move finger</b> look around</p>
       <p><b>W A S D / arrows</b> move</p>
-      <p><b>Shift</b> run</p>
+      <p><b>Shift</b> sprint</p>
       <p><b>V</b> third / first person</p>
       <p><b>Esc</b> release pointer</p>
     </div>

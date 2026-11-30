@@ -121,8 +121,7 @@ canvas.addEventListener('dblclick', (event) => {
     return;
   }
   // Face the same way the map camera was facing
-  const facing = Math.atan2(camera.position.x - mapControls.target.x, camera.position.z - mapControls.target.z);
-  enterWalk(dropPoint.x, dropPoint.z, facing);
+  enterWalk(dropPoint.x, dropPoint.z, mapControls.yaw);
 });
 
 // Keys: Tab switches mode, H shows help, V switches third/first person
@@ -186,7 +185,7 @@ renderer.setAnimationLoop(() => {
     walkControls.update(dt);
   }
   // Shadows reach further the higher the camera is
-  lighting.update(mode === 'walk' ? 450 : THREE.MathUtils.clamp(mapControls.distance * 3, 450, 6000));
+  lighting.update(mode === 'walk' ? 450 : THREE.MathUtils.clamp(mapControls.altitude * 4, 450, 6000));
   renderer.render(scene, camera);
 
   frames++;

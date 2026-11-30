@@ -27,12 +27,16 @@
 usc-sim/
 ├── SPEC.md
 ├── index.html
-├── reference/               # photos of each landmark (NOT deployed)
+├── .env                     # Mapillary API token (git-ignored, NEVER committed)
+├── reference/               # photos of each landmark, one folder each (git-ignored, NOT deployed)
 ├── scripts/
-│   └── fetch-osm.js         # one-time download of campus data
+│   ├── fetch-osm.js           # one-time download of campus data
+│   ├── fetch-usc-buildings.js # one-time download of USC's official building list
+│   └── fetch-mapillary.js     # downloads reference photos near each landmark
 ├── public/
-│   ├── data/                # saved GeoJSON files + heights.json
+│   ├── data/                # saved GeoJSON files, heights.json, USC building list, building-overrides.geojson
 │   ├── textures/            # brick, stone, grass, asphalt, concrete
+│   │   └── cc-by-sa/        # Mapillary-derived facade textures (CC BY-SA 4.0) + README
 │   └── models/              # downloaded, compressed .glb files (Tommy Trojan)
 └── src/
     ├── main.js              # scene, renderer, loop, mode switching
@@ -47,9 +51,9 @@ usc-sim/
     │   ├── kit.js           # shared parts: archedWindow, tower, hippedRoof, stoneBand, column
     │   ├── doheny.js        # one file per landmark, built from kit.js
     │   └── tommy-trojan.js  # loads the .glb model
-    ├── credits.js           # list of all attributions (OSM, models)
+    ├── credits.js           # list of all attributions (OSM, models, textures)
     ├── controls/
-    │   ├── map-controls.js  # overhead view
+    │   ├── map-controls.js  # free-flying overhead camera
     │   ├── walk-controls.js # third-/first-person walking
     │   ├── keys.js          # which keys are held down
     │   ├── collision.js     # 2D collision against building outlines
@@ -103,7 +107,14 @@ Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 3. `building:levels` × 3.5 m
 4. Default: 10 m
 
-**Attribution:** show "© OpenStreetMap contributors" in a corner of the screen at all times, plus a credit line for every outside 3D model (see section 6). All credits live in `src/credits.js`. Never add an outside model without checking its license first.
+**USC building codes:** `scripts/fetch-usc-buildings.js` downloads USC's official building list (code, name, latitude, longitude) once and saves it to `public/data/usc-buildings.json`. The site loads the saved file and never calls USC live.
+
+- Each point is matched to the building footprint that contains it.
+- The script prints anything unmatched or ambiguous: points that fall on no footprint (for example on a lawn), and footprints containing two or more codes.
+- Fixes go in `public/data/building-overrides.geojson`, edited by hand. **Overrides always win** over the automatic match.
+- The codes are used for the Phase 9 labels.
+
+**Attribution:** show "© OpenStreetMap contributors" in a corner of the screen at all times, plus a credit line for every outside 3D model (see section 6) and every Mapillary-derived texture (see Phase 6). All credits live in `src/credits.js`. Never add an outside model or texture without checking its license first.
 
 ## 4. Build phases
 
@@ -129,11 +140,13 @@ Do these in order. Don't start the next phase until the current one meets its ac
 ### Phase 3: Walking and map view (the core experience)
 Two modes. Press **Tab** (or click the mode button) to switch.
 
-**Map view** (overhead):
-- Two-finger scroll or pinch: zoom
-- One-finger click-drag: pan across the ground
-- Keyboard: **Q/E** rotate, **R/F** tilt, **arrow keys/WASD** pan (because trackpads can't easily right-drag)
-- Limits: camera never goes below the horizon (`maxPolarAngle` a bit under $\pi/2$), can't pan off the bounding box, zoom between ~20 m and ~2,000 m
+**Map view** (a free-flying camera above campus):
+- **WASD / arrow keys:** fly across the map relative to where the camera faces, keeping altitude
+- **Q / E:** fly down / up
+- **Shift:** fly faster
+- **Click-drag:** rotate and tilt the camera (look around)
+- **Two-finger scroll or pinch:** zoom (move toward or away from what the camera is looking at)
+- Limits: the camera never looks above the horizon and never goes below the ground, can't leave the bounding box, altitude between ~10 m and ~2,000 m
 - **Double-click on the ground: drop into walk mode at that spot**
 
 **Walk mode** (third-person by default; **V** switches between third-person and first-person):
@@ -149,7 +162,10 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - Walk mode starts at a "you are here" spot on Trousdale Parkway near Tommy Trojan (set in `config.js`), shown as a marker in map view
 
 **Both modes:**
-- A help overlay listing the controls, shown on first load and on **H**
+- A help overlay listing the controls, shown on first load and on **H**. Its text:
+  - *Map view:* **W A S D / arrows** fly · **Q / E** down / up · **Shift** fly faster · **Click-drag** look around · **Two-finger scroll, pinch** zoom · **Double-click ground** walk there
+  - *Walk mode:* **Click** capture pointer · **Move finger** look around · **W A S D / arrows** move · **Shift** sprint · **V** third / first person · **Esc** release pointer
+  - *Both:* **Tab** switch map / walk · **H** show or hide help
 - ✅ **Done when:** using only a trackpad and keyboard, you can drop onto Trousdale, walk to the end without passing through any building, slide smoothly along walls, and switch back to map view
 
 ### Phase 4: Ground
@@ -167,6 +183,10 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 
 ### Phase 6: Materials and roofs
 - Tiling textures: red brick, cream stone trim band, asphalt, grass, concrete
+- **Texture sources:**
+  - *Landmark facades:* my own photos when available; otherwise the cleanest straight-on Mapillary photo, perspective-corrected
+  - *All other buildings:* generic brick and window textures
+  - *Mapillary-derived textures are CC BY-SA 4.0.* Keep them in `public/textures/cc-by-sa/` with a README saying so, and credit each one in `src/credits.js` as: "Title" (link to image) by username (link to profile), licensed under CC BY-SA 4.0
 - **Textures sized in real meters,** so bricks are the same size on every building: each wall's horizontal texture coordinate = running distance along the footprint edge in meters; vertical = height in meters
 - Simple window pattern on walls (texture only; no real geometry)
 - Roofs: flat by default; use `roof:shape` (hipped, gabled) when tagged
@@ -183,7 +203,12 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - **First build `kit.js`:** reusable functions for arched windows, towers, hipped and gabled roofs, stone bands, and columns. Doheny, Bovard, and Mudd share a brick-and-stone Romanesque style, so they reuse the same parts.
 - Replace the auto-extruded version of each section 6 landmark with one built from kit parts on top of its OSM footprint, one file each in `src/landmarks/`
 - **Detail budget:** real 3D shapes only for what people look at: the entrance, the tower, the arches. Everything else (brick pattern, window frames, carving) is texture.
-- **Workflow per landmark:** gather photos into `reference/` (front, sides, aerial) → build the rough shape → screenshot it from the same angle as a photo → fix what's off → repeat
+- **Reference photos from Mapillary:** `scripts/fetch-mapillary.js` uses the Mapillary API to download photos taken near and facing each landmark into `reference/<landmark>/`.
+  - The API token goes in a `.env` file that is git-ignored and never committed
+  - The `reference/` images are git-ignored too
+  - Mapillary is for **shape reference first**; a photo only becomes a texture under the Phase 6 texture rules
+- **Workflow per landmark:** gather photos into `reference/<landmark>/` (front, sides, aerial; from Mapillary plus my own) → build the rough shape → screenshot it from the same angle as a photo → fix what's off → repeat
+- **Facade textures** follow the Phase 6 texture sources: my own photos first, otherwise a perspective-corrected Mapillary photo with its CC BY-SA 4.0 credit
 - **Tommy Trojan** loads from `public/models/tommy-trojan.glb` with `GLTFLoader`. Scale it to real size (about 4 m tall including the base) and set its position and rotation in `config.js`.
 - Each landmark's collision outline still comes from OSM so walking keeps working
 - ✅ **Done when:** a USC student can name each landmark on sight, and each one holds up next to a real photo from the same angle, both from above and standing in front of it
@@ -191,7 +216,7 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
 - Compass in a corner
-- Names float above landmarks
+- Labels float above landmarks and buildings, showing the USC building code and name as "CODE · Name", e.g. "THH · Taper Hall" (codes from the section 3 building list)
 - Loading screen while data loads
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
 
