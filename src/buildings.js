@@ -1,68 +1,48 @@
-// Loads building footprints and extrudes them into one merged mesh.
-// Also returns each building's outline in scene meters for collision (Phase 3).
+// Extrudes building records into one merged mesh, and returns each
+// building's outline in scene meters for collision.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { projectRing } from './projection.js';
-import { METERS_PER_LEVEL, DEFAULT_BUILDING_HEIGHT } from './config.js';
-
-// Height rules, in priority order (SPEC section 3)
-function buildingHeight(feature, overrides) {
-  const override = Number(overrides[feature.id]); // keyed like "way/123456"
-  if (override > 0) return override;
-  const tagged = parseFloat(feature.properties.height); // handles "22.8" and "22.8 m"
-  if (tagged > 0) return tagged;
-  const levels = parseFloat(feature.properties['building:levels']);
-  if (levels > 0) return levels * METERS_PER_LEVEL;
-  return DEFAULT_BUILDING_HEIGHT;
-}
+import { loadBuildingRecords } from './building-sources.js';
 
 // Shapes are drawn in a flat x/y plane and later tipped onto the ground,
 // so scene z becomes -y here.
 const toVec2 = (points) => points.map((p) => new THREE.Vector2(p.x, -p.z));
 
 export async function loadBuildings() {
-  const [geojson, overrides] = await Promise.all([
-    fetch('/data/buildings.geojson').then((r) => r.json()),
-    fetch('/data/heights.json').then((r) => r.json()),
-  ]);
-
+  const records = await loadBuildingRecords();
   const geometries = [];
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
 
-  for (const feature of geojson.features) {
-    const height = buildingHeight(feature, overrides);
-    const osmId = Number(feature.id.split('/')[1]);
-    // A building is one polygon, or several (MultiPolygon).
-    // In each polygon the first ring is the outer wall; the rest are courtyards.
-    const polygons =
-      feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
-    const outline = { id: feature.id, height, rings: [] };
+  records.forEach((record, index) => {
+    const outline = { id: record.id, height: record.height, rings: [] };
 
-    for (const polygon of polygons) {
-      const outer = projectRing(polygon[0]);
-      if (!outer) continue;
-      const holes = polygon.slice(1).map(projectRing).filter(Boolean);
-
+    // In each polygon the first ring is the outer wall; the rest are courtyards
+    for (const [outer, ...holes] of record.polygons) {
       const shape = new THREE.Shape(toVec2(outer));
       for (const hole of holes) shape.holes.push(new THREE.Path(toVec2(hole)));
 
-      const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+      const geometry = new THREE.ExtrudeGeometry(shape, { depth: record.height, bevelEnabled: false });
       geometry.rotateX(-Math.PI / 2); // tip upright: extrusion now points up (+y)
 
-      // Tag every vertex with its building's OSM ID (for clickable buildings later)
+      // Tag every vertex with its building's position in the `buildings` list
+      // below (for clickable buildings and labels later)
       const count = geometry.attributes.position.count;
-      geometry.setAttribute('osmId', new THREE.BufferAttribute(new Uint32Array(count).fill(osmId), 1));
+      geometry.setAttribute('buildingIndex', new THREE.BufferAttribute(new Uint16Array(count).fill(index), 1));
       geometries.push(geometry);
 
       outline.rings.push(outer, ...holes); // courtyard walls block walking too
     }
-    if (outline.rings.length) outlines.push(outline);
-  }
+    outlines.push(outline);
+  });
 
   const merged = mergeGeometries(geometries);
   for (const g of geometries) g.dispose();
 
   const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color: '#E8DCC4' }));
   mesh.name = 'buildings';
-  return { mesh, outlines, count: outlines.length };
+  // Look up a building from a vertex's buildingIndex: id, source, code, name, height
+  mesh.userData.buildings = records.map(({ id, source, code, name, shortName, height }) => ({
+    id, source, code, name, shortName, height,
+  }));
+  return { mesh, outlines, count: records.length };
 }

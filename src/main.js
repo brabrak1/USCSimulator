@@ -201,4 +201,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For checking things from the browser console
-window.__debug = { walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };
+window.__debug = { scene, buildings: () => scene.getObjectByName('buildings').userData.buildings, walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };

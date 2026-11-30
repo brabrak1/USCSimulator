@@ -31,10 +31,10 @@ usc-sim/
 ├── reference/               # photos of each landmark, one folder each (git-ignored, NOT deployed)
 ├── scripts/
 │   ├── fetch-osm.js           # one-time download of campus data
-│   ├── fetch-usc-buildings.js # one-time download of USC's official building list
+│   ├── fetch-usc-gis.js       # one-time download of USC Facilities GIS layers (buildings, trees, fountains, landscape)
 │   └── fetch-mapillary.js     # downloads reference photos near each landmark
 ├── public/
-│   ├── data/                # saved GeoJSON files, heights.json, USC building list, building-overrides.geojson
+│   ├── data/                # saved GeoJSON files (OSM + usc-*.geojson), heights.json, building-overrides.geojson
 │   ├── textures/            # brick, stone, grass, asphalt, concrete
 │   │   └── cc-by-sa/        # Mapillary-derived facade textures (CC BY-SA 4.0) + README
 │   └── models/              # downloaded, compressed .glb files (Tommy Trojan)
@@ -42,7 +42,8 @@ usc-sim/
     ├── main.js              # scene, renderer, loop, mode switching
     ├── config.js            # bounding box, colors, speeds, landmark camera spots
     ├── projection.js        # lat/lon → meters
-    ├── buildings.js
+    ├── building-sources.js  # picks footprints and heights: overrides > USC > OSM
+    ├── buildings.js         # turns the chosen footprints into 3D shapes
     ├── ground.js
     ├── trees.js
     ├── lighting.js
@@ -67,7 +68,7 @@ usc-sim/
 
 ## 3. Data
 
-**Source:** OSM via Overpass, fetched once by `scripts/fetch-osm.js` and saved to `public/data/`. The site loads these local files and never calls Overpass live.
+**Sources:** OSM via Overpass, fetched once by `scripts/fetch-osm.js`, plus USC Facilities GIS layers, fetched once by `scripts/fetch-usc-gis.js` (see below). Both are saved to `public/data/`. The site loads these local files and never calls Overpass live.
 
 **Bounding box** (approximate; check against a map and adjust before Phase 1):
 
@@ -102,19 +103,34 @@ Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 
 **Building height rules,** in priority order:
 
-1. An override in `public/data/heights.json` (keyed by OSM ID). Expect to fill in a few dozen of these; OSM height data for USC is patchy. Measure heights with the ruler tool in Google Earth's 3D view.
-2. The `height` tag
-3. `building:levels` × 3.5 m
-4. Default: 10 m
+1. An override in `public/data/heights.json`, keyed by building ID: `"way/123456"` or `"relation/123456"` for OSM, `"usc/THH"` for USC. Measure heights with the ruler tool in Google Earth's 3D view.
+2. For override footprints: the `height` property
+3. For USC footprints: OSM's measured `height` tag when the same building exists in OSM; otherwise USC's floors × 12 ft estimate
+4. For OSM footprints: the `height` tag, then `building:levels` × 3.5 m
+5. Default: 10 m
 
-**USC building codes:** `scripts/fetch-usc-buildings.js` downloads USC's official building list (code, name, latitude, longitude) once and saves it to `public/data/usc-buildings.json`. The site loads the saved file and never calls USC live.
+**USC Facilities data:** `scripts/fetch-usc-gis.js` downloads public layers from USC Facilities Planning & Management's GIS server (`fpmgis.usc.edu`) once, one request at a time, paging through results, and saves them to `public/data/`. The site loads the saved files and never calls USC live.
 
-- Each point is matched to the building footprint that contains it.
-- The script prints anything unmatched or ambiguous: points that fall on no footprint (for example on a lawn), and footprints containing two or more codes.
-- Fixes go in `public/data/building-overrides.geojson`, edited by hand. **Overrides always win** over the automatic match.
-- The codes are used for the Phase 9 labels.
+| File | USC layer | Used |
+|---|---|---|
+| usc-buildings.geojson | Building: footprint, code, name, floors, height | Now (buildings, collision, labels) |
+| usc-trees.geojson | Tree: location, species, size | Later (Phase 7) |
+| usc-fountains.geojson | Fountain: outline, name | Later |
+| usc-landscape.geojson | LandscapeArea: outline, type | Later |
 
-**Attribution:** show "© OpenStreetMap contributors" in a corner of the screen at all times, plus a credit line for every outside 3D model (see section 6) and every Mapillary-derived texture (see Phase 6). All credits live in `src/credits.js`. Never add an outside model or texture without checking its license first.
+- The script skips demolished buildings, records USC marks as not shown as a building, and gates.
+- USC's height (`HeightCalc`) is in **feet** and is always floors × 12 ft, so it is an estimate, not a measurement. The script converts it to meters.
+- USC outlines trace the **ground-floor walls**, with every free-standing column as its own tiny piece. Pieces under 4 m² are left out (`USC_MIN_PART_AREA`). Buildings with arcades or overhangs therefore come out smaller than OSM's roof outline; list a code in `USC_SKIP_CODES` to use OSM's outline for that building instead.
+
+**Which footprint wins,** in priority order:
+
+1. `public/data/building-overrides.geojson`, edited by hand. Each feature is a footprint with optional `code`, `name`, `height` (meters), `building:levels`, and `roof:shape` properties, or `"remove": true` to just delete what is under it. **Overrides always win.**
+2. **USC footprints** (when `USE_USC_BUILDINGS` in `config.js` is `true`). A USC footprint replaces any OSM building it overlaps (at least 25% of the OSM building lies under USC footprints).
+3. **OSM** everywhere else (Exposition Park, the Coliseum, off-campus). With `USE_USC_BUILDINGS = false`, OSM is used for everything.
+
+Collision uses whatever footprints are rendered. USC codes and names are attached to each building for the Phase 9 labels; every USC footprint has both, so no separate building-codes download is needed. When a USC footprint and an OSM building are clearly the same building (each covers at least 70% of the other), the USC building also keeps OSM's shorter name and tags.
+
+**Attribution:** show "© OpenStreetMap contributors" in a corner of the screen at all times, "Building data: USC Facilities Planning & Management", plus a credit line for every outside 3D model (see section 6) and every Mapillary-derived texture (see Phase 6). All credits live in `src/credits.js`. Never add an outside model or texture without checking its license first.
 
 ## 4. Build phases
 
@@ -133,7 +149,7 @@ Do these in order. Don't start the next phase until the current one meets its ac
 ### Phase 2: Buildings
 - Extrude every building footprint, handling holes (courtyards)
 - One plain material for now
-- Merge all buildings into as few meshes as possible, **but keep each building's OSM ID** as a vertex attribute (so clickable buildings can be added later cheaply)
+- Merge all buildings into as few meshes as possible, **but keep each building's identity** as a `buildingIndex` vertex attribute pointing into a list of buildings (ID, USC code, name), so clickable buildings can be added later cheaply
 - Save building outlines in a form `collision.js` can use in Phase 3
 - ✅ **Done when:** a top-down view matches Google Maps' layout for campus, the Village, and the Coliseum area, with no missing or inside-out buildings
 
@@ -216,12 +232,12 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
 - Compass in a corner
-- Labels float above landmarks and buildings, showing the USC building code and name as "CODE · Name", e.g. "THH · Taper Hall" (codes from the section 3 building list)
+- Labels float above landmarks and buildings, showing the USC building code and name as "CODE · Name", e.g. "THH · Taper Hall" (codes and names come from the USC Facilities data in section 3)
 - Loading screen while data loads
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
 
 ### Stretch list
-- Hover/click a building to see its name (OSM IDs are already stored from Phase 2)
+- Hover/click a building to see its name (building identities are already stored from Phase 2)
 - Minimap with "you are here" dot
 - Street name labels
 - Footstep sounds

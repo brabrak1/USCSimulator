@@ -34,7 +34,7 @@ const CSS = `
     background: ${CARDINAL}; color: ${GOLD}; font: 600 14px system-ui, sans-serif; cursor: pointer; }
   .hud-credits { position: fixed; right: 8px; bottom: 6px; font-size: 11px; background: rgba(255,255,255,.7);
     padding: 2px 6px; border-radius: 3px; }
-  .hud-credits a { color: #333; text-decoration: none; }
+  .hud-credits a, .hud-credits span { color: #333; text-decoration: none; }
   .hud-hint { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 8px 14px;
     background: rgba(0,0,0,.6); border-radius: 6px; pointer-events: none; }
   .hud-help { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -72,7 +72,9 @@ export function createHud({ onToggleMode }) {
   // Attribution, always visible
   const credits = document.createElement('div');
   credits.className = 'hud-credits';
-  credits.innerHTML = CREDITS.map((c) => `<a href="${c.url}" target="_blank" rel="noopener">${c.text}</a>`).join(' · ');
+  credits.innerHTML = CREDITS.map((c) =>
+    c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.text}</a>` : `<span>${c.text}</span>`
+  ).join(' · ');
   root.appendChild(credits);
 
   // One-line hint at the bottom

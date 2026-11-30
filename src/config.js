@@ -13,6 +13,16 @@ export const BBOX = {
 // This point is (0, 0, 0) in the scene.
 export const ORIGIN = { lat: 34.0205678, lon: -118.2854346 };
 
+// Building data (SPEC section 3)
+// true: use USC Facilities footprints on campus, OSM everywhere else.
+// false: OSM only.
+export const USE_USC_BUILDINGS = true;
+export const REPLACE_OVERLAP = 0.25; // a building is replaced when this share of it lies under a higher-priority footprint
+export const SAME_BUILDING_OVERLAP = 0.7; // USC and OSM outlines count as the same building above this share, both ways
+export const OUTLINE_TOLERANCE = 0.25; // meters; smaller wiggles in outlines are smoothed away
+export const USC_MIN_PART_AREA = 4; // square meters; smaller pieces of a USC footprint (columns) are left out
+export const USC_SKIP_CODES = []; // USC building codes to ignore, e.g. ['BKS'], so OSM's outline is used there instead
+
 // Building height rules (SPEC section 3)
 export const METERS_PER_LEVEL = 3.5;
 export const DEFAULT_BUILDING_HEIGHT = 10;
