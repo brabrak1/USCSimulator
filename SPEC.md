@@ -138,8 +138,8 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 
 **Walk mode** (third-person by default; **V** switches between third-person and first-person):
 - Click to capture the pointer (Pointer Lock API); moving a finger on the trackpad orbits the camera around the character (third-person) or looks around (first-person)
-- **WASD or arrow keys** move the character relative to where the camera faces (W forward, S back, A/D sideways); **Shift** to run
-- Walk 1.5 m/s; run 5 m/s
+- **WASD or arrow keys** move the character relative to where the camera faces (W forward, S back, A/D sideways); **Shift** to sprint
+- Walk 3 m/s; sprint 8 m/s (`WALK_SPEED` and `RUN_SPEED` in `config.js`)
 - **Character:** a simple stylized person built in code (`src/character.js`), about 1.75 m tall: body, head, arms, legs, in cardinal `#990000` and gold `#FFCC00`. Arms and legs swing while walking (faster when running) and stay still when idle. The character turns smoothly to face the direction it's moving.
 - **Third-person camera:** behind and slightly above the character (about 4 m back, 2 m up). If a building would come between the camera and the character, the camera pulls in closer so it never goes inside a wall.
 - **First-person camera:** eye height 1.7 m; the character is hidden
