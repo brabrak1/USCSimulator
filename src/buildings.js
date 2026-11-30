@@ -2,7 +2,7 @@
 // Also returns each building's outline in scene meters for collision (Phase 3).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { project } from './projection.js';
+import { projectRing } from './projection.js';
 import { METERS_PER_LEVEL, DEFAULT_BUILDING_HEIGHT } from './config.js';
 
 // Height rules, in priority order (SPEC section 3)
@@ -14,16 +14,6 @@ function buildingHeight(feature, overrides) {
   const levels = parseFloat(feature.properties['building:levels']);
   if (levels > 0) return levels * METERS_PER_LEVEL;
   return DEFAULT_BUILDING_HEIGHT;
-}
-
-// One GeoJSON ring ([lon, lat] pairs) -> [{x, z}] in meters, without the
-// repeated closing point. Returns null if the ring is too small to be a shape.
-function projectRing(ring) {
-  const points = ring.map(([lon, lat]) => project(lon, lat));
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (points.length > 1 && first.x === last.x && first.z === last.z) points.pop();
-  return points.length >= 3 ? points : null;
 }
 
 // Shapes are drawn in a flat x/y plane and later tipped onto the ground,

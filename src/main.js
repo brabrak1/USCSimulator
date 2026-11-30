@@ -1,7 +1,8 @@
 // Scene, renderer, render loop, and switching between map view and walk mode.
 import * as THREE from 'three';
-import { START, GOLD, CARDINAL } from './config.js';
+import { START, GOLD, CARDINAL, COLORS } from './config.js';
 import { loadBuildings } from './buildings.js';
+import { loadGround } from './ground.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -17,24 +18,19 @@ const canvas = renderer.domElement;
 
 // Scene and sky color
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#BFD9F2');
+scene.background = new THREE.Color(COLORS.sky);
 
 // Camera (1 unit = 1 meter; Tommy Trojan is at 0, 0, 0; north is -z)
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 8000);
 
 // Lights
-scene.add(new THREE.HemisphereLight('#ffffff', '#7FAF5F', 1.2));
+scene.add(new THREE.HemisphereLight('#ffffff', COLORS.grass, 1.2));
 const sun = new THREE.DirectionalLight('#ffffff', 2);
 sun.position.set(-300, 400, 200);
 scene.add(sun);
 
-// Ground: a large flat plane
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(6000, 6000),
-  new THREE.MeshStandardMaterial({ color: '#7FAF5F' })
-);
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
+// Ground layers: grass, plazas, roads, paths, water
+loadGround().then((ground) => scene.add(ground));
 
 // Character, standing at the "you are here" spot until walk mode moves it
 const character = createCharacter();

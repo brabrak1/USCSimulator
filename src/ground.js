@@ -1,0 +1,167 @@
+// Flat ground layers: grass, plazas, roads, paths, and water.
+// Each layer is merged into a single mesh (one draw call per layer).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { project, projectRing, BOUNDS } from './projection.js';
+import { LAYER_HEIGHT, WAY_WIDTH, COLORS } from './config.js';
+
+const EDGE_MARGIN = 60; // keep roads this far past the bounding box, drop the rest
+const JOINT_SIDES = 8; // roundness of strip corners and ends
+const FOUNTAIN_RADIUS = 1.5; // for fountains mapped as a single point
+
+const loadFeatures = (file) => fetch(`/data/${file}`).then((r) => r.json()).then((d) => d.features);
+
+const polygonsOf = (geometry) =>
+  geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+
+const linesOf = (geometry) =>
+  geometry.type === 'LineString' ? [geometry.coordinates] : geometry.type === 'MultiLineString' ? geometry.coordinates : [];
+
+const inArea = (p) =>
+  p.x > BOUNDS.minX - EDGE_MARGIN && p.x < BOUNDS.maxX + EDGE_MARGIN &&
+  p.z > BOUNDS.minZ - EDGE_MARGIN && p.z < BOUNDS.maxZ + EDGE_MARGIN;
+
+// Filled areas -> flat triangles (courtyard-style holes are cut out)
+function areaGeometries(features) {
+  const geometries = [];
+  for (const feature of features) {
+    for (const polygon of polygonsOf(feature.geometry)) {
+      const outer = projectRing(polygon[0]);
+      if (!outer) continue;
+      const toVec2 = (points) => points.map((p) => new THREE.Vector2(p.x, -p.z));
+      const shape = new THREE.Shape(toVec2(outer));
+      for (const ring of polygon.slice(1)) {
+        const hole = projectRing(ring);
+        if (hole) shape.holes.push(new THREE.Path(toVec2(hole)));
+      }
+      const geometry = new THREE.ShapeGeometry(shape);
+      geometry.rotateX(-Math.PI / 2); // lay flat, facing up
+      geometries.push(geometry);
+    }
+  }
+  return geometries;
+}
+
+// Lines -> strips: a rectangle per segment plus a round joint at every point
+function stripGeometry(features) {
+  const positions = [];
+  // Adds one triangle, ordering its corners so that it always faces up
+  const triangle = (ax, az, bx, bz, cx, cz) => {
+    const facesUp = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0;
+    if (facesUp) positions.push(ax, 0, az, bx, 0, bz, cx, 0, cz);
+    else positions.push(ax, 0, az, cx, 0, cz, bx, 0, bz);
+  };
+
+  for (const feature of features) {
+    const half = (WAY_WIDTH[feature.properties.highway] ?? 3) / 2;
+    for (const line of linesOf(feature.geometry)) {
+      const points = line.map(([lon, lat]) => project(lon, lat));
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i];
+        if (!inArea(a)) continue;
+
+        // Round joint (also rounds off the ends)
+        for (let s = 0; s < JOINT_SIDES; s++) {
+          const t0 = (s / JOINT_SIDES) * Math.PI * 2;
+          const t1 = ((s + 1) / JOINT_SIDES) * Math.PI * 2;
+          triangle(
+            a.x, a.z,
+            a.x + Math.sin(t0) * half, a.z + Math.cos(t0) * half,
+            a.x + Math.sin(t1) * half, a.z + Math.cos(t1) * half
+          );
+        }
+
+        const b = points[i + 1];
+        if (!b || !inArea(b)) continue;
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        if (length === 0) continue;
+        // Sideways offset, at right angles to the segment
+        const ox = ((b.z - a.z) / length) * half;
+        const oz = (-(b.x - a.x) / length) * half;
+        triangle(a.x + ox, a.z + oz, b.x + ox, b.z + oz, b.x - ox, b.z - oz);
+        triangle(a.x + ox, a.z + oz, b.x - ox, b.z - oz, a.x - ox, a.z - oz);
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  // Everything is flat, so every normal simply points up
+  const normals = new Float32Array(positions.length);
+  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return geometry;
+}
+
+// Fountains mapped as a single point become a small disc
+function fountainDiscs(features) {
+  return features
+    .filter((f) => f.geometry.type === 'Point')
+    .map((f) => {
+      const { x, z } = project(...f.geometry.coordinates);
+      const disc = new THREE.CircleGeometry(FOUNTAIN_RADIUS, 16);
+      disc.rotateX(-Math.PI / 2);
+      disc.translate(x, 0, z);
+      return disc;
+    });
+}
+
+// order: higher layers win when two overlap, even when seen from far away
+// (the height offsets alone are too small for the camera to tell apart up high)
+function makeLayer(name, geometry, color, y, order) {
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    polygonOffset: true,
+    polygonOffsetFactor: -order,
+    polygonOffsetUnits: -order,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.position.y = y;
+  mesh.renderOrder = order;
+  return mesh;
+}
+
+function mergeFlat(geometries) {
+  // Keep only what every piece has in common, so they can be merged
+  const cleaned = geometries.map((g) => {
+    const flat = g.index ? g.toNonIndexed() : g;
+    flat.deleteAttribute('uv');
+    return flat;
+  });
+  return cleaned.length ? mergeGeometries(cleaned) : new THREE.BufferGeometry();
+}
+
+export async function loadGround() {
+  const [green, plazas, roads, paths, water] = await Promise.all(
+    ['green.geojson', 'plazas.geojson', 'roads.geojson', 'paths.geojson', 'water.geojson'].map(loadFeatures)
+  );
+
+  const group = new THREE.Group();
+  group.name = 'ground';
+
+  // Plain base under everything
+  const base = new THREE.Mesh(
+    new THREE.PlaneGeometry(6000, 6000),
+    new THREE.MeshStandardMaterial({ color: COLORS.baseGround })
+  );
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -0.02;
+  base.name = 'base';
+
+  group.add(
+    base,
+    makeLayer('grass', mergeFlat(areaGeometries(green)), COLORS.grass, LAYER_HEIGHT.grass, 1),
+    makeLayer('plazas', mergeFlat(areaGeometries(plazas)), COLORS.paving, LAYER_HEIGHT.plazas, 2),
+    makeLayer('roads', stripGeometry(roads), COLORS.asphalt, LAYER_HEIGHT.roads, 3),
+    makeLayer('paths', stripGeometry(paths), COLORS.paving, LAYER_HEIGHT.paths, 4),
+    makeLayer(
+      'water',
+      mergeFlat([...areaGeometries(water), ...fountainDiscs(water)]),
+      COLORS.water,
+      LAYER_HEIGHT.water,
+      5
+    )
+  );
+  return group;
+}

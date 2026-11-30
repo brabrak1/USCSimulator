@@ -34,6 +34,24 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 // counterclockwise); this value looks south-west down Trousdale.
 export const START = { x: 20, z: 8, yaw: 2.65 };
 
-// Colors used so far
+// Ground layers (SPEC Phase 4): small height offsets stop flickering
+export const LAYER_HEIGHT = { grass: 0, plazas: 0.02, roads: 0.04, paths: 0.06, water: 0.08 };
+
+// Strip widths in meters, by OSM highway type
+export const WAY_WIDTH = {
+  primary: 14, secondary: 11, tertiary: 9, residential: 7, service: 4,
+  footway: 3, path: 3, cycleway: 3, steps: 3, pedestrian: 6,
+};
+
+// Palette (SPEC section 5)
+export const COLORS = {
+  grass: '#7FAF5F',
+  asphalt: '#4A4A4E',
+  paving: '#D8CFC0', // paths and plazas
+  water: '#5FA8D3',
+  sky: '#BFD9F2',
+  baseGround: '#B9B2A4', // plain ground wherever OSM has nothing mapped
+};
+
 export const CARDINAL = '#990000';
 export const GOLD = '#FFCC00';
