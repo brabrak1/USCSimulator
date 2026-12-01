@@ -51,7 +51,7 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 export const START = { x: 20, z: 8, yaw: 2.65 };
 
 // Ground layers (SPEC Phase 4): small height offsets stop flickering
-export const LAYER_HEIGHT = { grass: 0, plazas: 0.02, roads: 0.04, paths: 0.06, water: 0.08 };
+export const LAYER_HEIGHT = { grass: 0, plazas: 0.02, landscape: 0.03, roads: 0.04, paths: 0.06, water: 0.08 };
 
 // Strip widths in meters, by OSM highway type
 export const WAY_WIDTH = {
@@ -117,3 +117,44 @@ export const ROOF = {
   insetDistance: 3, // hipped roofs on irregular outlines slope inward this far, meters
   pitch: 0.6, // rise per meter of inset for those roofs
 };
+
+// Trees and greenery (SPEC Phase 7)
+export const VEGETATION = {
+  // An OSM tree closer than this (meters) to a USC inventory tree is treated
+  // as the same tree and not drawn twice
+  osmDedupeDistance: 5,
+  // Two inventory records of the same species closer than this are one tree entered twice
+  stackedDistance: 0.05,
+  // A tree whose trunk is this far (meters) or more inside a building outline is left out
+  insideBuildingMargin: 1,
+  // Trees nearer than detailDistance to the camera use the detailed shapes and
+  // cast real shadows; beyond detailDistance + detailHysteresis they switch to
+  // simple shapes with a soft painted shadow. The gap stops flip-flopping.
+  detailDistance: 170,
+  detailHysteresis: 30,
+  // The near/far split is recomputed only after the camera moves this far (meters)
+  regroupDistance: 20,
+  // 3D plants inside USC "Shrubs" and "Flowers" beds: one per this many square meters
+  shrubSpacing: 2.2, // meters between shrubs
+  flowerSpacing: 0.9,
+  shrubEdgeMargin: 0.45, // plants stay this far inside the bed edge
+  flowerEdgeMargin: 0.15,
+  maxPlants: 12000, // safety cap on shrub + flower instances
+};
+
+// Season shown: early summer (June). Deciduous trees are in full leaf and the
+// jacarandas are in bloom, the one flowering display the campus is known for.
+// Set to {} for plain green.
+export const SEASON_BLOOM = { jacaranda: '#9382C9' };
+
+// Flat planting surfaces from USC's landscape layer
+export const LANDSCAPE_COLORS = {
+  Turf: '#7FAF5F', // same as the palette grass
+  'Artificial Turf': '#6FA868', // a little cooler and more even than real lawn
+  'Ground Cover': '#5F8F4E', // low leafy planting, darker than mown grass
+  Shrubs: '#5A7F48', // the bed under the shrubs
+  Flowers: '#6B5A45', // soil showing between flowers
+  Mulch: '#7A5C42',
+  Dirt: '#A08A6C',
+};
+export const FLOWER_COLORS = ['#B3262B', '#F2C230', '#F4F1E6']; // cardinal, gold, white

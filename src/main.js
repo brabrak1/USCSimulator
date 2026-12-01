@@ -5,6 +5,8 @@ import { loadBuildings } from './buildings.js';
 import { loadGround } from './ground.js';
 import { createLighting } from './lighting.js';
 import { createTextures } from './textures.js';
+import { loadTrees } from './trees.js';
+import { loadPlanting } from './vegetation/planting.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -150,7 +152,24 @@ loadBuildings(textures).then(({ mesh, outlines, count }) => {
   collision = createCollision(outlines);
   walkControls.setCollision(collision);
   console.log(`Loaded ${count} buildings, ${collision.segmentCount} wall segments`);
+  loadVegetation(outlines);
 });
+
+// Trees and planting come last: they need the building outlines so nothing
+// is planted inside a building. If either fails, the rest of the scene is
+// unaffected and the problem is reported in the console.
+let trees = null;
+function loadVegetation(outlines) {
+  loadTrees({ outlines, lighting })
+    .then((loaded) => {
+      trees = loaded;
+      scene.add(loaded.group);
+    })
+    .catch((error) => console.error('Trees could not be loaded; the campus is shown without them.', error));
+  loadPlanting({ outlines, lighting })
+    .then(({ mesh }) => scene.add(mesh))
+    .catch((error) => console.error('Shrubs and flowers could not be loaded; the campus is shown without them.', error));
+}
 
 // Start in map view above the "you are here" spot
 walkControls.enter(START.x, START.z, START.yaw, false);
@@ -190,6 +209,7 @@ renderer.setAnimationLoop(() => {
   } else {
     walkControls.update(dt);
   }
+  trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
   // Shadows reach further the higher the camera is
   lighting.update(mode === 'walk' ? 450 : THREE.MathUtils.clamp(mapControls.altitude * 4, 450, 6000));
   renderer.render(scene, camera);
@@ -207,4 +227,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For checking things from the browser console
-window.__debug = { scene, buildings: () => scene.getObjectByName('buildings').userData.buildings, walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };
+window.__debug = { scene, get trees() { return trees; }, buildings: () => scene.getObjectByName('buildings').userData.buildings, walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };

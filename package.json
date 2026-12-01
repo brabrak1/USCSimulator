@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "fetch-osm": "node scripts/fetch-osm.js",
-    "fetch-usc-gis": "node scripts/fetch-usc-gis.js"
+    "fetch-usc-gis": "node scripts/fetch-usc-gis.js",
+    "check": "node scripts/check-vegetation.js"
   },
   "dependencies": {
     "three": "^0.187.0"

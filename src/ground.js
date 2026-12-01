@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project, projectRing, BOUNDS } from './projection.js';
-import { LAYER_HEIGHT, WAY_WIDTH, COLORS } from './config.js';
+import { LAYER_HEIGHT, WAY_WIDTH, COLORS, LANDSCAPE_COLORS } from './config.js';
+import { loadLandscape } from './vegetation/landscape.js';
 
 const EDGE_MARGIN = 60; // keep roads this far past the bounding box, drop the rest
 const JOINT_SIDES = 8; // roundness of strip corners and ends
@@ -95,6 +96,27 @@ function stripGeometry(features) {
   return geometry;
 }
 
+// USC landscape beds -> flat triangles, each colored by its category.
+// tintOf(type) gives the color multiplied into the layer's texture.
+function landscapeGeometry(beds, tintOf) {
+  const geometries = [];
+  for (const bed of beds) {
+    const tint = tintOf(bed.type);
+    for (const [outer, ...holes] of bed.polygons) {
+      const toVec2 = (points) => points.map((p) => new THREE.Vector2(p.x, -p.z));
+      const shape = new THREE.Shape(toVec2(outer));
+      for (const hole of holes) shape.holes.push(new THREE.Path(toVec2(hole))); // holes stay open
+      const geometry = new THREE.ShapeGeometry(shape);
+      geometry.rotateX(-Math.PI / 2);
+      const colors = new Float32Array(geometry.attributes.position.count * 3);
+      for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometries.push(geometry);
+    }
+  }
+  return mergeFlat(geometries);
+}
+
 // Fountains mapped as a single point become a small disc
 function fountainDiscs(features) {
   return features
@@ -168,18 +190,37 @@ export async function loadGround(textures) {
   base.name = 'base';
   paintInOrder(base, 0);
 
+  // USC's surveyed lawns and planting beds. They sit above OSM's rougher
+  // green areas and plazas (planters inside plazas show), and below roads and
+  // paths (which stay readable). Real lawn reuses the grass texture; beds use
+  // a neutral leafy speckle tinted per category.
+  const { beds } = await loadLandscape();
+  const lawnTypes = ['Turf', 'Artificial Turf'];
+  const grassColor = new THREE.Color(COLORS.grass);
+  const lawns = landscapeGeometry(
+    beds.filter((bed) => lawnTypes.includes(bed.type)),
+    // The grass texture is already grass-colored, so tint relative to it
+    (type) => new THREE.Color(LANDSCAPE_COLORS[type]).multiply(new THREE.Color(1 / grassColor.r, 1 / grassColor.g, 1 / grassColor.b))
+  );
+  const planted = landscapeGeometry(
+    beds.filter((bed) => !lawnTypes.includes(bed.type)),
+    (type) => new THREE.Color(LANDSCAPE_COLORS[type])
+  );
+
   group.add(
     base,
     makeLayer('grass', mergeFlat(areaGeometries(green)), { map: textures.grass }, LAYER_HEIGHT.grass, 1),
     makeLayer('plazas', mergeFlat(areaGeometries(plazas)), { map: textures.paving }, LAYER_HEIGHT.plazas, 2),
-    makeLayer('roads', stripGeometry(roads), { map: textures.asphalt }, LAYER_HEIGHT.roads, 3),
-    makeLayer('paths', stripGeometry(paths), { map: textures.paving }, LAYER_HEIGHT.paths, 4),
+    makeLayer('lawns (USC)', lawns, { map: textures.grass, vertexColors: true }, LAYER_HEIGHT.landscape, 3),
+    makeLayer('planting beds (USC)', planted, { map: textures.planting, vertexColors: true }, LAYER_HEIGHT.landscape, 4),
+    makeLayer('roads', stripGeometry(roads), { map: textures.asphalt }, LAYER_HEIGHT.roads, 5),
+    makeLayer('paths', stripGeometry(paths), { map: textures.paving }, LAYER_HEIGHT.paths, 6),
     makeLayer(
       'water',
       mergeFlat([...areaGeometries(water), ...fountainDiscs(water)]),
       { color: COLORS.water },
       LAYER_HEIGHT.water,
-      5
+      7
     )
   );
   return group;

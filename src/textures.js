@@ -159,6 +159,8 @@ export function createTextures(renderer) {
     grass: make(groundTexture(COLORS.grass, ['#6FA052', '#8FBD6C', '#79A85A'], 5000, 19), TILE.ground),
     asphalt: make(groundTexture(COLORS.asphalt, ['#3F3F43', '#58585C', '#636367'], 4000, 23), TILE.ground),
     paving: make(groundTexture(COLORS.paving, ['#CFC5B5', '#E2DACD'], 2500, 29, 4), TILE.ground),
+    // Neutral leafy speckle; planting beds multiply their own color into it
+    planting: make(groundTexture('#F1F1F1', ['#C9C9C9', '#FFFFFF', '#B4B4B4', '#DDDDDD'], 9000, 37), TILE.ground),
     baseGround: make(groundTexture(COLORS.baseGround, ['#AFA899', '#C4BDB0'], 2500, 31, 2), TILE.ground),
   };
 }

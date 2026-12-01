@@ -32,6 +32,7 @@ usc-sim/
 ├── scripts/
 │   ├── fetch-osm.js           # one-time download of campus data
 │   ├── fetch-usc-gis.js       # one-time download of USC Facilities GIS layers (buildings, trees, fountains, landscape)
+│   ├── check-vegetation.js    # checks the tree and planting data rules (npm run check)
 │   └── fetch-mapillary.js     # downloads reference photos near each landmark
 ├── public/
 │   ├── data/                # saved GeoJSON files (OSM + usc-*.geojson), heights.json, building-overrides.geojson
@@ -48,7 +49,16 @@ usc-sim/
     ├── mesh-data.js         # collects triangles into one mesh per material
     ├── textures.js          # generic tiling textures, painted in code
     ├── ground.js
-    ├── trees.js
+    ├── trees.js             # loads trees, draws them with instancing, near/far detail
+    ├── vegetation/
+    │   ├── tree-data.js       # which records are trees, sizes, de-duplication (no drawing)
+    │   ├── tree-species.js    # species -> shape family table
+    │   ├── tree-forms.js      # the shared tree shapes
+    │   ├── tree-material.js   # shared tree material
+    │   ├── landscape.js       # loads USC lawns and planting beds
+    │   ├── planting.js        # 3D shrubs and flowers
+    │   ├── planting-points.js # where plants go inside a bed (no drawing)
+    │   └── polygon-math.js    # inside/outside and distance tests for outlines
     ├── lighting.js
     ├── character.js         # code-built walking character
     ├── landmarks/
@@ -118,9 +128,9 @@ Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 | File | USC layer | Used |
 |---|---|---|
 | usc-buildings.geojson | Building: footprint, code, name, floors, height | Now (buildings, collision, labels) |
-| usc-trees.geojson | Tree: location, species, size | Later (Phase 7) |
+| usc-trees.geojson | Tree: location, species, height class (feet), trunk class (inches) | Now (Phase 7 trees) |
 | usc-fountains.geojson | Fountain: outline, name | Later |
-| usc-landscape.geojson | LandscapeArea: outline, type | Later |
+| usc-landscape.geojson | LandscapeArea: outline, type | Now (Phase 7 lawns and planting beds) |
 
 - The script skips demolished buildings, records USC marks as not shown as a building, and gates.
 - USC's height (`HeightCalc`) is in **feet** and is always floors × 12 ft, so it is an estimate, not a measurement. The script converts it to meters.
@@ -196,7 +206,7 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - ✅ **Done when:** using only a trackpad and keyboard, you can drop onto Trousdale, walk to the end without passing through any building, slide smoothly along walls, and switch back to map view
 
 ### Phase 4: Ground
-- Flat layers: grass ($y=0$), plazas ($y=0.02$), roads ($y=0.04$), paths ($y=0.06$), water ($y=0.08$). The height gaps are too small to prevent flickering from far away, so the layers are **painted in a fixed order** (base, grass, plazas, roads, paths, water), each over the one below, without depth testing; buildings and everything else are drawn afterwards.
+- Flat layers: grass ($y=0$), plazas ($y=0.02$), USC lawns and planting beds ($y=0.03$, see Phase 7), roads ($y=0.04$), paths ($y=0.06$), water ($y=0.08$). The height gaps are too small to prevent flickering from far away, so the layers are **painted in a fixed order** (base, OSM grass, plazas, USC lawns, USC planting beds, roads, paths, water), each over the one below, without depth testing; buildings and everything else are drawn afterwards.
 - The camera's near plane scales with altitude in map view (altitude × 0.05, between 0.5 m and 100 m) to keep depth precise when flying high
 - Roads and paths become strips with widths based on type (primary 14 m, secondary 11 m, tertiary 9 m, residential 7 m, service 4 m, footway/path 3 m, pedestrian 6 m)
 - Water and fountains as a separate blue layer
@@ -223,11 +233,46 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - Roofs: flat by default; use `roof:shape` (hipped, gabled) when tagged. Roughly rectangular buildings get a true hipped or gabled roof; other hipped outlines slope inward from every wall to a smaller flat top. Add `roof:shape` to a building in `building-overrides.geojson` to give it a pitched roof.
 - ✅ **Done when:** it reads as USC's brick campus, not gray boxes, both from above and at eye level
 
-### Phase 7: Trees
-- Low-poly trees at OSM tree points, plus scattered fill in parks and along Trousdale (OSM tree coverage may be sparse)
-- Drawn with instancing (one draw call per tree type)
-- Two or three tree types, including a palm
-- Trees are **not** collision objects (keeps walking smooth)
+### Phase 7: Trees and greenery
+Trees stand where they are recorded, in the species recorded. Nothing is scattered at random across lawns, fields, or plazas.
+
+**Tree positions**
+- **USC's tree inventory (`usc-trees.geojson`) is the main source.** Each record has a position, common name, scientific name, a height class, and a trunk class.
+- Rows that are not trees are left out: `VACANT SITE`, `UNSUITABLE SITE`, `STUMP` (matched in either name field, ignoring capitalization and spacing). Also left out: a repeated ID, the same species entered twice at one spot (the taller class is kept), anything outside the bounding box, and a trunk 1 m or more inside a building outline.
+- **OSM tree points (`trees.geojson`) only fill gaps.** An OSM tree within 5 m of a USC tree is the same tree (`VEGETATION.osmDedupeDistance`); its OSM details are kept on the USC record. Each USC tree can absorb only one OSM tree, so distinct neighbours are never merged.
+- Trees are **not** collision objects (keeps walking smooth).
+
+**Species and shapes** (`src/vegetation/tree-species.js`)
+- Each species maps to one of ten shape families: tall fan palm, feather/date palm, spreading broadleaf, upright/oval broadleaf, gum, pine, conical conifer (cedar, redwood), narrow cypress-like, small ornamental, shrub-like/succulent.
+- Matched by scientific name (genus, with a few species exceptions), then by common name, then a documented generic fallback (upright broadleaf).
+- Families have one or two shared shapes (`src/vegetation/tree-forms.js`), built in code from lumpy foliage balls, tapered limbs, and flat palm fronds. Pines are tiered, not cones; palms have separate trunk and crown so the crown keeps its shape at any height.
+
+**Sizes** (recorded facts vs. estimates)
+- *Recorded:* height class in **feet** (`01-15`, `15-30`, `30-45`, `45-60`, `60+`) and trunk-diameter class in **inches** (`0-6`, `07-12`, `13-18`, `19-24`, `25-30`, `31+`). The trunk unit is not stated in the data; inches of diameter is assumed because the classes are the standard 6-inch inventory steps.
+- *Estimated:* the exact height inside the class, converted to meters; `60+` is assumed to run to 80 ft (95 ft for fan palms, 90 ft for gums and pines); the lowest class has a per-family floor so nothing is 1 ft tall. Crown width comes from the family's proportions, nudged wider for thicker recorded trunks. Palm trunks use the recorded diameter.
+- Every estimate uses a random number seeded from the tree's **source ID**, so a tree looks the same on every load and does not change if the file is reordered. Variation is limited to rotation, modest size within the recorded class, and slight leaf color shifts.
+- **Season:** early summer. Trees are in full leaf and jacarandas are in bloom (`SEASON_BLOOM` in `config.js`); no other species flowers.
+- Every tree keeps its identity in a lookup table: source ID, source, species, common name, recorded classes, family, shape, and estimated sizes.
+
+**Landscape** (`usc-landscape.geojson`, `src/vegetation/landscape.js`)
+| USC category | Drawn as |
+|---|---|
+| Turf | lawn, same texture as other grass |
+| Artificial Turf | lawn, slightly cooler and more even |
+| Ground Cover | flat, darker leafy surface (not mown grass) |
+| Shrubs | flat bed surface plus low 3D shrubs |
+| Flowers | soil-colored bed plus small 3D clumps in cardinal, gold, or white, mostly one color per bed |
+| Mulch, Dirt | flat brown surfaces |
+
+- Polygon holes are preserved. Only Shrubs and Flowers beds get 3D plants. Plants are placed on a nudged grid inside the bed, outside its holes, a small margin in from the edge, and never inside a building.
+- USC landscape is the detailed campus source; OSM green areas stay underneath as broader context and fill gaps (including Exposition Park).
+
+**Drawing and performance** (`src/trees.js`)
+- Instancing: one draw call per shape, not per tree. One shared material for all trees; each tree brings its own leaf color, which tints leaves but not trunks.
+- Trees within about 170 m of the camera use the detailed shapes; beyond about 200 m they use five very simple shapes. The gap between the two distances stops trees flipping back and forth. The split is recomputed only after the camera moves 20 m.
+- **Shadows:** nearby trees cast real shadows from their simple shapes (invisible stand-ins), which costs about a quarter of casting from the detailed shapes. Far trees get a soft painted ellipse where the crown's shadow would fall. Shrubs and flowers receive shadows but do not cast them.
+- If vegetation data is missing or malformed, the bad records are skipped; if a whole file fails, the rest of the scene loads and the problem is reported in the console.
+- `npm run check` verifies the data rules (size parsing, feet to meters, non-tree filtering, repeatability under reordering, OSM de-duplication, planting inside beds).
 - ✅ **Done when:** campus looks leafy and performance stays at target
 
 ### Phase 8: Landmarks
