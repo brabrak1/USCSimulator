@@ -15,6 +15,7 @@ const WING = 16.2; // the wings run from here out to HALF
 const RECESS = -14.3; // the center front is set back this far
 const BACK = -75.3;
 const COURT = { x: 11, front: -58.4, back: -70.5 }; // open courtyard near the back
+const STEPS = { steps: 11, run: 0.36 }; // the entrance steps up to the terrace
 const H = { terrace: 1.8, wing: 13.5, center: 16.5, shoulder: 20, tower: 22.8 };
 const TOWER = { x: 8, shoulder: 11.5, front: -24, back: -50 };
 
@@ -73,7 +74,7 @@ function buildCenter(b) {
     // Red tile panels set into the terrace wall
     for (let x = x0 + 1.4; x < x1 - 1; x += 2.6) b.quad('tile', [x, 0.9, -3.97], [x + 1.5, 0.9, -3.97], [x + 1.5, 1.9, -3.97], [x, 1.9, -3.97], [0, 0, 1]);
   }
-  b.stairs('limestone', -4.6, 4.6, -4, H.terrace, { steps: 11, run: 0.36 });
+  b.stairs('limestone', -4.6, 4.6, -4, H.terrace, STEPS);
 
   // The recessed front. Bottom to top: stone basement, stone arcade of blind
   // arches, cornice, a brick floor of small windows, then the arched top floor.
@@ -158,7 +159,16 @@ export function buildDoheny({ layers, record, index }) {
   buildCenter(b);
   buildRear(b);
   buildTower(b);
-  // Walking: the footprint, plus the terrace and steps between the wings
-  const terrace = [[-WING, -0.4], [WING, -0.4], [WING, RECESS], [-WING, RECESS]].map(([x, z]) => b.toScene(x, z));
-  return { height: H.tower, collision: [...record.polygons.flat(), terrace] };
+  // Walking: the footprint and the terrace's two front walls block. The
+  // entrance steps and the terrace can be walked on (see player/walk-surfaces.js).
+  const ring = (points) => points.map(([x, z]) => b.toScene(x, z));
+  const frontWalls = [[-WING, -4.6], [4.6, WING]].map(([x0, x1]) => ring(rectangle(x0, x1, -4.45, -4)));
+  const point = (x, z) => b.toScene(x, z);
+  const { steps, run } = STEPS;
+  const walk = [
+    { ring: ring(rectangle(-WING, WING, RECESS, -4)), y: H.terrace },
+    // The steps count as a slope touching the front edge of every step, so feet never sink into them
+    { ring: ring(rectangle(-4.6, 4.6, -4, -4 + run * (steps + 1))), ramp: { from: point(0, -4 + run * (steps + 1)), to: point(0, -4 + run), y0: 0, y1: H.terrace } },
+  ];
+  return { height: H.tower, collision: [...record.polygons.flat(), ...frontWalls], walk };
 }

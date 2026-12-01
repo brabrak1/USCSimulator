@@ -22,6 +22,8 @@ never deployed); nothing from them is used as a texture.
 | Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; side walls partly guessed |
 | School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard` | `src/landmarks/cinema.js` | Shared style on all six; only the main courtyard is detailed |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
+| Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights and the west end are estimates |
+| Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; west wall is a guess |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
 | Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built; statue from the supplied model (Phase 8f) |
 | Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built; statue from the supplied model |
@@ -258,7 +260,7 @@ captions only, not view those photos.
 | Alumni Park / Prentiss fountain | OSM `way/442277318` | Unchanged: raised basin, stepped center, bowl. Figures not modeled | No photo seen |
 | Cinematic Arts courtyard fountain | USC layer `usc/Fountain/30` | Round raised basin, tiered pedestal carrying the Fairbanks statue, small jets | Supplied photos (Phase 8f) |
 | Shumway Fountain (Hahn Plaza) | OSM `way/1061517961` | Two round steps, a broad bowl, a center jet and twelve around it | **Text only** (USC News, Daily Trojan: raised platform, bowl, "dozen-plus jets", tiered seating). Not checked against a photo |
-| Leavey Library reflecting pool | OSM `way/221557202` | Long pool with a low stone rim, still water | `Leavey Images/IMG_4623-scaled-3.jpg`; USC calls it a reflecting pool |
+| Leavey Library reflecting pool | OSM `way/221557202` | Long still pool raised on two stone steps with a pale coping | `Leavey Images/IMG_2676.png`, `IMG_4623-scaled-3.jpg`; USC calls it a reflecting pool |
 
 Their flat blue patches are no longer painted. Each blocks walking.
 
@@ -351,10 +353,159 @@ round planter.
   markings and exact place of the 2024 field were not seen.
 - Fourteen trees that USC's older tree list still shows on that field are
   left out (`usc/Tree/12063` to `12076`, with gaps).
-- Not modeled: the Bloom center (it keeps its ordinary walls; only
-  renderings were supplied), infield markings, water jump, throwing areas,
+- The Bloom center was built later (Phase 8h). Not modeled: infield markings, water jump, throwing areas,
   fences, netting, light poles, banners.
 - Everything here is flat and walkable except the stands and goal posts.
+
+## Phase 8g: arcade roof, Dauterive Hall, Leavey pool, Tommy Trojan's facing
+
+New references (git-ignored, reference-only, source and license unknown):
+`Additional Source Imagery/VPD Images/` (four images) and
+`Leavey Images/IMG_2676.png`. A screenshot of the fault in part 1 was also
+supplied.
+
+| File | Shows | Used for |
+|---|---|---|
+| `VPD Images/images.jpg` | Photograph from the south-east: pale stone tower with the arched door at its foot, giant arched windows, striped base, row of small arched windows under the eaves, one-story brick arcade with tile roof at right | South and east walls, tower, arcade |
+| `VPD Images/images-1.jpg` | Photograph into the north courtyard: glazed bay of three tall arches, entrance block lettered with the name, a stair each side, terraces | Courtyard |
+| `VPD Images/9626270554_2e9fa7b157_b.jpg`, `images-2.jpg` | **Architect's renderings** (courtyard side; south-east corner) | Cross-checks only |
+| `Leavey Images/IMG_2676.png` | Leavey from the south-west on an overcast day: pool raised on two stone steps with pale coping, striped piers carrying an open grid of dark beams, stone planters with hedges between the piers, the low tiled wing, the facade | Pool, frame, planters |
+
+### 1. The detached arcade roof
+
+The screenshot shows the three-arch pavilion on the north side of the
+Cinematic Arts courtyard (`cinema.js`, added in Phase 8f). Cause: the kit's
+hipped roof was only the tile slopes. It had no underside, so from walking
+height the near slope was seen from below (invisible) and only a far slope
+showed, as a thin wedge; and because the roof starts at the eave line and
+overhangs, it passed 0.3 m above the wall tops with nothing closing the gap.
+Fix: `hipRoof` in `kit.js` has a `soffit` option that adds a level underside
+and an upright edge board, with the tiles starting above it. Applied to the
+pavilion, the courtyard tower, New North's deep eaves (same fault), and
+Dauterive Hall's tower. Nothing was made double-sided.
+
+### 2. Dauterive Hall (`dauterive.js`)
+
+- Identity: Dr. Verna and Peter Dauterive Hall, record `usc/VPD` (HKS, 2014).
+- From the survey: eaves 23.5 m (the record said 21.9 m), a tile band round
+  a flat top (aerial photo), tower 30.9 m on the south front, a courtyard
+  11 m wide open to the north with 14.4 m terrace blocks either side.
+- From the photographs: the three bands of the walls, the stone tower, the
+  courtyard's glazed bay, entrance block, twin stairs, and lettering.
+- The east arcade is a separate OpenStreetMap building that was being
+  drawn 16.4 m tall; the survey shows about 5.3 m. It is now a brick arcade
+  with a tile roof.
+- Guesses: the west wall (repeats the east), window counts, the tower's
+  window layout, stair step count. Not modeled: mosaic and carved panels,
+  terrace pergolas and railings, the atrium skylight.
+- The courtyard stairs, entrance block, and terraces are solid.
+
+### 3. "Hollywood sign" at Cinematic Arts: not added
+
+No reference for it could be found. Six differently worded searches of
+USC, Cinematic Arts, Daily Trojan, and Annenberg Media pages and USC's
+Flickr album for the school turned up no sign in that style at the complex,
+permanent or temporary (only a 1987 student prank on the real Hollywood
+Sign, off campus). Its wording, place, size, and supports are therefore
+unknown, and nothing was modeled. A photograph of the installation is needed.
+
+### 4. Leavey Library front (`leavey.js`, `fountains.js`)
+
+- Pool: raised on two broad stone steps (0.3 m and 0.6 m) with a pale
+  coping at 0.9 m and still water just below it. No jets. Outline from
+  OpenStreetMap; the step widths (0.75 m each) and heights are estimates
+  from the one photograph. The whole stepped block blocks walking.
+- The "pergola" is now an open grid of dark beams on broad striped piers,
+  not a roof, with stone planters and hedges between the piers.
+- Not done: the herringbone direction of the brick paving, the stepped
+  stone blocks along the pool's far side, lamps on the piers, the raised
+  terrace level behind the planters (the ground stays flat).
+
+### 5. Tommy Trojan's facing
+
+- **Model:** every statue file made by `npm run statues` now has its front
+  along +z (checked by rendering each from the front, side, and back). The
+  source scene's own turns are undone in the script, and the loader adds no
+  correction (`modelFront` is 0). `facing` in `statue-spots.js` is the only
+  setting that turns a statue, and the pedestal uses the same number.
+- **Before:** `facing` was 1.0814, campus east, toward Trousdale Parkway.
+  That value came from an earlier reading of photographs; the supplied
+  scene had simply copied it.
+- **Evidence:** a 1937 photo caption (Water and Power Associates) puts the
+  torch on the south side of the base, and USC Libraries says the torch is
+  on the back of the pedestal; usc.edu describes Bovard to Tommy's left and
+  Trousdale to his right. Both mean he faces north.
+- **Change:** `facing` is now campus north (2.652). The pedestal turns with
+  him, so its front panel is still under his chest.
+- **Confidence:** moderate. The evidence is text; no photograph could be
+  viewed to confirm it, and "north" in the caption may mean true north or
+  campus north (28 degrees apart). One clear photo would settle it.
+- Also corrected from evidence: George Tirebiter now faces campus south
+  (USC News: toward Exposition Park) and Douglas Fairbanks faces the north
+  pavilion (supplied photos). Traveler already faced Tommy.
+
+## Phase 8h: Bloom Football Performance Center; walkable Doheny steps
+
+### Identity
+The Ronald H. Bloom Family Football Performance Center (USC's own record
+name), code BFC, record `usc/BFC`. USC Athletics: three storeys and a
+basement, about 163,000 sq ft, opened 5 August 2026, architect HNTB, at
+Howard Jones Field beside two full-length practice fields
+(usctrojans.com/bloom; today.usc.edu). In the scene it stands south of the
+practice fields and west of McClintock Avenue, across from the track.
+
+### References
+| Source | Shows | Used for |
+|---|---|---|
+| `Additional Source Imagery/Bloom Football Images + track images/images.jpg` | Architect's rendering from the south-east: glass lobby at the corner under a soaring roof slab, brick base with a cream SC / BLOOM panel, palms, a lower range along the south walk | Overall massing, lobby, south range |
+| `.../images-2.jpg` | Small architect's rendering from above | The single large pale roof, entrance side |
+| `.../images-1.jpg` | Photograph from the fields while under construction: three levels, balconies, brick ends | Storey count, field side |
+| usctrojans.com/bloom, four exterior photographs (viewed, not stored in the project) | Field side with the brick-framed glass wall, balconies, white columns and the roof's sharp corner; both SC / BLOOM panels close up; palms and lamp banners | Field side, panels, roof edge, colors |
+| USC's building footprint | The outline, with the lobby corner, the recess beside it, and three smaller recesses | Every wall position |
+
+The 2024 aerial photo and LiDAR survey predate the building and show the
+old field, so they gave no heights. Source and license of the supplied
+images are unknown; none is used as a texture.
+
+### Modeled (`bloom.js`)
+- **East block:** brick base about 10.6 m tall with tall narrow windows in
+  cream surrounds; an open roof deck on the third level with a railing and
+  white columns; an enclosed glazed third floor on the south side.
+- **Roof:** one thin slab with a dark edge and tan underside, tilted up
+  toward the east (underside 14.6 m to about 17 m), overhanging the field
+  side, the east front and the south walk, with sharp corners beyond the
+  east end.
+- **Lobby:** a glass box at the south-east corner rising to the roof, with
+  the narrow recess beside it from USC's outline.
+- **Panels:** cream panels with SC, BLOOM and FOOTBALL PERFORMANCE CENTER
+  on the east front (with a low brick planter) and on the south wall inside
+  a brick pier.
+- **Field side:** a two-storey glass wall in a brick frame with a small
+  clock, then a glazed ground floor with a roll-up door, a second-floor
+  balcony and the roof deck above.
+- **West block:** lower (11.8 m), six tall glass openings to the turf
+  field, a cardinal USC sign, its own flat overhanging roof slab on white
+  columns, and an entrance recess on the south side.
+- Six fan palms along the east front. Inventory trees under the roofs are
+  left out (USC's tree list predates the building).
+- Collision is USC's footprint plus the planter and palm trunks. The space
+  under the roof at the lobby corner and every recess stay open.
+
+### Approximations
+- All heights are estimated from photographs (three storeys; a 30 ft lobby).
+- Where the tall block meets the low one (taken from a notch in the
+  outline), the roof's tilt and overhangs, and the palm positions.
+- The west end and most of the south side of the west block were not seen.
+- The SC monogram is plain lettering, not the interlocking carved one.
+- Not modeled: entrance steps and plaza paving, donors' plaques, sunshade
+  detail, the deck's video board content and court, lamp posts and banners,
+  rooftop equipment. The cardinal FIGHT ON wall in the construction
+  photograph is absent from USC's 2026 photographs and was left out.
+
+### Doheny Library steps
+The entrance steps and terrace are now real walking surfaces (see SPEC
+Phase 8h). The terrace's two front walls still block; the steps count as a
+slope touching the front edge of each step.
 
 ## How it fits together
 
@@ -475,7 +626,7 @@ shape, not its name:
 |---|---|---|
 | Tommy Trojan | Yes: crested helmet, round shield on the left arm, sword in the right hand, stepped bronze base (matches USC's description) | Yes |
 | Hecuba | Yes: tall robed woman, one arm outstretched | Yes |
-| Neil Armstrong | Partly: suited figure with a backpack holding a helmet. The real statue holds the helmet in both arms at the chest; this one holds it at the side | Yes |
+| Neil Armstrong | Yes: suited figure with a backpack holding a helmet at the chest | Yes |
 | Traveler | Yes: a horse with no rider, white (USC: bronze with a white patina) | Yes |
 | George Tirebiter | Partly: a seated dog. The real one's pose was not confirmed | Yes |
 | Douglas Fairbanks | Yes: raised arm with a script, fencing foil at the side (sculptor's description; supplied photos) | Yes |
@@ -485,8 +636,8 @@ The monuments, towers, site details, and tree shapes in the file are also
 unused; the app already has its own.
 
 **What `npm run statues` does** (`scripts/build-statues.mjs`, no extra
-tools): takes each figure without its pedestal, keeps the direction the
-source faces, stands it at the origin, joins duplicated corner points,
+tools): takes each figure without its pedestal, undoes the turn the
+source gave it (so every file's front is +z), stands it at the origin, joins duplicated corner points,
 removes loose pieces not attached to the body (found: 8 triangles each in
 Hecuba and Armstrong, none elsewhere), recomputes smooth shading, and
 writes `public/models/<name>.glb` with one plain surface.
@@ -494,9 +645,8 @@ writes `public/models/<name>.glb` with one plain surface.
 **What was and was not corrected.**
 
 - *Shape:* only the loose pieces above. Pose and proportions are exactly
-  the source's. No sculpting tool was available, so the known differences
-  from the real statues (Armstrong's helmet, the simplified faces and
-  anatomy everywhere) remain.
+  the source's. No sculpting tool was available, so the simplified faces and
+  anatomy remain.
 - *Scale:* Tommy Trojan 2.75 m (8 ft figure plus its bronze base), Hecuba
   3.66 m (12 ft), Armstrong 2.44 m (8 ft), Traveler 2.9 m (USC Museums:
   114 in; the source was 2.17 m). Tirebiter and Fairbanks keep the source's

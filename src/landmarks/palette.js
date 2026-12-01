@@ -40,5 +40,9 @@ export const PALETTE = {
   clapboard: color('#F1F0EA'), // white painted wood siding (Widney Alumni House)
   slateRoof: color('#8A8E93'), // grey shingle roof
   trackRed: color('#B4503C'), // running track
+  canopy: color('#E7E1D3'), // pale roof slab (Bloom Football Performance Center)
+  soffit: color('#E6D6B4'), // tan panelling under that roof
+  palmTrunk: color('#8B6B4A'),
+  palmGreen: color('#5C8442'),
   bleacher: color('#B9BDC1'), // aluminium seating
 };

@@ -11,6 +11,8 @@ import { buildLeavey } from './leavey.js';
 import { buildNewNorth } from './newnorth.js';
 import { buildFertitta } from './fertitta.js';
 import { buildAlumniHouse } from './alumni-house.js';
+import { buildDauterive, buildDauteriveArcade } from './dauterive.js';
+import { buildBloom } from './bloom.js';
 import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
 import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
@@ -29,6 +31,9 @@ export const LANDMARK_BUILDINGS = {
   'usc/EVK': buildNewNorth,
   'usc/JFF': buildFertitta,
   'usc/ALM': buildAlumniHouse,
+  'usc/VPD': buildDauterive,
+  'way/442277392': buildDauteriveArcade,
+  'usc/BFC': buildBloom,
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
   ...ATHLETICS_BUILDINGS,

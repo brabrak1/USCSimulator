@@ -128,8 +128,17 @@ export class Builder {
 
   // Tiled roof over a rectangle, sloping up from all four sides.
   // ridge: 'x' or 'z' = the direction the ridge line runs.
-  hipRoof(x0, x1, z0, z1, y, rise, { overhang = 0.5, layer = 'roof', ridge = x1 - x0 >= z1 - z0 ? 'x' : 'z' } = {}) {
+  // soffit: a layer name to close the eaves in: a level underside at height y
+  // and an upright edge board `fascia` tall all round, with the tiles
+  // starting above it. Use it wherever the roof can be seen from below;
+  // without it a roof that overhangs its walls is open underneath and seems
+  // to float above them.
+  hipRoof(x0, x1, z0, z1, y, rise, { overhang = 0.5, layer = 'roof', ridge = x1 - x0 >= z1 - z0 ? 'x' : 'z', soffit = null, fascia = 0.25 } = {}) {
     x0 -= overhang; x1 += overhang; z0 -= overhang; z1 += overhang;
+    if (soffit) {
+      this.box(soffit, x0, x1, y, y + fascia, z0, z1, { skip: 'top', bottom: true });
+      y += fascia;
+    }
     const top = y + rise;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     // The ridge is as long as the rectangle is longer than it is wide
@@ -180,11 +189,11 @@ export class Builder {
 
   // Lettering on a wall. from/to: [x, z] ends of the lettering, left to right
   // as seen from outside; y0/y1: bottom and top of the letters.
-  sign(text, from, to, y0, y1, color) {
+  sign(text, from, to, y0, y1, color, fill = false) {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const out = [-(to[1] - from[1]) / length * 0.05, (to[0] - from[0]) / length * 0.05];
     const corner = (p, y) => this.corner([p[0] + out[0], y, p[1] + out[1]]).slice(0, 3);
-    this.layers.signs.push({ text, color, corners: [corner(from, y0), corner(to, y0), corner(to, y1), corner(from, y1)] });
+    this.layers.signs.push({ text, color, fill, corners: [corner(from, y0), corner(to, y0), corner(to, y1), corner(from, y1)] });
   }
 
   // Steps coming down toward the viewer from height `top` at z = zTop.

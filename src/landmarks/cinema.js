@@ -91,7 +91,8 @@ function buildCourtyard({ layers, index }) {
   banded(b, zones, [p.x0, p.z0], [p.x0, p.z1], arches(0.01));
   banded(b, zones, [p.x0, p.z1], [p.x1, p.z1], []);
   banded(b, zones, [p.x1, p.z0], [p.x0, p.z0], []);
-  b.hipRoof(p.x0, p.x1, p.z0, p.z1, p.top, 1.9, { overhang: 0.6 });
+  // Closed eaves: the roof is seen from underneath by anyone walking through
+  b.hipRoof(p.x0, p.x1, p.z0, p.z1, p.top, 1.7, { overhang: 0.9, soffit: 'stuccoStone', fascia: 0.3 });
   const piers = [0, 1, 2, 3].map((i) => {
     const z = p.z0 + (i === 0 ? 0 : i === 3 ? width - 1.25 : 0.7 + ((width - 1.4) / 3) * i - 0.62);
     return rectangle(p.x0, p.x1, z, z + 1.25).map(([x, zz]) => b.toScene(x, zz));
@@ -103,7 +104,7 @@ function buildCourtyard({ layers, index }) {
   for (const [from, to] of faces) {
     banded(b, [[t.from, t.shaft - 0.4, 'stucco'], [t.shaft - 0.4, t.shaft, 'stuccoStone']], from, to, row(3, 0.6, side - 0.6, { y: t.shaft - 3.4, w: 1.0, h: 2.4, arch: 'round', depth: 0.6, fill: 'shadow', reveal: 'stuccoStone' }));
   }
-  b.hipRoof(t.x0, t.x1, t.z0, t.z1, t.shaft, t.top - t.shaft, { overhang: 0.7 });
+  b.hipRoof(t.x0, t.x1, t.z0, t.z1, t.shaft, t.top - t.shaft - 0.25, { overhang: 0.7, soffit: 'stuccoStone' });
   return { height: t.top, collision: piers, roofs: [{ height: p.top, ring: rectangle(p.x0, p.x1, p.z0, p.z1).map(([x, z]) => b.toScene(x, z)) }] };
 }
 

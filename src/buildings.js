@@ -38,6 +38,8 @@ export async function loadBuildings(textures) {
   };
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
   const roofs = []; // { id, height, ring }
+  const walk = []; // places to stand above the ground: terraces, stairs (see player/walk-surfaces.js)
+  const ceilings = []; // covered walks: something overhead to bump into
   let pitchedRoofs = 0;
 
   records.forEach((record, index) => {
@@ -54,6 +56,7 @@ export async function loadBuildings(textures) {
       record.height = built.height ?? record.height;
       outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat() });
       for (const roof of built.roofs ?? []) roofs.push({ id: record.id, ...roof });
+      walk.push(...(built.walk ?? []));
       return;
     }
 
@@ -101,7 +104,11 @@ export async function loadBuildings(textures) {
     const built = site.build({ layers, index: records.length + i, records }) ?? {};
     if (built.collision) outlines.push({ id: site.id, height: built.collisionHeight ?? built.height ?? 2, rings: built.collision });
     // Covered areas (arcade roofs): walkable underneath, but trees must not poke through
-    for (const roof of built.roofs ?? []) roofs.push({ id: site.id, ...roof });
+    for (const roof of built.roofs ?? []) {
+      roofs.push({ id: site.id, ...roof });
+      if (roof.height >= 2) ceilings.push(roof);
+    }
+    walk.push(...(built.walk ?? []));
     return { id: site.id, source: 'landmark', name: site.name, height: built.height };
   });
 
@@ -124,5 +131,5 @@ export async function loadBuildings(textures) {
   })).concat(sites);
   if (survey) console.log(`Survey (opt-in): ${surveyed.roofs} buildings drawn with measured roof levels, ${surveyed.heights} with a measured height only`);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
-  return { mesh: group, outlines, roofs, count: outlines.length };
+  return { mesh: group, outlines, roofs, walk, ceilings, count: outlines.length };
 }

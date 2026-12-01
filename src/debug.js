@@ -4,7 +4,7 @@ import { TOUR_SHOTS } from './tour-shots.js';
 
 export function createDebug(app) {
   return {
-    scene: app.scene, camera: app.camera, mapControls: app.mapControls, walkControls: app.walkControls, tour: app.tour,
+    scene: app.scene, camera: app.camera, mapControls: app.mapControls, walkControls: app.walkControls, character: app.character, tour: app.tour,
     startExploring: app.startExploring, freeze: app.freeze,
     get state() { return app.state; },
     get mode() { return app.mode; },

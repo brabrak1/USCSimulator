@@ -55,6 +55,19 @@ export const WALK_SPEED = 3; // meters per second
 export const RUN_SPEED = 8; // sprint (hold Shift)
 export const EYE_HEIGHT = 1.7;
 export const PLAYER_RADIUS = 0.3;
+// How a character moves (used by src/player/mover.js; the same numbers will serve other characters later)
+export const PLAYER = {
+  radius: PLAYER_RADIUS,
+  height: 1.75, // used for bumping the head on things overhead
+  gravity: 24, // meters per second, per second
+  jumpHeight: 1.05, // how high a jump lifts the feet, meters
+  stepUp: 0.4, // tallest ledge climbed without jumping
+  stepDown: 0.45, // deepest drop walked down without falling
+  maxSlope: 40, // steepest walkable ramp or stair, degrees
+  coyoteTime: 0.12, // seconds after walking off an edge when a jump still works
+  jumpBuffer: 0.12, // seconds a slightly-early jump press is remembered before landing
+  airControl: 0.6, // how much steering is kept in the air (1 = same as on the ground)
+};
 export const CAMERA_BACK = 4; // third-person camera: meters behind the character
 export const CAMERA_UP = 2; // ...and meters above the ground
 

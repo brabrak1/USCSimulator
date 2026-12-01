@@ -2,7 +2,7 @@
 //   WASD / arrows = fly (keeping altitude), Q / E = down / up, Shift = faster,
 //   click-drag = look around, two-finger scroll or pinch = zoom
 import * as THREE from 'three';
-import { isDown } from './keys.js';
+import { isHeld, axis } from './input.js';
 import { BOUNDS } from '../projection.js';
 import { MAP_MIN_ALTITUDE, MAP_MAX_ALTITUDE, MAP_FLY_SPEED, MAP_FAST_MULTIPLIER } from '../config.js';
 
@@ -70,11 +70,11 @@ export function createMapControls(camera, domElement) {
 
     // Higher up, fly faster, so crossing the map always takes a similar time
     let speed = MAP_FLY_SPEED * Math.max(position.y, 25);
-    if (isDown('ShiftLeft', 'ShiftRight')) speed *= MAP_FAST_MULTIPLIER;
+    if (isHeld('sprint')) speed *= MAP_FAST_MULTIPLIER;
 
     // WASD / arrows: fly level, relative to where the camera faces
-    const forward = (isDown('KeyW', 'ArrowUp') ? 1 : 0) - (isDown('KeyS', 'ArrowDown') ? 1 : 0);
-    const right = (isDown('KeyD', 'ArrowRight') ? 1 : 0) - (isDown('KeyA', 'ArrowLeft') ? 1 : 0);
+    const forward = axis('back', 'forward');
+    const right = axis('left', 'right');
     const length = Math.hypot(forward, right);
     if (length > 0) {
       const step = (speed * dt) / length;
@@ -83,7 +83,7 @@ export function createMapControls(camera, domElement) {
     }
 
     // Q / E: fly down / up
-    const climb = (isDown('KeyE') ? 1 : 0) - (isDown('KeyQ') ? 1 : 0);
+    const climb = axis('flyDown', 'flyUp');
     position.y += climb * speed * dt;
 
     applyToCamera();

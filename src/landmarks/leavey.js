@@ -7,7 +7,8 @@
 //     half-round stair bay on the north side;
 //   * a one-story base in front of it (4.3 m, flat gravel roof);
 //   * a low tile-roofed wing at the south-west corner (ridge 8.3 m).
-// The gabled entrance porch and the pergola stand in front of the base.
+// The gabled entrance porch and an open frame of beams on striped piers,
+// with planters between the piers, stand in front of the base.
 // The walls are brick striped with pale stone, as in the photographs.
 // The north and west walls are not in any photograph: they repeat the
 // south wall's windows, which is a guess.
@@ -21,7 +22,7 @@ const FLOOR = (EAVE - BASE) / 3; // three tall library floors above the base
 const BAY = { x0: 223.0, z0: 136.2, z1: 145.2 }; // the gabled bay on the south front
 const DOOR = (BAY.z0 + BAY.z1) / 2;
 const PORCH = { x0: 211.2, x1: 217.5, z0: 137.2, z1: 144.2, top: 4.5 };
-const PERGOLA = { x: 214.2, zs: [131.5, 148.5, 154.5, 160.5, 166.5, 172.5, 178.5, 184.3], top: 3.9 };
+const PERGOLA = { x: 213.9, zs: [131.5, 148.5, 154.5, 160.5, 166.5, 172.5, 178.5, 184.2], top: 4.3, pier: 1.25 };
 const PIER = 0.9;
 
 // Brick wall with pale stone stripes: a broad band at each floor and thin courses between
@@ -48,10 +49,10 @@ function libraryWindows(length, skip = [0, 0]) {
   return all.filter((o) => o.at + o.w / 2 < skip[0] || o.at - o.w / 2 > skip[1]);
 }
 
-function pier(b, x, z, top) {
-  b.box('brick', x - PIER / 2, x + PIER / 2, 0, top, z - PIER / 2, z + PIER / 2, { topLayer: 'limestone' });
-  for (const y of [0, top * 0.45, top - 0.5]) b.box('limestone', x - PIER / 2 - 0.04, x + PIER / 2 + 0.04, y, y + 0.5, z - PIER / 2 - 0.04, z + PIER / 2 + 0.04);
-  return rectangle(x - PIER / 2, x + PIER / 2, z - PIER / 2, z + PIER / 2).map(([px, pz]) => b.toScene(px, pz));
+function pier(b, x, z, top, size = PIER) {
+  b.box('brick', x - size / 2, x + size / 2, 0, top, z - size / 2, z + size / 2, { topLayer: 'limestone' });
+  for (const y of [0, top * 0.45, top - 0.5]) b.box('limestone', x - size / 2 - 0.04, x + size / 2 + 0.04, y, y + 0.5, z - size / 2 - 0.04, z + size / 2 + 0.04);
+  return rectangle(x - size / 2, x + size / 2, z - size / 2, z + size / 2).map(([px, pz]) => b.toScene(px, pz));
 }
 
 export function buildLeavey({ layers, record, index }) {
@@ -105,12 +106,21 @@ export function buildLeavey({ layers, record, index }) {
   b.gableRoof(p.x0, p.x1, p.z0, p.z1, p.top, 2.0, { ridge: 'x', overhang: 0.6, gable: 'white' });
   b.sign('LEAVEY LIBRARY', [p.x0, DOOR - 2.2], [p.x0, DOOR + 2.2], p.top - 0.58, p.top - 0.14, '#5A5248');
 
-  // ----- Pergola along the front of the base -----
-  const g = PERGOLA;
-  for (const z of g.zs) {
-    collision.push(pier(b, g.x, z, g.top));
-    b.box('limestone', g.x - 0.6, 217.5, g.top, g.top + 0.3, z - 0.18, z + 0.18, { bottom: true });
+  // ----- The open frame along the front of the base -----
+  // Broad striped piers carry a level grid of dark beams with open sky
+  // between them (it is not a roof). Stone planters with hedges fill the
+  // gaps between the piers.
+  const g = PERGOLA, back = 217.5, front = g.x - 1.5;
+  const z0 = g.zs[1], z1 = g.zs[g.zs.length - 1];
+  for (const z of g.zs) collision.push(pier(b, g.x, z, g.top, g.pier));
+  for (const x of [front, g.x, back - 0.3]) b.box('darkStone', x - 0.14, x + 0.14, g.top, g.top + 0.32, z0 - 1, z1 + 0.6, { bottom: true });
+  for (let z = z0 - 0.75; z <= z1 + 0.4; z += 1.5) b.box('darkStone', front - 0.3, back, g.top + 0.32, g.top + 0.5, z - 0.07, z + 0.07, { bottom: true });
+  for (let i = 1; i < g.zs.length - 1; i++) {
+    const a = g.zs[i] + g.pier / 2 + 0.15, c = g.zs[i + 1] - g.pier / 2 - 0.15;
+    b.box('castStone', g.x - 0.55, g.x + 0.55, 0, 0.45, a + 0.5, c - 0.5); // foot
+    b.box('castStone', g.x - 0.8, g.x + 0.8, 0.45, 1.3, a, c, { bottom: true }); // trough
+    b.box('hedge', g.x - 0.65, g.x + 0.65, 1.3, 1.65, a + 0.15, c - 0.15);
+    collision.push(rectangle(g.x - 0.8, g.x + 0.8, a, c).map(([px, pz]) => b.toScene(px, pz)));
   }
-  b.box('limestone', g.x - 0.2, g.x + 0.2, g.top + 0.3, g.top + 0.6, g.zs[1] - 0.8, g.zs[g.zs.length - 1] + 0.5, { bottom: true });
   return { height: 25.2, collision };
 }

@@ -7,8 +7,11 @@
 // STATUES are extracted: the ones whose shape could be recognized as the
 // named statue. For each one this script
 //   1. gathers the figure's meshes (not the pedestal: the app has its own),
-//   2. keeps the direction the source faces and moves the figure so that it
-//      stands at the origin with its lowest point at height 0,
+//   2. undoes the turn the source scene gave the figure, so every file
+//      faces the same way (its front toward +z, "south" before the app turns
+//      it), and stands it at the origin with its lowest point at height 0.
+//      Which way a statue faces on campus is then decided in one place only:
+//      `facing` in src/landmarks/statue-spots.js,
 //   3. joins duplicated corner points and removes small loose pieces that
 //      are not connected to the main body (it reports what it removed),
 //   4. recomputes smooth shading from the cleaned surface,
@@ -92,6 +95,21 @@ function figureTriangles(statueIndex) {
     for (const child of node.children ?? []) visit(child, matrix, figure);
   };
   visit(statueIndex, identity(), false);
+  // The turn the source gave this figure (about the upright axis), undone here
+  let yaw = 0;
+  const seek = (index) => {
+    const node = gltf.nodes[index];
+    if (/\(figure\)/.test(node.name ?? '') && node.matrix) yaw = Math.atan2(node.matrix[8], node.matrix[10]);
+    for (const child of node.children ?? []) seek(child);
+  };
+  seek(statueIndex);
+  const cos = Math.cos(yaw), sin = Math.sin(yaw);
+  for (let i = 0; i < points.length; i += 3) {
+    const x = points[i], z = points[i + 2];
+    points[i] = x * cos - z * sin;
+    points[i + 2] = x * sin + z * cos;
+  }
+  points.sourceYaw = yaw;
   return points;
 }
 
@@ -183,8 +201,9 @@ mkdirSync(OUT, { recursive: true });
 for (const statue of STATUES) {
   const index = gltf.nodes.findIndex((node) => node.name === statue.node);
   if (index < 0) { console.log(`${statue.node}: not in the source file`); continue; }
-  const mesh = clean(figureTriangles(index));
+  const triangles = figureTriangles(index);
+  const mesh = clean(triangles);
   writeGlb(OUT + statue.file, mesh, statue, statue.node);
   const r = (v) => v.toFixed(2);
-  console.log(`${statue.file}: ${mesh.index.length / 3} triangles, ${r(mesh.size[0])} x ${r(mesh.size[1])} x ${r(mesh.size[2])} m as supplied, stood at scene (${r(mesh.origin[0])}, ${r(mesh.origin[2])}) with its foot ${r(mesh.origin[1])} m up; joined ${mesh.joined} duplicate points; removed ${mesh.loosePieces} loose pieces (${mesh.looseTriangles} triangles)`);
+  console.log(`${statue.file}: ${mesh.index.length / 3} triangles, ${r(mesh.size[0])} x ${r(mesh.size[1])} x ${r(mesh.size[2])} m as supplied, source turn ${r(triangles.sourceYaw)} rad undone, source foot ${r(mesh.origin[1])} m up; joined ${mesh.joined} duplicate points; removed ${mesh.loosePieces} loose pieces (${mesh.looseTriangles} triangles)`);
 }

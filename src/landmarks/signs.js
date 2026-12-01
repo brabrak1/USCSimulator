@@ -5,7 +5,8 @@ import * as THREE from 'three';
 const ROW = 64; // pixel height of one line of lettering in the shared image
 const WIDTH = 1024;
 
-// signs: [{ text, corners: [bottomLeft, bottomRight, topRight, topLeft] as [x, y, z], color }]
+// signs: [{ text, corners: [bottomLeft, bottomRight, topRight, topLeft] as [x, y, z], color, fill }]
+// fill: stretch the lettering to the sign's full width (for short words on big panels)
 export function createSignMesh(signs) {
   if (!signs.length) return null;
   const canvas = document.createElement('canvas');
@@ -20,7 +21,15 @@ export function createSignMesh(signs) {
     ctx.font = `600 ${ROW * 0.62}px Georgia, 'Times New Roman', serif`;
     // Spread the letters out the way carved inscriptions are
     const spaced = sign.text.split('').join(' ');
-    ctx.fillText(spaced, WIDTH / 2, ROW * (row + 0.5), WIDTH - 16);
+    if (sign.fill) {
+      // Stretch the lettering across the whole sign (the sign's own shape then sets the letters' proportions)
+      const scale = (WIDTH - 16) / ctx.measureText(spaced).width;
+      ctx.save();
+      ctx.translate(WIDTH / 2, 0);
+      ctx.scale(scale, 1);
+      ctx.fillText(spaced, 0, ROW * (row + 0.5));
+      ctx.restore();
+    } else ctx.fillText(spaced, WIDTH / 2, ROW * (row + 0.5), WIDTH - 16);
     const v1 = 1 - row / signs.length, v0 = 1 - (row + 1) / signs.length;
     const [a, b, c, d] = sign.corners;
     const normal = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a))

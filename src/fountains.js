@@ -15,7 +15,8 @@
 //     in landmarks/tutor-plaza.js.
 //   * Shumway Fountain (Hahn Plaza): round stepped platform, a broad bowl,
 //     a dozen jets (from USC's written descriptions only).
-//   * Leavey Library reflecting pool: long, low-rimmed, still (photograph).
+//   * Leavey Library reflecting pool: a long still pool raised on two
+//     broad stone steps with a pale coping (photographs). No jets.
 //   * Cinematic Arts courtyard fountain: round raised basin and the tiered
 //     pedestal the Douglas Fairbanks statue stands on (photographs).
 import * as THREE from 'three';
@@ -140,12 +141,15 @@ export async function loadFountains() {
     outlines.push({ id: 'fountain/shumway', height: 0.6, rings: [shumway] });
   }
 
-  // ----- Leavey Library reflecting pool: long, low stone rim, still water -----
+  // ----- Leavey Library reflecting pool: a raised still pool on two broad stone steps -----
   const leavey = ringOf(FOUNTAIN_IDS.leavey);
   if (leavey) {
-    stone.push(rimGeometry(leavey, 0.6, 0.4));
-    pools.push(waterGeometry(inset(leavey, 0.55), 0.33));
-    outlines.push({ id: 'fountain/leavey-pool', height: 0.4, rings: [leavey] });
+    // Each step is a band of stone round the pool; the pale coping stands on the upper one
+    stone.push(rimGeometry(inset(leavey, -1.5), 1.5, 0.3)); // lower step
+    stone.push(rimGeometry(inset(leavey, -0.75), 0.75, 0.6)); // upper step
+    stone.push(rimGeometry(leavey, 0.55, 0.9)); // coping
+    pools.push(waterGeometry(inset(leavey, 0.5), 0.84)); // brim-full, just below the coping
+    outlines.push({ id: 'fountain/leavey-pool', height: 0.9, rings: [inset(leavey, -1.5)] });
   }
 
   const group = new THREE.Group();

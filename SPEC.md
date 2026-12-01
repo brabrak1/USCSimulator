@@ -60,7 +60,8 @@ usc-sim/
     │   ├── planting-points.js # where plants go inside a bed (no drawing)
     │   └── polygon-math.js    # inside/outside and distance tests for outlines
     ├── lighting.js
-    ├── character.js         # code-built walking character
+    ├── character/          # the 3D student: model.js (shape and look), animator.js (poses), character.js (the two together)
+    ├── player/              # mover.js (walking, gravity, jumping, stairs), walk-surfaces.js (where one can stand above the ground)
     ├── landmarks/
     │   ├── index.js         # which building records are hand-built landmarks
     │   ├── kit.js           # shared parts: boxes, columns, domes, spires, tile roofs, stairs
@@ -79,7 +80,8 @@ usc-sim/
     ├── controls/
     │   ├── map-controls.js  # free-flying overhead camera
     │   ├── walk-controls.js # third-/first-person walking
-    │   ├── keys.js          # which keys are held down
+    │   ├── input.js # keyboard as named actions (forward, sprint, jump...)
+    │   ├── follow-camera.js # keeps the camera on a character
     │   ├── collision.js     # 2D collision against building outlines
     │   └── fly-to.js        # smooth camera moves to landmarks
     └── ui/
@@ -200,7 +202,7 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - Click to capture the pointer (Pointer Lock API); moving a finger on the trackpad orbits the camera around the character (third-person) or looks around (first-person)
 - **WASD or arrow keys** move the character relative to where the camera faces (W forward, S back, A/D sideways); **Shift** to sprint
 - Walk 3 m/s; sprint 8 m/s (`WALK_SPEED` and `RUN_SPEED` in `config.js`)
-- **Character:** a simple stylized person built in code (`src/character.js`), about 1.75 m tall: body, head, arms, legs, in cardinal `#990000` and gold `#FFCC00`. Arms and legs swing while walking (faster when running) and stay still when idle. The character turns smoothly to face the direction it's moving.
+- **Character:** a stylized 3D student built in code (`src/character/`), about 1.75 m tall; see Phase 8h. The character turns smoothly to face the direction it's moving. **Space** jumps.
 - **Third-person camera:** behind and slightly above the character (about 4 m back, 2 m up). If a building would come between the camera and the character, the camera pulls in closer so it never goes inside a wall.
 - **First-person camera:** eye height 1.7 m; the character is hidden
 - **Esc** releases the pointer; **Tab** returns to map view above your current position
@@ -211,7 +213,7 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 **Both modes:**
 - A help overlay listing the controls, shown on first load and on **H**. Its text:
   - *Map view:* **W A S D / arrows** fly · **Q / E** down / up · **Shift** fly faster · **Click-drag** look around · **Two-finger scroll, pinch** zoom · **Double-click ground** walk there
-  - *Walk mode:* **Click** capture pointer · **Move finger** look around · **W A S D / arrows** move · **Shift** sprint · **V** third / first person · **Esc** release pointer
+  - *Walk mode:* **Click** capture pointer · **Move finger** look around · **W A S D / arrows** move · **Shift** sprint · **Space** jump · **V** third / first person · **Esc** release pointer
   - *Both:* **Tab** switch map / walk · **H** show or hide help
 - ✅ **Done when:** using only a trackpad and keyboard, you can drop onto Trousdale, walk to the end without passing through any building, slide smoothly along walls, and switch back to map view
 
@@ -359,11 +361,32 @@ Evidence, image index, and open questions are in `LANDMARKS.md` ("Phase 8f" and 
 - **Statues:** `npm run statues` (`scripts/build-statues.mjs`) makes six files in `public/models/` from the untouched `source-assets/usc-models.glb`. `src/landmarks/statue-spots.js` places them; three new plinths and the fountain pedestal carry the new ones.
 - Reference photos stay in `Additional Source Imagery/`; the source model stays in `source-assets/`. Both are git-ignored and never shipped.
 
-### Deferred (planned, not built)
-These were proposed and deliberately put on hold; nothing below is implemented:
-- A better character (replacing the code-built figure).
-- Jumping and walking up stairs and onto raised areas. Until then every modeled stair, terrace, and seating step is solid.
-- Other people on campus (NPCs).
+### Phase 8g: corrections
+Details and evidence are in `LANDMARKS.md` ("Phase 8g").
+- **Roofs seen from below:** `hipRoof` in `kit.js` can close its eaves (`soffit`). Fixes the Cinematic Arts pavilion roof that looked detached; also applied to New North and two towers.
+- **Dauterive Hall** (`src/landmarks/dauterive.js`), with its east arcade.
+- **Leavey Library:** the pool stands on two stone steps; the front frame is open beams on piers with planters.
+- **Statue facing:** every statue file faces +z; `facing` in `statue-spots.js` alone decides direction. Tommy Trojan now faces campus north.
+- **Not added:** a "Hollywood-style sign" at Cinematic Arts. No reference for it was found.
+
+### Phase 8h: Bloom Football Performance Center, the student character, jumping and stairs
+- **Bloom Football Performance Center** (`usc/BFC`, `src/landmarks/bloom.js`): rebuilt from one block of ordinary walls into its real shape: a tall east block under one thin tilted roof slab with sharp corners, a glass lobby, two name panels, balconies and a roof deck facing the fields, and a lower west block with its own roof slab. Evidence and guesses are in LANDMARKS.md.
+- **Character** (`src/character/`): a jointed student with a face (eyes, eyebrows, nose, ears, mouth), shaped hair, a cardinal hoodie lettered USC in gold, jeans, sneakers with soles, and a backpack. The look is set by a small options list (`DEFAULT_LOOK` in `model.js`): skin, hair, top, lettering, pants, shoes, soles, backpack (a color, or `null` for none; without it USC is also on the back). Pass changes to `createCharacter({ ... })` in `main.js`. About 7,000 triangles in 14 pieces; all but the lettering share one material.
+- **Animation** (`animator.js`): idle (breathing, small head turns), walk, run, jump, fall, landing crouch, blended smoothly. The stride follows the ground actually covered, so pushing into a wall stops the legs. The hips are set each frame so the lower foot rests on the ground.
+- **Movement** (`src/player/mover.js`, numbers in `PLAYER` in `config.js`): gravity, one jump per press (about 1.05 m), a jump pressed just before landing still counts (0.12 s), and so does one pressed just after walking off an edge (0.12 s). Steps up to 0.4 m and slopes up to 40 degrees are walked; taller ledges act as walls from below and as edges to fall from above. Movement is done in steps of at most 0.15 m so nothing is passed through.
+- **What can be stood on** is listed explicitly (`walk-surfaces.js`); a landmark hands over its platforms and stairs as `walk` in what its builder returns. Nothing else supports a character. Walls still block at every height, so low walls and planters cannot be jumped onto.
+- **Stairs that work:** the entrance steps and terrace of Doheny Library. **Still solid (decorative):** the Tutor Campus Center grand stair and seating steps, Bovard's and Heritage Hall's steps, Dauterive Hall's courtyard stairs, the Leavey pool steps, the track stands, and every other modeled step.
+- **Overhead:** covered walks reported by landmarks count as ceilings. None on campus is low enough to reach with a jump today, so this is covered only by the automated check.
+- **Separate jobs, reusable later:** look and animation (`character/`), movement (`player/`), keyboard (`controls/input.js`, named actions), camera (`controls/follow-camera.js`). `walk-controls.js` only connects them for the person at the keyboard. The character and mover never read keys or the camera.
+- **Camera:** follows height smoothly so single steps do not jolt it; first person sits at eye height above wherever the character stands.
+- **Input:** opening help stops movement, forgets held keys, and releases the pointer; other shortcuts wait until help is closed. Releasing the pointer (Esc) also forgets held keys; the hint then reads "Click to look around · W A S D to move · Space to jump · H for help". Keys typed into a text field are ignored.
+- **Checks:** `npm run check` now also runs `scripts/check-movement.mjs` (20 checks: jump height, single jump, buffer, edge grace, walls, stairs up and down, ledges, steep ramps, ceilings, long frames).
+- Character reference pictures: `reference/characters/` (not part of the built site). The pictures show another university's lettering; only proportions and style were used.
+- ✅ **Done when:** you can walk up Doheny's steps to its door, jump, and run back down, and the character reads as a USC student from every side
+
+### Future work (planned, not built)
+- Other people on campus (NPCs), other players (multiplayer), and a menu for changing the character's look. The character and movement code were written so these can reuse them.
+- More stairs and raised areas made walkable (each needs its surfaces listed by its landmark).
 
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
@@ -379,7 +402,7 @@ These were proposed and deliberately put on hold; nothing below is implemented:
 - Footstep sounds
 - Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues, like Hecuba in USC Village
 - Day/night
-- Swap the code-built character for an animated model
+- Swap the code-built character for an animated model file
 - Clip the map to a polygon that follows the real streets instead of a rectangle
 
 ## 5. Visual style guide

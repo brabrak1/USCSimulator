@@ -14,6 +14,8 @@ import { loadFountains } from './fountains.js';
 import { createFurniture } from './furniture.js';
 import { createGrass } from './grass.js';
 import { createCollision } from './controls/collision.js';
+import { createWalkSurfaces } from './player/walk-surfaces.js';
+import { PLAYER } from './config.js';
 
 const TIMEOUT = 30000; // ms before a stage that never answers is given up on
 // Share of the loading bar each stage is worth (they add up to 100)
@@ -88,6 +90,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     }
     for (const { object } of statues ?? []) add(object, {});
     const collision = createCollision(outlines);
+    const surfaces = createWalkSurfaces(buildings.walk, buildings.ceilings, { maxSlope: PLAYER.maxSlope });
 
     // Grass blades near the camera, only on real lawn. Optional: without them the lawns are simply flat.
     let grass = null;
@@ -109,7 +112,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     if (planting) add(planting.mesh);
 
     return {
-      collision, trees, statues: statues ?? [],
+      collision, surfaces, trees, statues: statues ?? [],
       buildingCount: buildings.count,
       updateWater: fountains ? fountains.fountains.update : () => {},
       grass,

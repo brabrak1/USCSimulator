@@ -63,6 +63,6 @@ export function buildNewNorth({ layers, record, index }) {
   banded(b, [[0, GROUND, 'stone'], [GROUND, s.top - 0.6, 'brick'], [s.top - 0.6, s.top, 'stone']], from, to, [...upper, ...entry, ...ground]);
   stripes(b, 'stone', from, to, [0, 1, 2].map((floor) => GROUND + floor * FLOOR + 0.75), 0.25, upper);
   // Low tiled hip roof with broad eaves (survey: eaves 13.1 m, ridge 15.2 m)
-  b.hipRoof(s.x0, s.x1, s.z0, s.z1, 13.1, 2.1, { overhang: 2.2 });
+  b.hipRoof(s.x0, s.x1, s.z0, s.z1, 13.3, 1.9, { overhang: 2.2, soffit: 'castStone', fascia: 0.3 });
   return { height: 15.2 };
 }

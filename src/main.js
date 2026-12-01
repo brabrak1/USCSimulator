@@ -11,9 +11,10 @@ import { createLighting } from './lighting.js';
 import { createTextures } from './textures.js';
 import { loadCampus } from './loading.js';
 import { addAerialOverlay } from './aerial-overlay.js';
-import { createCharacter } from './character.js';
+import { createCharacter } from './character/character.js';
 import { createMapControls } from './controls/map-controls.js';
 import { createWalkControls } from './controls/walk-controls.js';
+import { actionFor, suspendInput, clearInput } from './controls/input.js';
 import { createHud } from './ui/hud.js';
 import { createIntro } from './ui/intro.js';
 import { createTour } from './tour.js';
@@ -38,7 +39,8 @@ const lighting = createLighting(scene, camera, renderer); // sun, shadows, fog, 
 const textures = createTextures(renderer);
 let campus = null; // everything loading.js loads: ground, buildings, trees, collision...
 
-// Character and the "you are here" pin; both stay hidden until exploring
+// Character and the "you are here" pin; both stay hidden until exploring.
+// The look can be changed here, e.g. createCharacter({ backpack: null, hair: '#6B4A2B' }).
 const character = createCharacter();
 character.group.position.set(START.x, 0, START.z);
 character.group.visible = false;
@@ -60,7 +62,15 @@ const walkControls = createWalkControls(camera, canvas, character);
 mapControls.enabled = false;
 let mode = 'map';
 
-const hud = createHud({ onToggleMode: () => state === 'exploring' && toggleMode() });
+const hud = createHud({
+  onToggleMode: () => state === 'exploring' && toggleMode(),
+  // While help is open nothing moves: held keys are forgotten and the pointer is handed back
+  onHelpChange(open) {
+    suspendInput(open);
+    if (open && document.pointerLockElement === canvas) document.exitPointerLock();
+    updateHint();
+  },
+});
 hud.setVisible(false);
 hud.hideHelp();
 const stats = query.has('stats') ? createStats(renderer) : null; // development readout: add ?stats to the address
@@ -114,7 +124,7 @@ async function load() {
     intro.showError('The campus could not be loaded. Check your connection and try again.');
     return;
   }
-  walkControls.setCollision(campus.collision);
+  walkControls.setWorld(campus.collision, campus.surfaces);
   for (const { spot } of campus.statues) if (spot.credit) hud.addCredit(spot.credit);
   await renderer.compileAsync(scene, camera).catch(() => {}); // build the shaders without freezing the page
   for (let i = TOUR_SHOTS.length - 1; i >= 0; i--) { // ends on the first shot
@@ -163,12 +173,16 @@ function toggleMode() {
 }
 
 function updateHint() {
-  if (state !== 'exploring') hud.setHint('');
+  if (state !== 'exploring' || hud.helpOpen) hud.setHint('');
   else if (mode === 'map') hud.setHint('Double-click the ground to walk there, or press Tab to walk from the pin');
-  else if (document.pointerLockElement !== canvas) hud.setHint('Click to look around');
+  else if (document.pointerLockElement !== canvas) hud.setHint('Click to look around  ·  W A S D to move  ·  Space to jump  ·  H for help');
   else hud.setHint('');
 }
-document.addEventListener('pointerlockchange', updateHint);
+// Releasing the pointer (Esc, or switching windows) also lets go of every held key, so nobody keeps running
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement !== canvas) clearInput();
+  updateHint();
+});
 
 // "Explore campus": fade to dark, move to the starting view, fade back in,
 // and only then hand the controls to the visitor. Accepted once.
@@ -197,7 +211,7 @@ async function startExploring() {
 
 // Walk mode: click to capture the pointer
 canvas.addEventListener('click', () => {
-  if (state === 'exploring' && mode === 'walk') walkControls.capturePointer();
+  if (state === 'exploring' && mode === 'walk' && !hud.helpOpen) walkControls.capturePointer();
 });
 
 // Map view: double-click the ground to drop into walk mode there
@@ -219,18 +233,21 @@ canvas.addEventListener('dblclick', (event) => {
   enterWalk(dropPoint.x, dropPoint.z, mapControls.yaw); // face the way the map camera faced
 });
 
-// Keys: Tab switches mode, H shows help, V switches third/first person
+// Shortcuts, by action name (see controls/input.js): switch mode, help, first/third person.
+// Nothing here fires while typing in a text field.
 window.addEventListener('keydown', (event) => {
   if (state !== 'exploring') return; // the intro's own buttons handle keys until then
-  if (event.code === 'Tab') {
-    event.preventDefault(); // stop Tab from moving browser focus
-    if (!event.repeat) {
-      hud.hideHelp();
-      toggleMode();
-    }
-  } else if (event.code === 'KeyH' && !event.repeat) {
+  const action = actionFor(event);
+  if (!action) return;
+  if (action === 'toggleMode' || action === 'jump') event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
+  if (event.repeat) return;
+  if (action === 'help') {
     hud.toggleHelp();
-  } else if (event.code === 'KeyV' && !event.repeat && mode === 'walk') {
+  } else if (hud.helpOpen) {
+    // every other shortcut waits until help is closed
+  } else if (action === 'toggleMode') {
+    toggleMode();
+  } else if (action === 'toggleView' && mode === 'walk') {
     walkControls.toggleFirstPerson();
   }
 });
@@ -260,8 +277,8 @@ renderer.setAnimationLoop(() => {
       // Flying higher, nothing is close to the camera, so push the near plane out
       setCameraNear(THREE.MathUtils.clamp(mapControls.altitude * MAP_NEAR_PER_ALTITUDE, 0.5, 100));
       // Keep the pin a readable size however far the camera is
-      const { x, z } = walkControls.position;
-      marker.position.set(x, 2.2, z);
+      const { x, y, z } = walkControls.position;
+      marker.position.set(x, y + 2.2, z);
       marker.scale.setScalar(Math.max(1, camera.position.distanceTo(marker.position) / 45));
     } else {
       walkControls.update(dt);
@@ -281,7 +298,7 @@ load();
 if (query.has('debug')) {
   import('./debug.js').then(({ createDebug }) => {
     window.__debug = createDebug({
-      scene, camera, renderer, mapControls, walkControls, tour, startExploring,
+      scene, camera, renderer, mapControls, walkControls, character, tour, startExploring,
       get campus() { return campus; }, get mode() { return mode; }, get state() { return state; },
       freeze() { tour.stop(); mapControls.enabled = false; state = 'frozen'; },
     });

@@ -20,8 +20,9 @@ const HELP_HTML = `
       <p><b>Move finger</b> look around</p>
       <p><b>W A S D / arrows</b> move</p>
       <p><b>Shift</b> sprint</p>
+      <p><b>Space</b> jump</p>
       <p><b>V</b> third / first person</p>
-      <p><b>Esc</b> release pointer</p>
+      <p><b>Esc</b> release pointer (click to look again)</p>
     </div>
   </div>
   <p class="both"><b>Tab</b> switch map / walk &nbsp;·&nbsp; <b>H</b> show or hide this help</p>
@@ -51,7 +52,7 @@ const CSS = `
   [hidden] { display: none !important; }
 `;
 
-export function createHud({ onToggleMode }) {
+export function createHud({ onToggleMode, onHelpChange = () => {} }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -91,7 +92,12 @@ export function createHud({ onToggleMode }) {
   const help = document.createElement('div');
   help.className = 'hud-help';
   help.innerHTML = `<div class="panel">${HELP_HTML}</div>`;
-  help.addEventListener('click', () => (help.hidden = true));
+  const setHelp = (open) => {
+    if (help.hidden === !open) return;
+    help.hidden = !open;
+    onHelpChange(open);
+  };
+  help.addEventListener('click', () => setHelp(false));
   root.appendChild(help);
 
   return {
@@ -109,8 +115,8 @@ export function createHud({ onToggleMode }) {
     },
     // The whole gameplay interface is hidden during the loading screen and intro
     setVisible(visible) { root.hidden = !visible; },
-    toggleHelp() { help.hidden = !help.hidden; },
-    hideHelp() { help.hidden = true; },
+    toggleHelp() { setHelp(help.hidden); },
+    hideHelp() { setHelp(false); },
     get helpOpen() { return !help.hidden; },
   };
 }

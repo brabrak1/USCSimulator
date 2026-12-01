@@ -25,7 +25,7 @@ async function loadOne(spot, loader) {
   holder.name = `statue: ${spot.name}`;
   holder.add(model);
   holder.position.set(spot.x, spot.top, spot.z);
-  holder.rotation.y = spot.turned ? 0 : spot.facing + spot.modelFront; // files from build-statues.mjs already face the right way
+  holder.rotation.y = spot.facing + spot.modelFront; // every file's front is +z; `facing` alone decides the direction
   return holder;
 }
 
