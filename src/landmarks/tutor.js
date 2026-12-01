@@ -11,7 +11,7 @@ import { wall, banded, row, stripes } from './kit-walls.js';
 
 // Local (0, 0): middle of the long bar's length, level with the front of the
 // north block. x runs north along the bar; z points east into the plaza.
-const PLACE = { x: -73.5, z: 32.88, angle: 1.0857 };
+const PLACE = { x: -73.58, z: 32.69, angle: 1.0857 };
 
 const BAR = { south: -42.4, north: 27.7, front: -5.8, back: -25 };
 const HEAD = { south: 27.7, north: 42.4, front: -0.3, back: -22 }; // block at the north end

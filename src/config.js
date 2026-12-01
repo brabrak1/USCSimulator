@@ -17,6 +17,19 @@ export const ORIGIN = { lat: 34.0205678, lon: -118.2854346 };
 // true: use USC Facilities footprints on campus, OSM everywhere else.
 // false: OSM only.
 export const USE_USC_BUILDINGS = true;
+// The LiDAR survey (survey/README.md) is reference material, not the default
+// source of building shapes. A building uses it only when its record id
+// (for example 'usc/LVL') is listed below, after someone has looked at the
+// result. The two permissions are separate:
+//   SURVEY_HEIGHTS: use the measured height. The building's shape, roof, and
+//                   any towers or parts drawn on it stay exactly as they are.
+//   SURVEY_ROOFS:   draw the measured roof levels instead of the plain block
+//                   (this also replaces towers and parts on that building).
+// A height set in heights.json or building-overrides.geojson, and every
+// hand-built landmark, always wins over the survey. Never fill these lists
+// from the survey's own confidence labels.
+export const SURVEY_HEIGHTS = [];
+export const SURVEY_ROOFS = [];
 export const REPLACE_OVERLAP = 0.25; // a building is replaced when this share of it lies under a higher-priority footprint
 export const SAME_BUILDING_OVERLAP = 0.7; // USC and OSM outlines count as the same building above this share, both ways
 export const OUTLINE_TOLERANCE = 0.25; // meters; smaller wiggles in outlines are smoothed away

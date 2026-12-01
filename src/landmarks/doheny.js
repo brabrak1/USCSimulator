@@ -8,7 +8,7 @@ import { Builder, rectangle } from './kit.js';
 import { wall, banded, mirrorWall, row } from './kit-walls.js';
 
 // Local (0, 0) is the middle of the front, level with the wing fronts
-const PLACE = { x: 125.7, z: 27.5, angle: -2.0563 };
+const PLACE = { x: 125.84, z: 27.34, angle: -2.0563 };
 
 const HALF = 26.6; // half the width of the building
 const WING = 16.2; // the wings run from here out to HALF

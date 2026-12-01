@@ -17,7 +17,7 @@ export const STATUE_SPOTS = {
   hecuba: {
     name: 'Hecuba',
     file: '/models/hecuba.glb', // no model found yet
-    x: 65.3, z: -502.7, // OpenStreetMap node 5237417648
+    x: 65.37, z: -499.74, // OpenStreetMap node 5237417648
     top: 2.74 + 0.45, // 9 ft drum on its steps
     facing: -0.488, // toward the main campus, judged from photos (not confirmed)
     height: 3.66, // 12 ft
@@ -26,7 +26,7 @@ export const STATUE_SPOTS = {
   armstrong: {
     name: 'Neil Armstrong',
     file: '/models/neil-armstrong.glb', // no model found yet
-    x: -288.7, z: 46.5, // coordinates given by Wikipedia; not in OpenStreetMap
+    x: -289.02, z: 46.23, // coordinates given by Wikipedia; not in OpenStreetMap
     top: 0.3,
     facing: -2.05, // toward the plaza (not confirmed)
     height: 2.44, // about 8 ft

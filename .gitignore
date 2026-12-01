@@ -6,3 +6,7 @@ dist/
 .env.*
 .vite/
 reference/
+source-data/
+*.zip
+survey/.venv/
+__pycache__/

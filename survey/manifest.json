@@ -1,0 +1,167 @@
+{
+ "generated": "2026-11-30",
+ "coordinates": {
+  "survey": "EPSG:6340 NAD83(2011) / UTM zone 11N, meters; vertical NAVD88 meters (EPSG:5703)",
+  "scene": "x east, z south, meters from Tommy Trojan (34.0205678, -118.2854346); x = dLon * 92266.111, z = -dLat * 110540 (src/projection.js)",
+  "horizontal": "scene -> longitude/latitude by inverting the app's formula; longitude/latitude -> UTM with pyproj (EPSG:4326 -> EPSG:6340); then a constant datum correction",
+  "datum_correction_m": {
+   "east": 1.0,
+   "north": 0.0,
+   "basis": "measured in five separated areas by check_alignment.py"
+  },
+  "vertical": "heights are LiDAR elevation minus bare-earth terrain elevation in the same 0.5 m cell, i.e. meters above local ground; the app's ground stays flat at y = 0",
+  "raster_convention": "GeoTIFF pixel-is-area; row 0 is the north edge; a cell's value applies to its whole 0.5 m square; outlines are tested at cell centers"
+ },
+ "parameters": {
+  "reconstruct": {
+   "min_roof_height": 2.0,
+   "max_spread": 1.0,
+   "courtyard_min_area": 30.0,
+   "courtyard_min_width": 2.5,
+   "step": 0.6,
+   "slope_change": 0.4,
+   "min_region_area": 30.0,
+   "min_region_share": 0.04,
+   "tower_min_area": 9.0,
+   "tower_min_rise": 3.0,
+   "max_regions": 14,
+   "flat_slope": 0.08,
+   "max_slope": 0.9,
+   "plane_min_area": 25.0,
+   "plane_max_rms": 0.35,
+   "plane_min_explained": 0.85,
+   "plane_loose_rms": 0.8,
+   "min_coverage": 0.5,
+   "simplify": 1.2,
+   "simplify_final": 0.5,
+   "terrace_below": 0.7,
+   "terrace_min_area": 300.0,
+   "terrace_step": 2.0,
+   "terrace_max_regions": 24,
+   "min_cells": 24
+  },
+  "detail_min_share_within_1m": 0.6,
+  "county_match_overlap_share": 0.3,
+  "height_conflict_m": 5.0,
+  "lidar_grid_cell_m": 0.5
+ },
+ "tools": {
+  "python": "3.9.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "numpy": "2.0.2",
+  "scipy": "1.13.1",
+  "shapely": "2.0.7",
+  "pyproj": "3.6.1",
+  "proj": "9.3.0",
+  "rasterio": "1.4.3",
+  "gdal": "3.9.3",
+  "laspy": "2.6.1",
+  "lazrs": "0.7.0"
+ },
+ "inputs": [
+  {
+   "file": "USC_Campus_3D_Data.zip",
+   "bytes": 44459427,
+   "sha256": "d5acc14c001d8598131af29163c0a716e0546f450e0db3f4b8a69032f973e6a5",
+   "role": "original archive (kept intact, not committed)"
+  },
+  {
+   "file": "USC_Campus_LiDAR.zip",
+   "bytes": 281635787,
+   "sha256": "98b8b2d4826df06047bff6e2bb7612b39fee88d68ca1314c8e420fb2305cdd67",
+   "role": "original archive (kept intact, not committed)"
+  },
+  {
+   "file": "source-data/usc-3d/README.md",
+   "bytes": 5868,
+   "sha256": "72dabfbae32b1188c635efa95e9d7d837c35af8d8e57f383542067eafcd3f9fe",
+   "role": "source documentation"
+  },
+  {
+   "file": "source-data/usc-3d/USGS_Original_LiDAR_Tiles.txt",
+   "bytes": 1628,
+   "sha256": "a3edb76f8140d89c2e96e049b1cf90850eb10691094001df34d5462eac42f268",
+   "role": "source documentation"
+  },
+  {
+   "file": "source-data/usc-3d/usc-aerial-2024-naip-rgb.tif",
+   "bytes": 18717606,
+   "sha256": "ff89165238b7bc56c15035f079fe15124ecd7952ba8a4b0e29ea313695af0e7f",
+   "source": "USDA NAIP tile ca_m_3411862_se_11_060_20240506",
+   "crs": "EPSG:6340",
+   "dates": "2024-05-06",
+   "resolution_m": 0.6,
+   "use": "alignment checks, diagnostics, optional overlay (public/data/aerial-overlay.jpg)",
+   "terms": "US Government work, public domain; credit USDA NAIP"
+  },
+  {
+   "file": "source-data/usc-3d/usc-buildings-2020.geojson",
+   "bytes": 1863118,
+   "sha256": "6ca048ee83e6e998bb85567d5183714cbdb45791c844b25180e46c28aaea6de3",
+   "source": "County of Los Angeles / LARIAC building outlines, public 2020 release",
+   "crs": "WGS84 longitude/latitude",
+   "dates": "per-outline DATE_: 2008 (1,915), 2014 (112), 2017 (84), 2020 (184)",
+   "units": "height_m = meters above ground; HEIGHT/ELEV in feet",
+   "use": "comparison and conflict flagging only; no county outline is copied into the app",
+   "terms": "https://egis-lacounty.hub.arcgis.com/pages/terms-of-use"
+  },
+  {
+   "file": "source-data/usc-3d/usc-terrain-2023-24-usgs-0.5m.tif",
+   "bytes": 25196105,
+   "sha256": "af62e2ee7874b0581189c9db24d304ffc58a74d49fe50d0d583c838f93ca3c7f",
+   "source": "USGS 3DEP bare-earth terrain, project CA_LosAngeles_B23",
+   "crs": "EPSG:6340 NAD83(2011) / UTM zone 11N; heights NAVD88 meters (EPSG:5703)",
+   "dates": "2023-24",
+   "resolution_m": 0.5,
+   "nodata": -999999.0,
+   "use": "ground elevation under each building",
+   "terms": "US Government work, public domain; credit USGS 3DEP"
+  },
+  {
+   "file": "source-data/usc-lidar/LiDAR_Source.txt",
+   "bytes": 964,
+   "sha256": "bc6fd9ec0ef8129c5b27eb39a68f7f04b116fc252415c8fbe827dea9531d1835",
+   "role": "source documentation"
+  },
+  {
+   "file": "source-data/usc-lidar/usc-lidar-2023-24.laz",
+   "bytes": 281634575,
+   "sha256": "ec808edb5ae1178cf0573d6af70ff57d68ad39c8118f4fc223182bd44f55bf39",
+   "source": "USGS 3DEP LiDAR point cloud, work unit CA_LosAngeles_1_B23 (public Entwine distribution), cropped",
+   "crs": "EPSG:6340 horizontal; NAVD88 meters vertical",
+   "dates": "2023-24",
+   "points": 54111353,
+   "las": "1.4, point format 1 (no color), scale 0.01 m, offsets 380448 / 3764100 / 0",
+   "classes": "1 unclassified (roofs and vegetation) 30,832,231; 2 ground 22,844,052; 7 low noise 102,491; 17 bridge deck 329,949; 18 high noise 2,630",
+   "use": "roof heights and shapes, canopy check",
+   "terms": "US Government work, public domain; credit USGS 3DEP"
+  }
+ ],
+ "outputs": [
+  {
+   "file": "public/data/survey-buildings.json",
+   "bytes": 567848,
+   "sha256": "3895b5796af6863fb87a1204b855b09486b8fc485c627705dc5b2927713e3cbe",
+   "made_by": "reconstruct.py + export_runtime.py",
+   "contains": "roof levels and heights derived from USGS LiDAR and terrain, on the app's own USC/OpenStreetMap outlines"
+  },
+  {
+   "file": "survey/REPORT.md",
+   "bytes": 5318,
+   "sha256": "cade8031e5c76bae1990fb6e14895c378dbd9a183eb7eb707fea1422b9d17ad7",
+   "made_by": "report.py"
+  },
+  {
+   "file": "public/data/aerial-overlay.jpg",
+   "bytes": 1000795,
+   "sha256": "34222df12dc0f090e6a11e07998b09fc3c221dc077f8aa15923cd4f173f4547d",
+   "made_by": "make_aerial_overlay.py",
+   "contains": "NAIP 2024 photo resampled to the app's map area at its native 0.6 m"
+  }
+ ],
+ "not_committed": [
+  "source-data/ (extracted sources, cache, diagnostics, reports)",
+  "*.zip",
+  "survey/.venv/"
+ ]
+}

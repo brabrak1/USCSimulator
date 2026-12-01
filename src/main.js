@@ -8,6 +8,7 @@ import { createTextures } from './textures.js';
 import { loadTrees } from './trees.js';
 import { loadPlanting } from './vegetation/planting.js';
 import { loadStatues } from './landmarks/statues.js';
+import { addAerialOverlay } from './aerial-overlay.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -170,6 +171,12 @@ function loadVegetation(outlines) {
   loadPlanting({ outlines, lighting })
     .then(({ mesh }) => scene.add(mesh))
     .catch((error) => console.error('Shrubs and flowers could not be loaded; the campus is shown without them.', error));
+}
+
+// Inspection aid: add ?aerial to the page address to lay the 2024 aerial photo over the ground
+if (new URLSearchParams(window.location.search).has('aerial')) {
+  addAerialOverlay(scene);
+  hud.addCredit({ text: 'Aerial photo: USDA NAIP 2024' });
 }
 
 // Statue models, for any statue whose .glb file has been added to public/models/

@@ -3,7 +3,7 @@
 // (44 m); the stages in between are estimated from photos. The tower is not
 // on any map I could use, so its exact spot along the facade is estimated.
 export const VILLAGE_TOWER = {
-  x: 16, z: -552, // scene meters
+  x: 16.02, z: -548.75, // scene meters
   facing: 1.19, // the front looks across the plaza
   half: 3.6, // half the width of the square shaft
   eave: 21.3, // roof line of the buildings; the clock sits just above

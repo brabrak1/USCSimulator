@@ -55,7 +55,7 @@ function buildArmstrongBase({ layers, index }) {
 // ramp. The arch stands on the two small piers in USC's footprint for the
 // building; the sword's exact spot in front of it is estimated from a photo.
 function buildTrojanSword({ layers, index }) {
-  const b = new Builder(layers, { x: -220.7, z: -274.1, angle: -0.487 }, index);
+  const b = new Builder(layers, { x: -220.95, z: -272.49, angle: -0.487 }, index);
   // Arch: brick with pale stone blocks, and a stone band across the top
   const half = 2.6, depth = 0.45;
   const opening = { at: half, y: 0, w: 3.1, h: 3.9, arch: 'round', depth: depth * 2, fill: null, reveal: 'limestone', frame: 0.45, frameLayer: 'limestone' };

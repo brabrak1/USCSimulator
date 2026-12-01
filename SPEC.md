@@ -72,6 +72,9 @@ usc-sim/
     │   ├── monuments.js     # statue pedestals and the Trojan Sword
     │   ├── statue-spots.js  # where each statue stands and which .glb file it loads
     │   └── statues.js       # loads statue .glb files that exist in public/models/
+    ├── walls.js             # brick walls with windows and stone bands, for one outline
+    ├── survey-buildings.js  # draws buildings from survey-measured roof levels
+    ├── aerial-overlay.js    # optional aerial photo over the ground (?aerial)
     ├── credits.js           # list of all attributions (OSM, models, textures)
     ├── controls/
     │   ├── map-controls.js  # free-flying overhead camera
@@ -296,6 +299,27 @@ What is built, the evidence for each shape and measurement, the reference photo 
 - **Reference photos** are kept in `reference/<landmark>/` (git-ignored, never deployed) and listed with source, creator, and license in `LANDMARKS.md`. The planned Mapillary script was not needed and has not been written.
 - **Not done yet from section 6:** the Coliseum, Mudd Hall, Leavey Library, and the Alumni Park fountain.
 - ✅ **Done when:** a USC student can name each landmark on sight, and each one holds up next to a real photo from the same angle, both from above and standing in front of it
+
+### Phase 8b: Survey measurements (reference, opt-in)
+A 2023-24 USGS LiDAR survey has been processed into per-building roof levels and heights. **It is not drawn by default.** Drawing it campus-wide was tried and rolled back: the existing buildings looked more reliable (the automatic result removed the Medicine Crow Center's tower and cut stepped surfaces through Sample Hall's hand-built roof). Buildings are drawn from USC/OpenStreetMap data, tags, towers/parts, and hand-built landmarks exactly as in Phase 8. Full details: `survey/README.md` (pipeline, coordinates, limits), `survey/REPORT.md` (counts and findings), `survey/manifest.json` (inputs, checksums, settings, tool versions).
+
+- **Sources** (two archives in the project folder, not committed): USGS 3DEP LiDAR point cloud (54.1 million points), USGS 0.5 m bare-earth terrain, USDA NAIP 2024 aerial photo (0.6 m), and Los Angeles County building outlines (2008-2020). Extracted to `source-data/` (git-ignored).
+- **Processing happens offline** (`sh survey/run.sh`, Python). The result is one 0.55 MB file, `public/data/survey-buildings.json`, which the browser downloads only if some building is opted in.
+- **Opt-in per building** in `src/config.js`: `SURVEY_HEIGHTS` (use the measured height only; shape, roof, and towers stay) and `SURVEY_ROOFS` (draw the measured roof levels; this replaces towers and parts on that building). Both lists are empty. Heights in `heights.json`, override outlines, and hand-built landmarks always win. Buildings are added only after a person has looked at the result, never from the pipeline's own confidence labels.
+- **Coordinates:** survey points are converted with a real map-projection library through longitude/latitude, never by subtracting an origin, plus a measured 1.0 m datum correction. Alignment is checked in five separated areas and is within 0.5 m in each.
+- **Heights are above the ground under each building** (LiDAR elevation minus terrain elevation), so they fit the flat scene.
+- **What the survey produced (available, not drawn):**
+  - *Measured roof levels* (391 buildings): the roof is split into regions that are each one flat or evenly tilted surface; each region becomes a block with its own height, a pale flat roof, or a tile roof on a measured slope. Towers, penthouses, wings, and setbacks appear where the survey shows them. Large open ground inside an outline becomes an open courtyard. Curved roofs (stadium bowls) use level terraces instead.
+  - *Measured height, simple roof* (219 buildings): the existing shape with its height corrected.
+  - *Unchanged* (34 buildings): too little roof evidence; flagged for review, never deleted.
+- **Hand-built landmarks** keep their photo-based dimensions. The survey's numbers for them (for example Heritage Hall roof 11.1 m against the model's 13 m, USC Village main roofs about 19.4 m against 21.3 m) are recorded in `LANDMARKS.md` as evidence to weigh, not applied.
+- **Identity and walking are unchanged:** each building keeps its id, code, name, and footprint for collision.
+- **County outlines** are matched by overlap (one-to-one, one-to-many, many-to-one) only to compare and flag conflicts; none are copied into the app, and no building was added from them.
+- **Terrain** is used for measurement only. The ground stays flat: elevation across the map changes by about 23 m over 2 km, and tilting the ground would mean reworking ground layers, roads, trees, collision, and the camera together. This is a remaining step.
+- **Aerial photo:** used to check alignment and roofs. Add `?aerial` to the page address to lay it over the ground. It is not used as a texture: at 0.6 m per pixel it is blurry at walking distance and has trees, cars, and shadows baked in.
+- **Trees** are unchanged. The survey check found 55% of inventory trees within their recorded height class, 41% taller, and 2% with no canopy.
+- **Checks:** `npm run check` also runs 19 survey checks (projection constants, round trips, raster and point-cloud metadata, alignment, known heights, geometry validity, courtyards, fallbacks).
+- **Cost:** none by default. With every building opted in it was about 300,000 more triangles per frame and roughly 15% lower uncapped frame rate.
 
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark

@@ -245,6 +245,9 @@ export async function loadBuildingRecords() {
   const records = [...overrides.filter((o) => !o.remove), ...usc, ...osm];
   for (const record of records) {
     // heights.json always wins, keyed by id ("way/123", "usc/THH", ...)
+    // A height typed into heights.json or an override outline is a deliberate
+    // choice: nothing automatic may replace it later
+    record.heightFixed = positive(heightOverrides[record.id]) !== null || record.source === 'override';
     record.height = positive(heightOverrides[record.id]) ?? record.height ?? DEFAULT_BUILDING_HEIGHT;
   }
 

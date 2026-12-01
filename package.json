@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "fetch-osm": "node scripts/fetch-osm.js",
     "fetch-usc-gis": "node scripts/fetch-usc-gis.js",
-    "check": "node scripts/check-vegetation.js"
+    "check": "node scripts/check-vegetation.js && sh survey/check.sh",
+    "survey": "sh survey/run.sh"
   },
   "dependencies": {
     "three": "^0.187.0"

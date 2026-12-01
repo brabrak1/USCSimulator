@@ -20,6 +20,29 @@ never deployed); nothing from them is used as a texture.
 | Neil Armstrong | new `landmark/neil-armstrong-base` | same | Low slab built. **Statue pending** (no model exists) |
 | The Trojan Sword | new `landmark/trojan-sword` | `monuments.js` | Built (arch, column, sword hilt); position partly estimated |
 
+## What the 2023-24 LiDAR survey says (not applied)
+
+The survey (see `survey/REPORT.md`) measured roofs above the ground. These
+numbers were briefly written into the models and then taken back out: the
+hand-built dimensions come from photographs and published figures, and a
+survey number alone is not a reason to change them. They are kept here as
+evidence for anyone revisiting a landmark.
+
+| Landmark | Model | Survey |
+|---|---|---|
+| Doheny | wings 13.5 m, center 16.5 m, shoulders 20 m, stack tower 22.8 m | 12.6, 16.3, 20.8, 22.4 m |
+| Heritage Hall | roof top 13.0 m (OpenStreetMap) | 11.1 m |
+| USC Village | eaves 21.3 m (USC's "70 feet") | main roofs 19.0-19.9 m, roof tops 22.4-24.3 m |
+| Tutor Campus Center | main roof 20.4 m | 19.5 m, with a part reaching 26.3 m |
+| Bovard | eaves 15.5 m, tower top 34.1 m | main roofs 15.7 m; tower only partly measured, highest returns 32.4 m |
+
+One change from that work was kept because it does not depend on the survey:
+all landmark positions moved by up to 3 m. They had been placed using a
+slightly different meters-per-degree figure than the app's projection uses,
+so each model sat off its own footprint, more so further north (Heritage Hall
+1.3 m, Village tower and Hecuba about 3 m). The corrected positions match the
+app's footprints to within 0.2 m.
+
 ## How it fits together
 
 - `src/landmarks/index.js` lists the hand-built landmarks. `src/buildings.js`

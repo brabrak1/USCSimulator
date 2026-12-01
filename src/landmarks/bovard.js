@@ -9,7 +9,7 @@ import { Builder, rectangle } from './kit.js';
 import { wall, banded, mirrorWall, row } from './kit-walls.js';
 
 // Local (0, 0) is the middle of the front, level with the end wings
-const PLACE = { x: 10.34, z: -33.5, angle: 1.0814 };
+const PLACE = { x: 10.35, z: -33.3, angle: 1.0814 };
 
 const HALF = 38.8;
 const HEAD = { inner: 26.2, back: -12.6 }; // the end wings step forward at the front

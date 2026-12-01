@@ -10,7 +10,7 @@ import { Builder, rectangle } from './kit.js';
 import { wall, row } from './kit-walls.js';
 
 // Local (0, 0): middle of the long entrance side, level with the end blocks
-const PLACE = { x: -117.54, z: -211.91, angle: 1.0794 };
+const PLACE = { x: -117.67, z: -210.66, angle: 1.0794 };
 
 const ROOF = { x0: -35.7, x1: 36.1, z0: -33.3, z1: 2.9, corner: 3.2, bottom: 11.6, top: 13 };
 const ARCADE = { x0: -34.6, x1: 35.0, z0: -32.2, z1: 1.8, thick: 0.5 };

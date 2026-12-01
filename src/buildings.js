@@ -5,70 +5,28 @@ import * as THREE from 'three';
 import { loadBuildingRecords } from './building-sources.js';
 import { MeshData } from './mesh-data.js';
 import { addRoof, roofRise } from './roofs.js';
-import { TILE, TRIM, PLAIN_BUILDING_TYPES } from './config.js';
+import { PLAIN_BUILDING_TYPES, SURVEY_HEIGHTS, SURVEY_ROOFS } from './config.js';
+import { addWalls } from './walls.js';
+import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
 import { LANDMARK_BUILDINGS, LANDMARK_SITES } from './landmarks/index.js';
 import { createSignMesh } from './landmarks/signs.js';
 
-function ringArea(ring) {
-  let sum = 0;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += ring[j].x * ring[i].z - ring[i].x * ring[j].z;
-  return sum / 2;
-}
-
-// Adds the walls around one ring (outer wall or courtyard).
-// Texture coordinates are in meters: across = distance along the wall,
-// up = height above the ground. The textures repeat by their own real size.
-// bottom: where the walls start (0 = the ground; higher for raised parts).
-function addWalls(layers, ring, isHole, wallTop, plain, index, bottom = 0) {
-  // Which side of the ring is "outside the building"
-  const outward = (ringArea(ring) > 0 ? 1 : -1) * (isHole ? -1 : 1);
-  const tall = wallTop - bottom > TRIM.base + TRIM.top + 1;
-  const base = bottom + (tall && bottom === 0 ? TRIM.base : 0); // stone base band only at ground level
-  const top = tall ? wallTop - TRIM.top : wallTop;
-  // Rows of windows fill whole floors; any leftover height is plain brick
-  const floors = Math.floor((top - base) / TILE.wall.height);
-  const windowTop = base + floors * TILE.wall.height;
-
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const length = Math.hypot(b.x - a.x, b.z - a.z);
-    if (length < 0.01) continue;
-    const nx = ((b.z - a.z) / length) * outward;
-    const nz = (-(b.x - a.x) / length) * outward;
-
-    // One strip of wall between two heights. u0/u1: distance along the wall.
-    const strip = (layer, y0, y1, u0, u1, vOffset = 0) => {
-      if (y1 - y0 < 0.01) return;
-      layer.quad(
-        [a.x, y0, a.z, u0, y0 - vOffset], [b.x, y0, b.z, u1, y0 - vOffset],
-        [b.x, y1, b.z, u1, y1 - vOffset], [a.x, y1, a.z, u0, y1 - vOffset],
-        nx, 0, nz, index
-      );
-    };
-
-    // Center the pattern on each wall so windows sit evenly, not cut at one end
-    const u0 = TILE.wall.width / 2 - length / 2;
-    const u1 = u0 + length;
-
-    if (plain) {
-      strip(layers.concrete, bottom, wallTop, u0, u1);
-      continue;
-    }
-    strip(layers.stone, bottom, base, 0, length);
-    const windows = floors > 0 && length >= TILE.minWindowWall;
-    if (windows) {
-      strip(layers.brickWindows, base, windowTop, u0, u1, base); // window rows start right above the base band
-      strip(layers.brick, windowTop, top, u0, u1, base);
-    } else {
-      strip(layers.brick, base, top, u0, u1, base);
-    }
-    strip(layers.stone, top, wallTop, 0, length);
-  }
-}
-
 export async function loadBuildings(textures) {
   const records = await loadBuildingRecords();
+  // The LiDAR survey is only loaded when some building has been opted in (see config.js)
+  const survey = SURVEY_HEIGHTS.length || SURVEY_ROOFS.length ? await loadSurvey() : null;
+  const surveyed = { roofs: 0, heights: 0 };
+  // What the survey may do for one building. Hand-built landmarks and
+  // deliberately set heights are never touched.
+  const surveyFor = (record) => {
+    const measured = survey?.[record.id];
+    if (!measured || record.renderOnly || record.heightFixed || LANDMARK_BUILDINGS[record.id]) return {};
+    const roofs = measured.parts && SURVEY_ROOFS.includes(record.id) ? measured : null;
+    // For a height alone, use the main roof's height, not the tallest corner
+    const height = roofs ? measured.h : SURVEY_HEIGHTS.includes(record.id) ? measured.mh ?? measured.h : null;
+    return { roofs, height };
+  };
+  const byId = new Map(records.map((record) => [record.id, record]));
   const layers = {
     brickWindows: new MeshData(),
     brick: new MeshData(),
@@ -85,6 +43,8 @@ export async function loadBuildings(textures) {
     // Towers and parts that belong to a hand-built landmark are not drawn:
     // the landmark builds its own.
     if (record.partOf && LANDMARK_BUILDINGS[record.partOf]) return;
+    // ...and the same for a building explicitly opted in to survey roof levels
+    if (record.partOf && byId.has(record.partOf) && surveyFor(byId.get(record.partOf)).roofs) return;
     // A hand-built landmark replaces the automatic walls and roof. The
     // footprint still blocks walking unless the landmark supplies its own outline.
     const landmark = LANDMARK_BUILDINGS[record.id];
@@ -96,12 +56,26 @@ export async function loadBuildings(textures) {
     }
 
     const tags = record.osmTags ?? record.tags ?? {};
+    const measured = surveyFor(record);
+    if (measured.height) {
+      record.height = measured.height; // measured above the ground under the building
+      record.survey = measured.roofs ? 'roof levels' : 'height';
+    }
     // Stadiums, parking structures, sheds and the like: plain concrete, no windows
     const plain = PLAIN_BUILDING_TYPES.includes(tags.building) || tags.category === 'Parking';
     const shape = tags['roof:shape'];
     const rise = roofRise(record, shape);
     const wallTop = record.height - rise;
     const outline = { id: record.id, height: record.height, rings: [] };
+    if (measured.roofs) {
+      // Measured roof levels replace the single block. The footprint still blocks walking.
+      for (const polygon of record.polygons) outline.rings.push(...polygon);
+      addSurveyBuilding(layers, measured.roofs, index, plain);
+      outlines.push(outline);
+      surveyed.roofs++;
+      return;
+    }
+    if (measured.height) surveyed.heights++;
     const bottom = Math.min(record.minHeight ?? 0, wallTop - 0.5);
 
     // In each polygon the first ring is the outer wall; the rest are courtyards
@@ -139,9 +113,10 @@ export async function loadBuildings(textures) {
   const signs = createSignMesh(layers.signs);
   if (signs) group.add(signs);
   // Look up a building from a vertex's buildingIndex: id, source, code, name, height
-  group.userData.buildings = records.map(({ id, source, code, name, shortName, height, partOf }) => ({
-    id, source, code, name, shortName, height, partOf,
+  group.userData.buildings = records.map(({ id, source, code, name, shortName, height, partOf, survey: measured }) => ({
+    id, source, code, name, shortName, height, partOf, survey: measured,
   })).concat(sites);
+  if (survey) console.log(`Survey (opt-in): ${surveyed.roofs} buildings drawn with measured roof levels, ${surveyed.heights} with a measured height only`);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
   return { mesh: group, outlines, count: outlines.length };
 }

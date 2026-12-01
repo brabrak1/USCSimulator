@@ -55,6 +55,7 @@ export class MeshData {
       this.normals.push(0, 1, 0);
       this.uvs.push(x, z);
       this.buildingIndexes.push(buildingIndex);
+      if (this.color) this.colors.push(this.color.r, this.color.g, this.color.b);
     }
     // Make sure each triangle faces up
     const p = this.positions;
