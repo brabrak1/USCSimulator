@@ -21,7 +21,7 @@
 - **OpenStreetMap** data via the Overpass API, downloaded once and saved as files
 - **Cloudflare Pages** for free hosting
 - **@gltf-transform/cli** (npm) to shrink downloaded 3D models
-- **No Blender.** Landmarks are built in code from a shared kit of parts (towers, arches, pitched roofs, stone bands, columns). The one exception is Tommy Trojan, which uses a downloaded Sketchfab model (see section 6).
+- **No Blender.** Landmarks are built in code from a shared kit of parts (towers, arches, pitched roofs, stone bands, columns). The exception is statues: six are model files made from the supplied `source-assets/usc-models.glb` (see Phase 8f).
 
 ```
 usc-sim/
@@ -324,7 +324,7 @@ A 2023-24 USGS LiDAR survey has been processed into per-building roof levels and
 ### Phase 8c: Map fixes, loading screen, and intro
 - **Roofs meet their walls.** A building tagged with a pitched roof whose outline is too irregular for one used to get a flat roof 3 m above its walls (the Internationally Themed Residential College at Parkside). `addRoof` now reports how high the walls must go, and the walls are built to that height.
 - **Medicine Crow Center (DMC):** its arcades are built on the 44 column positions in USC's footprint, with two arched links between the wings (`src/landmarks/dmc.js`). The three wings and the tower are unchanged and still come from their own records. Columns block walking; arches and passages are open.
-- **USC Village:** the five plaza blocks now have their open courtyard decks, taken from the LiDAR survey for these buildings only (`survey/export_village.py` writes `src/landmarks/village-courtyards.js`). Roofs are a band of tile around a flat top. The clock tower sits where the survey's highest returns are. The plaza has brick paving with pale bands, umbrella tables, benches, and bins (`village-furniture.js`, instanced).
+- **USC Village:** the five plaza blocks now have their open courtyard decks, taken from the LiDAR survey for these buildings only (`survey/export_village.py` writes `src/landmarks/village-courtyards.js`). Roofs are a band of tile around a flat top. The clock tower sits where the survey's highest returns are. The plaza has brick paving with pale bands, umbrella tables, benches, and bins (now `src/furniture.js`, instanced).
 - **Fountains** (`src/fountains.js`): the Village's Fubon Fountain and the Alumni Park fountain have raised rims, inset water with slow ripples, and jets. Their flat blue patches are no longer painted.
 - **Grass:** a finer 6 m texture of blade strokes with slight relief, plus slow broad changes of tone across each lawn.
 - **Trees:** placement and size were already repeatable (seeded by each tree's id). New: a crown that would push through a wall is narrowed (never moved, never below half its width); a tree under a low roof is left out (`src/vegetation/tree-clearance.js`).
@@ -342,6 +342,28 @@ Evidence, image list, and open questions are in `LANDMARKS.md` ("Phase 8d").
 - **New North** (`newnorth.js`): the south front from the photograph; surveyed heights for its wings.
 - **USC Village** (`village.js`): pale roof tile, pointed windows facing the plaza, blue-grey spire, the bridge beside the tower, redrawn plaza paving.
 - `src/landmarks/campus-grid.js` names the turned grid these builders work in.
+
+### Phase 8e: Tutor Campus Center plaza, Fertitta Hall, grass blades, fountains
+Evidence and open questions are in `LANDMARKS.md` ("Phase 8e").
+- **Tutor Campus Center outdoor spaces** (`src/landmarks/tutor-plaza.js`): the grand stair (now climbing north, two flights and a landing), the fountain wall with its niche, the entrance porch, banded paving, seating steps and planter by the Student Union, lamp posts, bollards. The building itself is unchanged. The stair and terrace are solid and cannot be climbed.
+- **Furniture** (`src/furniture.js`, was `village-furniture.js`): one instanced set of tables, umbrellas, benches, and bins for the Village, the Tutor plaza, and Fertitta Hall.
+- **Fertitta Hall** (`src/landmarks/fertitta.js`): gabled main hall, corner tower with spire, diagonal wing, stone entrance.
+- **Grass blades** (`src/grass.js`, settings `GRASS` in `config.js`): tufts of six blades, about 13 cm tall, drawn in one instanced draw call within 28 m of the camera. A coarse lawn map (1 m squares, filled from the finished ground layers in painting order, then cleared under buildings, fountains, and furniture, with a 0.7 m margin) decides where they may stand. Density thins with distance and blades shrink to nothing before they are dropped. No blade shadows. The lawn texture is unchanged for distant views.
+- **Fountains** (`src/fountains.js`, shapes in `src/fountain-parts.js`): Brunkow, Shumway, and the Leavey reflecting pool added; Fubon's jets now arc inward. Outlines come from OpenStreetMap or USC's fountain layer.
+
+### Phase 8f: Alumni House, Cinematic Arts, track and football, statues
+Evidence, image index, and open questions are in `LANDMARKS.md` ("Phase 8f" and "Statue models").
+- **Widney Alumni House** (`src/landmarks/alumni-house.js`).
+- **School of Cinematic Arts** (`cinema.js`): one shared look for its six buildings; the main courtyard with paving rings, pavilion, tower, and fountain.
+- **Track, stands, football field** (`athletics.js`): surfaces are laid as side-by-side strips, never stacked, so they do not flicker.
+- **Statues:** `npm run statues` (`scripts/build-statues.mjs`) makes six files in `public/models/` from the untouched `source-assets/usc-models.glb`. `src/landmarks/statue-spots.js` places them; three new plinths and the fountain pedestal carry the new ones.
+- Reference photos stay in `Additional Source Imagery/`; the source model stays in `source-assets/`. Both are git-ignored and never shipped.
+
+### Deferred (planned, not built)
+These were proposed and deliberately put on hold; nothing below is implemented:
+- A better character (replacing the code-built figure).
+- Jumping and walking up stairs and onto raised areas. Until then every modeled stair, terrace, and seating step is solid.
+- Other people on campus (NPCs).
 
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
@@ -389,8 +411,7 @@ Evidence, image list, and open questions are in `LANDMARKS.md` ("Phase 8d").
 
 | Landmark | Source | License | Required credit |
 |---|---|---|---|
-| Tommy Trojan | [Sketchfab, by zenith_3d](https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be) (license checked; download needs a Sketchfab login, so the file is **not in the project yet**) | CC BY 4.0 | "Tommy Trojan" by zenith_3d (Sketchfab), CC BY 4.0, linked to the model page |
-| Hecuba, Neil Armstrong | no model found | | |
+| Statues (six) | Supplied file `source-assets/usc-models.glb`; made game-ready by `npm run statues` | Not stated by the supplier | None shown; provenance is recorded as unknown in `LANDMARKS.md` |
 
 The original has about 1 million triangles, far too heavy. Download it as glTF/GLB, then shrink it before putting it in `public/models/`:
 

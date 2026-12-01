@@ -11,17 +11,22 @@ never deployed); nothing from them is used as a texture.
 |---|---|---|---|
 | Doheny Memorial Library | `usc/DML` | `src/landmarks/doheny.js` | Built |
 | Bovard Administration Building and tower | `usc/ADM` | `src/landmarks/bovard.js` | Built |
-| Ronald Tutor Campus Center (plus Sample Hall's plaza front) | `usc/TCC` (Sample Hall `usc/SKS` keeps its automatic walls; a stone front is added to it) | `src/landmarks/tutor.js` | Built, plaza simplified |
+| Ronald Tutor Campus Center (plus Sample Hall's plaza front) | `usc/TCC` (Sample Hall `usc/SKS` keeps its automatic walls; a stone front is added to it) | `src/landmarks/tutor.js`, `tutor-plaza.js` | Built; outdoor spaces rebuilt in Phase 8e |
 | Heritage Hall | `usc/HER` | `src/landmarks/heritage.js` | Built |
 | USC Village, central plaza | `usc/MHC`, `usc/CIC`, `usc/CRC`, `usc/NBC`, `usc/MRC`, plus the clock tower | `src/landmarks/village.js` | Partly built: the five buildings around the plaza and the tower only |
 | Medicine Crow Center (DMC) | `usc/DMC` (its tower `way/442277391` is kept as it was) | `src/landmarks/dmc.js` | Built: wings, roof, arch screens. Pavilion wing and tower unchanged |
 | Birnkrant Residence Hall | `usc/BSR` | `src/landmarks/birnkrant.js` | Built |
 | Leavey Library | `usc/LVL` | `src/landmarks/leavey.js` | Built; north and west walls are guesses |
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front built; the rest ordinary walls at surveyed heights |
+| Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
+| Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; side walls partly guessed |
+| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard` | `src/landmarks/cinema.js` | Shared style on all six; only the main courtyard is detailed |
+| Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
-| Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built. **Statue pending** (model needs a manual download) |
-| Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built. **Statue pending** (no model exists) |
-| Neil Armstrong | new `landmark/neil-armstrong-base` | same | Low slab built. **Statue pending** (no model exists) |
+| Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built; statue from the supplied model (Phase 8f) |
+| Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built; statue from the supplied model |
+| Neil Armstrong | new `landmark/neil-armstrong-base` | same | Low slab built; statue from the supplied model |
+| Traveler, George Tirebiter, Douglas Fairbanks | new bases (`monuments.js`), Fairbanks on the courtyard fountain | same | Statues from the supplied model |
 | The Trojan Sword | new `landmark/trojan-sword` | `monuments.js` | Built (arch, column, sword hilt); position partly estimated |
 
 ## What the 2023-24 LiDAR survey says (not applied)
@@ -179,6 +184,178 @@ measuring photographs. Local numbers below are "campus grid" meters (see
 - Not modeled: corner gables and bay windows, pinnacles along the eaves,
   storefront signs, lamp posts, the fountain's arcing jets.
 
+## Phase 8e: Tutor Campus Center outdoor spaces, Fertitta Hall, grass, fountains
+
+Photographs: `Additional Source Imagery/TCC images/` and `JFF images/`
+(git-ignored, reference-only, source and license unknown; two filenames
+carry what look like photographer or studio names, "joel-zink" and
+"Twilight-court"). All six were opened and compared with the scene.
+
+| File | Shows | Used for |
+|---|---|---|
+| `TCC images/882-1-Twilight-court-MasterXX-Large.jpg` | Dusk, from the plaza's north edge looking south to Sample Hall; Student Union left, Campus Center right | Table rows, lamp posts, bollards, paving bands, stair wall and bowl at right |
+| `TCC images/tsc-562-usc-campus-center-03-by-joel-zinkb.jpg` | Mid-plaza looking south; fountain niche and jets under the stair at right; stone steps at left | Fountain, stair direction, seating steps |
+| `TCC images/Tcc.jpg` | From the north-east along the Student Union: red umbrellas (closed), newer metal tables, hedge planter, stone ledges | Umbrella color, planter, seating steps |
+| `TCC images/348s.jpg` | From the south end looking north along the Campus Center: name on a stone lintel over striped piers; stair in the distance | Porch, lettering |
+| `JFF images/images.jpg` | Fertitta Hall from across the street corner, raised: main hall, corner tower with spire, lower diagonal wing | Massing, roofs, street-side windows and buttresses |
+| `JFF images/images-1.jpg` | The gable-end entrance: stone frontispiece, pointed doorway, name, bay window; red umbrellas | North entrance, terrace tables |
+
+### Tutor Campus Center plaza (`src/landmarks/tutor-plaza.js`)
+
+The building's massing and facades are unchanged. In `tutor.js`, Sample
+Hall's front and the glass bridge are still separate functions and were not
+touched; only the old stair was removed from the Campus Center's own part.
+
+- **Stair.** The old model had it backwards. It now climbs northward along
+  the building in two flights with a landing, to a terrace level with the
+  arcade. Evidence: the photos show the wall low at the south and high at
+  the north, and USC's fountain outline (Brunkow Fountain, 10 x 4 m) sits
+  against the wall where the photos show the niche. Step count (26), the
+  4.2 m rise, and the landing's place are estimates.
+- **Fountain wall.** Arched niche, bowl above it, stone parapet and rail.
+- **Porch** with the building's name on striped piers, near the south end.
+- **Paving**: dark squares between pale bands; the band spacing is estimated.
+- **Student Union side**: three stone seating steps and a hedge planter.
+- **Lamp posts and bollards**: rows as in the dusk photo; counts estimated.
+- **Tables** (`src/furniture.js`): 34 in four rows following the paving, an
+  open aisle down the middle, clear ground at the fountain, stair foot, and
+  doors. About half have red umbrellas (the newest photo). Real tables are
+  square; the shared round table shape is used.
+- **Cannot be climbed:** the stair, landing, and terrace are solid, as are
+  the seating steps and planter. Stair walking is deferred (see SPEC.md).
+- Not modeled: balusters, the curved flare at the stair's foot, banners on
+  the lamp posts, potted planters, the Student Union's own steps and doors.
+
+### Fertitta Hall (`src/landmarks/fertitta.js`)
+
+- Was one flat-roofed block 25.6 m tall. Now: main hall (eaves 19.3 m, ridge
+  29.5 m from the survey), corner tower with spire (about 41 m; survey peak
+  39 m on a 0.5 m grid), diagonal wing (11.2 / 17.8 m), low west block (15.6 m).
+- From the photos: pale tile roofs, eight tall pointed windows between
+  buttresses on the street side (the footprint marks ten buttresses), the
+  stone entrance on the north gable end (its doorway is the notch in the
+  footprint), five pointed windows on the wing.
+- Guesses: the west and south walls, window sizes, tower window layout,
+  dormers (simplified to four small gables), the wing's exact angle
+  (50 degrees to the hall, read from the footprint and survey).
+- Not modeled: brick fence piers along the street, the wing's end turret,
+  carved detail. Four umbrella tables stand outside the north door.
+
+### Fountains
+
+USC Facilities' fountain layer (`public/data/usc-fountains.geojson`, fetched
+earlier by `scripts/fetch-usc-gis.js`) names 39 fountains; OpenStreetMap
+maps 22 water features. Supplemental reading: USC News "Everything you
+never knew you wanted to know about USC fountains" (today.usc.edu), Daily
+Trojan fountain articles, USC's Flickr "Fountains" album titles, OTL
+(fountain contractor) project page. The research could read text and
+captions only, not view those photos.
+
+| Fountain | Outline from | Modeled as | Evidence |
+|---|---|---|---|
+| Brunkow Fountain (Tutor Campus Center) | USC layer `usc/Fountain/38` | Pool against the stair wall, ten jets arcing to the niche, water falling from the bowl | Two supplied photos |
+| Fubon Fountain (USC Village) | OSM `way/642008252` | Low pool; jets along both long sides arcing inward (was a grid of upright jets) | Supplied photo; USC News ("jets lining its perimeter") |
+| Alumni Park / Prentiss fountain | OSM `way/442277318` | Unchanged: raised basin, stepped center, bowl. Figures not modeled | No photo seen |
+| Cinematic Arts courtyard fountain | USC layer `usc/Fountain/30` | Round raised basin, tiered pedestal carrying the Fairbanks statue, small jets | Supplied photos (Phase 8f) |
+| Shumway Fountain (Hahn Plaza) | OSM `way/1061517961` | Two round steps, a broad bowl, a center jet and twelve around it | **Text only** (USC News, Daily Trojan: raised platform, bowl, "dozen-plus jets", tiered seating). Not checked against a photo |
+| Leavey Library reflecting pool | OSM `way/221557202` | Long pool with a low stone rim, still water | `Leavey Images/IMG_4623-scaled-3.jpg`; USC calls it a reflecting pool |
+
+Their flat blue patches are no longer painted. Each blocks walking.
+
+**Still flat** (OSM water patches or 1.5 m discs): the Pardee Way pools (the
+OSM patch does not line up with either of USC's two outlines), 125th
+Anniversary, Generations (a 21 ft bronze by A. B. Demetrios), McCarthy Quad /
+Franklin garden, Crocker, Queens Courtyard (sunken; the flat ground cannot
+show it), SOS courtyard, CAS Trousdale, Harris Hall entrance, Jefferson/Hoover,
+Mudd Hall, the Bloom Walk fountains, and the Exposition Park Rose Garden pool.
+**Not drawn at all** (only in USC's layer): about twenty small courtyard
+fountains. For all of these the missing piece is a clear photograph.
+
+## Phase 8f: Alumni House, Cinematic Arts, track and football, statues
+
+Photographs are in `Additional Source Imagery/` (git-ignored,
+reference-only). Source and license are unknown except where an image
+carries a visible mark, noted below. All sixteen were opened.
+
+| File | Shows | Used for |
+|---|---|---|
+| `Alumni House images/images.jpg` | Widney Alumni House, the front: door under a hood lettered ALUMNI HOUSE, five windows above, pediment in the roof, brick steps | Front wall, door, pediment |
+| `Alumni House images/images-1.jpg` | The opposite (north) side across a brick plaza and lawn: five windows over five, hipped roof with dormer and railing | Back wall, roof |
+| `Alumni House images/images-2.jpg` | Small corner view (Getty Images watermark, credit Barry Winiker): front and one side | Side wall (four windows), roof |
+| `Bloom Football Images + track images/images-3.jpg` | Aerial: red track with green infield and stands along one side; in front, a football field with a cardinal end zone lettered USC | Track, stands, end-zone style |
+| `.../images-4.jpg` | Track level: red lanes, water jump inside the curve, stands on the far side | Lane surface, stands |
+| `.../images-1.jpg` | Practice fields from above: grass beside a lined field, cardinal USC end zone, wall with FIGHT ON banners | Yard lines, end-zone style |
+| `.../images.jpg`, `images-2.jpg` | **Architect's renderings** of the Bloom Football Performance Center, not photographs | Identification only; the building is not modeled from them |
+| `SCA images/images.jpg`, `images.png` | Site plan of the six Cinematic Arts buildings (SCA, SCB, SCC, SCE, SCI, SCX) and the park | Which outline is which; courtyard and fountain position |
+| `SCA images/images-1.jpg` | The Fairbanks statue from the front on its round fountain, ring of red and yellow flowers | Fountain, flower ring, statue's facing |
+| `SCA images/images-2.jpg` | The courtyard (dreamstime watermark, Chon Kit Leong): cream plaster, ground-floor arches, tower, ring paving | Walls, paving rings |
+| `SCA images/images-3.jpg` | A tower with an arched open top and tile roof | Tower |
+| `SCA images/images-4.jpg`, `images-5.jpg` | Complex from above and from a balcony: tile hip roofs, lawn | Roofs |
+| `SCA images/images-6.jpg` | The statue from behind with the three-arch pavilion beyond | Pavilion, statue's facing |
+
+Also used: the 2024 aerial photo and LiDAR in `source-data/`, USC's
+footprints, turf outlines, and fountain layer. Facts read from USC and
+other pages are cited in each part.
+
+### Identities
+
+- **Alumni House** is the Widney Alumni House, record `usc/ALM` (not the
+  Widney-named buildings elsewhere). Its front faces south onto Childs Way;
+  the recess in USC's footprint is the doorway.
+- **Track:** Allyson Felix Field at Katherine B. Loker Stadium (formerly
+  Cromwell Field), record `usc/LTS`. USC: 8 lanes, 42 in wide, seating on
+  one side.
+- **Football:** the practice fields west of McClintock Avenue (Howard
+  Jones Field; a full-length turf field added in 2024). The Bloom Football
+  Performance Center (`usc/BFC`, opened 2026) stands on the former Brian
+  Kennedy Field; the 2024 aerial photo still shows that small field.
+- **Cinematic Arts:** the plan's six codes match six USC records. The
+  photographed courtyard is the main building's (SCA).
+
+### Widney Alumni House (`alumni-house.js`)
+
+White siding on a brick base, five-by-four window bays, door hood with the
+name, brick steps, cornice, low grey roof cut off flat with a railing,
+pediment over the front, a dormer on the other three sides. Wall height
+9.6 m and roof top 12.3 m follow the survey (the record said 13 m).
+Estimates: window sizes, the side walls' window count beyond what
+`images-2.jpg` shows, dormer sizes. Not modeled: cornice brackets, window
+hoods' carving, planter walls, railings, the brick plaza's benches and
+round planter.
+
+### School of Cinematic Arts (`cinema.js`)
+
+- All six buildings: cream plaster over a pale stone ground floor and red
+  stone base (Stone World describes those materials), round ground-floor
+  arches, tile hip roofs (the aerial photo shows them on all six). Eave
+  heights from the survey; before, they were red brick blocks with flat tops.
+- Main courtyard: ring paving, flower ring, the fountain
+  (`fountains.js`, USC's outline) with the Fairbanks statue, the open
+  three-arch pavilion on the north side (survey: a 7.5 m structure there),
+  and the tower at the south-west corner (survey: 27.7 m).
+- Passages stay open: the pavilion's arches, the gap in the south link, and
+  the courtyard itself.
+- Estimates: window counts and floor heights; pavilion and tower details.
+- Not modeled: balconies, upper loggias, pergolas, wrought-iron gates, the
+  Muybridge statue, the other five buildings' individual features.
+
+### Track, stands, football (`athletics.js`)
+
+- Track geometry measured from the aerial photo and USC's infield outline:
+  straights 96 m, inner radius 32.1 m (inside lane 394 m), eight 1.07 m lanes.
+- Stands: nine stepped rows on USC's four outlines along the north side.
+  Row count and height (to about 7 m, survey 7.5 m) are estimates.
+- Football field: a 120 x 53.3 yard field centered in USC's turf outline,
+  a line every five yards, cardinal end zones lettered USC, yellow goal
+  posts. The photographs show this style on the older fields; the real
+  markings and exact place of the 2024 field were not seen.
+- Fourteen trees that USC's older tree list still shows on that field are
+  left out (`usc/Tree/12063` to `12076`, with gaps).
+- Not modeled: the Bloom center (it keeps its ordinary walls; only
+  renderings were supplied), infield markings, water jump, throwing areas,
+  fences, netting, light poles, banners.
+- Everything here is flat and walkable except the stands and goal posts.
+
 ## How it fits together
 
 - `src/landmarks/index.js` lists the hand-built landmarks. `src/buildings.js`
@@ -272,26 +449,76 @@ the sword is placed 3 m in front by estimate. Sizes are estimated from two photo
 
 ## Statue models
 
-No statue model could be downloaded automatically: every candidate needs a
-Sketchfab login. A statue appears as soon as its file exists.
+**Source.** `source-assets/usc-models.glb` (21 MB, git-ignored, never
+edited). It was supplied with no author, source, or license information, so
+none is claimed here. Its header says it was written by three.js's exporter
+and that its coordinates are this app's own (meters, origin at Tommy Trojan).
+It is one combined scene, not a single statue:
 
-| Statue | File to add | Source | License and credit |
-|---|---|---|---|
-| Tommy Trojan | `public/models/tommy-trojan.glb` | <https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be> by zenith_3d. About 1.05 million triangles, 6 textures; figure and bronze rock base, no stone pedestal | CC BY 4.0. Credit (added on screen automatically when the file loads): "Tommy Trojan" by zenith_3d, CC BY 4.0, linked to the page |
-| Hecuba | `public/models/hecuba.glb` | none found | |
-| Neil Armstrong | `public/models/neil-armstrong.glb` | none found | |
+- **Statues:** 30 figures, each with a pedestal and a position.
+- **Monuments:** 10 (Alumni Memorial Pylon, Trojan Column, Gordon Clock, ...).
+- **Added towers:** 5. **Site details:** fountains, benches, fences, lamp
+  posts, plaque stones, street lights (labelled "positions invented").
+- **Tree shapes:** a second scene of 51 shapes.
+- 145 meshes, 44 surfaces, 5 small textures.
 
-To add Tommy Trojan: log in to Sketchfab (free), open the page above, click
-"Download 3D Model", choose the GLB (or glTF) option, keep the original
-outside `public/`, then shrink it:
+The figures are smooth, simplified shapes (limbs and bodies like modeling
+clay), not scans. The file itself labels each one: "shape checked against a
+photo" (11), "from a written description" (9), or "position surveyed; the
+look is a stand-in" (10).
 
-```
-npx @gltf-transform/cli optimize tommy.glb public/models/tommy-trojan.glb --simplify-ratio 0.04 --texture-size 1024
-```
+**What was used.** Every figure was rendered from front, side, and back
+(`reference/screenshots/phase8f/statues-source-*.jpg`) and judged by its
+shape, not its name:
 
-The loader scales the model to 2.75 m and stands it on the pedestal. This
-path has only been tested with the file missing; if the statue faces the wrong
-way, change `modelFront` in `src/landmarks/statue-spots.js`.
+| Figure | Recognizable as the named statue? | Used |
+|---|---|---|
+| Tommy Trojan | Yes: crested helmet, round shield on the left arm, sword in the right hand, stepped bronze base (matches USC's description) | Yes |
+| Hecuba | Yes: tall robed woman, one arm outstretched | Yes |
+| Neil Armstrong | Partly: suited figure with a backpack holding a helmet. The real statue holds the helmet in both arms at the chest; this one holds it at the side | Yes |
+| Traveler | Yes: a horse with no rider, white (USC: bronze with a white patina) | Yes |
+| George Tirebiter | Partly: a seated dog. The real one's pose was not confirmed | Yes |
+| Douglas Fairbanks | Yes: raised arm with a script, fencing foil at the side (sculptor's description; supplied photos) | Yes |
+| The other 24 | Stand-ins, abstract works, or figures I could not check against a photograph | **No**: left in the source file, unplaced |
+
+The monuments, towers, site details, and tree shapes in the file are also
+unused; the app already has its own.
+
+**What `npm run statues` does** (`scripts/build-statues.mjs`, no extra
+tools): takes each figure without its pedestal, keeps the direction the
+source faces, stands it at the origin, joins duplicated corner points,
+removes loose pieces not attached to the body (found: 8 triangles each in
+Hecuba and Armstrong, none elsewhere), recomputes smooth shading, and
+writes `public/models/<name>.glb` with one plain surface.
+
+**What was and was not corrected.**
+
+- *Shape:* only the loose pieces above. Pose and proportions are exactly
+  the source's. No sculpting tool was available, so the known differences
+  from the real statues (Armstrong's helmet, the simplified faces and
+  anatomy everywhere) remain.
+- *Scale:* Tommy Trojan 2.75 m (8 ft figure plus its bronze base), Hecuba
+  3.66 m (12 ft), Armstrong 2.44 m (8 ft), Traveler 2.9 m (USC Museums:
+  114 in; the source was 2.17 m). Tirebiter and Fairbanks keep the source's
+  size (0.68 m, 2.54 m to the raised hand; the sculptor gives 84 in for
+  Fairbanks).
+- *Surface:* dark bronze for all but Hecuba (green-grey, as in the photos)
+  and Traveler (white).
+- *Bases:* the file's pedestals are not used. Tommy Trojan, Hecuba, and
+  Armstrong stand on the bases already built; Traveler and Tirebiter get
+  plain stone plinths at the source's heights (their real bases were not
+  seen); Fairbanks stands on the fountain's pedestal.
+- *Positions:* Tommy Trojan, Hecuba, Armstrong keep their earlier researched
+  spots (the source agrees within 3 m). Traveler, Tirebiter, and Fairbanks
+  use the source's positions; Fairbanks matches USC's fountain outline, and
+  he faces the courtyard's north pavilion, as the photographs show.
+- The earlier on-screen credit for a Sketchfab Tommy Trojan model was
+  removed: that model is not the one in use.
+
+Sources for the facts above: Wikipedia (Tommy Trojan, Hecuba, Neil
+Armstrong statue, George Tirebiter), USC Libraries "Trojan iconography"
+guide, USC News, ronpekar.com, jayhallcarpenter.com. Read as text; no
+photograph on those pages could be viewed.
 
 ## Reference photos
 

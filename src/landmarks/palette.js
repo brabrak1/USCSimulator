@@ -32,4 +32,13 @@ export const PALETTE = {
   paving: color('#D8CFC0'),
   villageTile: color('#C9B5A0'), // USC Village's pale flat roof tile
   slate: color('#77838F'), // blue-grey spire
+  slatePaving: color('#7B7F84'), // dark stone pavers (Tutor Campus Center plaza)
+  hedge: color('#4C7440'), // clipped hedges
+  stucco: color('#E4CFA2'), // creamy-beige plaster (School of Cinematic Arts)
+  stuccoStone: color('#D6C6A4'), // honed pale limestone on its lower walls
+  redStone: color('#9C5B48'), // red sandstone base course and paving bands
+  clapboard: color('#F1F0EA'), // white painted wood siding (Widney Alumni House)
+  slateRoof: color('#8A8E93'), // grey shingle roof
+  trackRed: color('#B4503C'), // running track
+  bleacher: color('#B9BDC1'), // aluminium seating
 };

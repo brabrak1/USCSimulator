@@ -270,6 +270,7 @@ renderer.setAnimationLoop(() => {
   }
   waterTime += dt;
   campus.updateWater(waterTime);
+  campus.grass?.update(camera.position, waterTime);
   drawFrame();
   stats?.frame();
 });

@@ -10,6 +10,7 @@ export function createDebug(app) {
     get mode() { return app.mode; },
     get trees() { return app.campus?.trees; },
     get collision() { return app.campus?.collision; },
+    get grass() { return app.campus?.grass; },
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown
     checkTour(steps = 60) {

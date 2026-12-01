@@ -25,7 +25,7 @@ const PLAZA = { x: 29.9, z: -521.2, reach: 80 }; // the central plaza, around it
 
 const toPoints = (ring) => ring.map(([x, z]) => ({ x, z }));
 
-function signedArea(ring) {
+export function signedArea(ring) {
   let sum = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += ring[j].x * ring[i].z - ring[i].x * ring[j].z;
   return sum / 2;
@@ -34,7 +34,7 @@ function signedArea(ring) {
 // Moves every wall of a ring sideways by `amount`: toward the ring's inside
 // for the outer wall, away from a courtyard for a courtyard ring. Returns
 // null if the ring is too tight for that (walls would cross).
-function offsetRing(ring, amount, isHole) {
+export function offsetRing(ring, amount, isHole) {
   const n = ring.length;
   const sign = (signedArea(ring) > 0 ? 1 : -1) * (isHole ? -1 : 1);
   const moved = ring.map((here, i) => {
@@ -65,7 +65,7 @@ function distanceToRing(x, z, ring) {
 
 // Walls around one ring with the outside on the correct side.
 // skip: optional test (edge start, edge end) => true to leave that wall out.
-function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
+export function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
   const clockwise = signedArea(ring) > 0;
   // kit walls expect the outside on the right of the direction of travel
   const ordered = clockwise !== isHole ? [...ring].reverse() : ring;

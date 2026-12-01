@@ -3,15 +3,17 @@
 // Built from photographs (see LANDMARKS.md): a long five-story bar with a
 // two-story limestone base striped with brick, brick upper floors striped
 // with stone, tall window bays with green stone panels, and a flat roof that
-// overhangs. Facing the plaza: a raised terrace with a brick arcade and a wide
-// stair. A glass bridge crosses the passage to Sample Hall.
+// overhangs. Facing the plaza: a brick arcade one floor up. The stair,
+// fountain wall, porch, and paving of the plaza are in tutor-plaza.js.
+// A glass bridge crosses the passage to Sample Hall.
 // Ground measurements come from the USC footprints; heights are estimates.
 import { Builder, rectangle, circle } from './kit.js';
 import { wall, banded, row, stripes } from './kit-walls.js';
+import { TUTOR_PLACE, buildTutorPlaza } from './tutor-plaza.js';
 
 // Local (0, 0): middle of the long bar's length, level with the front of the
 // north block. x runs north along the bar; z points east into the plaza.
-const PLACE = { x: -73.58, z: 32.69, angle: 1.0857 };
+const PLACE = TUTOR_PLACE;
 
 const BAR = { south: -42.4, north: 27.7, front: -5.8, back: -25 };
 const HEAD = { south: 27.7, north: 42.4, front: -0.3, back: -22 }; // block at the north end
@@ -77,22 +79,10 @@ function buildBar(b) {
   wall(b, 'brick', [north, front - 0.7], [north, front - 3.2], H.terrace, 9.8);
   for (const o of arches) b.box('darkFrame', TERRACE.south + o.at - 1.5, TERRACE.south + o.at + 1.5, H.terrace + 0.9, H.terrace + 1.0, front - 0.4, front - 0.3, { bottom: true });
 
-  // The grand stair ("Steps of Troy"): it climbs along the building from the
-  // north end, southward, up to the arcade. Simplified to one straight flight.
-  const stair = { top: 8, steps: 26, run: 0.34, width: 3.4, landing: 5 };
-  const rise = H.terrace / stair.steps;
-  for (let i = 0; i < stair.steps; i++) {
-    b.box('limestone', stair.top + i * stair.run, stair.top + (i + 1) * stair.run, 0, H.terrace - i * rise, front, front + stair.width, { skip: 'back left' });
-  }
-  const foot = stair.top + stair.steps * stair.run;
-  b.box('limestone', stair.top - stair.landing, stair.top, 0, H.terrace, front, front + stair.width, { skip: 'back' });
-  b.box('limestone', stair.top - stair.landing, stair.top, H.terrace, H.terrace + 1, front + stair.width - 0.3, front + stair.width, {}); // landing wall
-  b.box('limestone', stair.top - stair.landing, stair.top - stair.landing + 0.3, H.terrace, H.terrace + 1, front, front + stair.width, {});
   // Narrow strip of clay tile along the plaza-side eave
   b.quad('roof', [south, H.roof + 0.45, front + 1.1, south, 0], [north, H.roof + 0.45, front + 1.1, north, 0], [north, H.roof + 1.5, front - 1.6, north, 2.9], [south, H.roof + 1.5, front - 1.6, south, 2.9], [0, 1, 1]);
   b.quad('darkFrame', [north, H.roof + 0.45, front - 1.6], [south, H.roof + 0.45, front - 1.6], [south, H.roof + 1.5, front - 1.6], [north, H.roof + 1.5, front - 1.6], [0, 0, -1]);
   roofSlab(b, south, north, back, front);
-  return { x0: stair.top - stair.landing, x1: foot, z1: front + stair.width };
 }
 
 // Square pavilion at the north end: stone base with three glazed arches, a
@@ -155,14 +145,13 @@ function buildSampleFront(b) {
 
 export function buildTutor({ layers, record, index }) {
   const b = new Builder(layers, PLACE, index);
-  const stair = buildBar(b);
+  buildBar(b);
   buildHead(b);
   buildBridge(b);
   buildSampleFront(b);
-  // Walking: the footprint, plus the grand stair and its landing
-  const ring = (x0, x1, z0, z1) => rectangle(x0, x1, z0, z1).map(([x, z]) => b.toScene(x, z));
-  return {
-    height: H.roof,
-    collision: [...record.polygons.flat(), ring(stair.x0, stair.x1, BAR.front, stair.z1)],
-  };
+  // Walking: the footprint, plus the stair and terrace, the porch piers, the
+  // seating steps, lamp posts, and bollards. The stair, its landing, and the
+  // terrace are solid: they cannot be climbed.
+  const outdoor = buildTutorPlaza(b).map((ring) => ring.map(([x, z]) => b.toScene(x, z)));
+  return { height: H.roof, collision: [...record.polygons.flat(), ...outdoor] };
 }

@@ -11,7 +11,8 @@ import { loadTrees } from './trees.js';
 import { loadPlanting } from './vegetation/planting.js';
 import { loadStatues } from './landmarks/statues.js';
 import { loadFountains } from './fountains.js';
-import { createVillageFurniture } from './landmarks/village-furniture.js';
+import { createFurniture } from './furniture.js';
+import { createGrass } from './grass.js';
 import { createCollision } from './controls/collision.js';
 
 const TIMEOUT = 30000; // ms before a stage that never answers is given up on
@@ -71,7 +72,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     const [ground, buildings, fountains, statues] = await Promise.all([
       stage('ground', () => loadGround(textures)).then((result) => { finished('ground', 'Raising buildings'); return result; }),
       stage('buildings', () => loadBuildings(textures)).then((result) => { finished('buildings', 'Planting trees'); return result; }),
-      optional('extras', null, async () => ({ fountains: await loadFountains(), furniture: createVillageFurniture() })),
+      optional('extras', null, async () => ({ fountains: await loadFountains(), furniture: createFurniture() })),
       optional('statues', null, () => loadStatues()),
     ]);
     add(ground, { cast: false });
@@ -88,6 +89,17 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     for (const { object } of statues ?? []) add(object, {});
     const collision = createCollision(outlines);
 
+    // Grass blades near the camera, only on real lawn. Optional: without them the lawns are simply flat.
+    let grass = null;
+    try {
+      grass = createGrass({ ground, outlines });
+      add(grass.mesh, { cast: false });
+      grass.finish();
+    } catch (error) {
+      console.error('Grass blades could not be prepared; lawns are shown flat.', error);
+      grass = null;
+    }
+
     // Fountains and furniture stand in the open; trees only need to avoid buildings
     const [trees, planting] = await Promise.all([
       optional('trees', 'Planting trees', () => loadTrees({ outlines: buildings.outlines, roofs: buildings.roofs, lighting })),
@@ -100,6 +112,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
       collision, trees, statues: statues ?? [],
       buildingCount: buildings.count,
       updateWater: fountains ? fountains.fountains.update : () => {},
+      grass,
       // Called once the first views have been drawn behind the loading screen
       warmedUp() { finished('warmUp', 'Ready'); },
       dispose() { for (const object of added) { scene.remove(object); dispose(object); } },

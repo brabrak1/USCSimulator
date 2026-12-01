@@ -1,6 +1,6 @@
 // Statue bases and small monuments, built in code. The statues themselves
-// are sculpted figures and are NOT built here: each needs a real 3D model
-// (see statues.js and LANDMARKS.md). Until one is supplied, its base stands empty.
+// are sculpted figures and are NOT built here: each is a model file loaded
+// by statues.js (see LANDMARKS.md). If a file is missing, its base stands empty.
 import { Builder, circle, rectangle } from './kit.js';
 import { wall } from './kit-walls.js';
 import { STATUE_SPOTS } from './statue-spots.js';
@@ -81,7 +81,20 @@ function buildTrojanSword({ layers, index }) {
   return { height: 5.2, collision: [ring(-half, -1.55, -depth, depth), ring(1.55, half, -depth, depth), ring(-0.45, 0.45, z - 0.45, z + 0.45)] };
 }
 
+// Plain stone plinths for Traveler (Hahn Plaza) and George Tirebiter
+// (Trousdale Parkway at Bloom Walk). Their real bases were not seen in any
+// reference; sizes follow the source scene's base heights.
+const plinth = (key, halfX, halfZ) => ({ layers, index }) => {
+  const spot = STATUE_SPOTS[key];
+  const b = new Builder(layers, { x: spot.x, z: spot.z, angle: 0 }, index);
+  b.box('granite', -halfX - 0.12, halfX + 0.12, 0, 0.14, -halfZ - 0.12, halfZ + 0.12);
+  b.box('limestone', -halfX, halfX, 0.14, spot.top, -halfZ, halfZ);
+  return { height: spot.top, collision: [rectangle(-halfX - 0.12, halfX + 0.12, -halfZ - 0.12, halfZ + 0.12).map(([x, z]) => b.toScene(x, z))] };
+};
+
 export const MONUMENTS = [
+  { id: 'landmark/traveler-base', name: 'Traveler (base)', build: plinth('traveler', 1.0, 1.9) },
+  { id: 'landmark/tirebiter-base', name: 'George Tirebiter (base)', build: plinth('tirebiter', 0.5, 0.5) },
   { id: 'landmark/tommy-trojan-base', name: 'Tommy Trojan (pedestal)', build: buildTommyBase },
   { id: 'landmark/hecuba-base', name: 'Hecuba (pedestal)', build: buildHecubaBase },
   { id: 'landmark/neil-armstrong-base', name: 'Neil Armstrong statue (base)', build: buildArmstrongBase },

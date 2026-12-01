@@ -1,12 +1,20 @@
-// Street furniture in the USC Village plaza: umbrella tables with chairs,
-// benches, and bins. Positions follow reference photos (reference/village):
-// rows of red umbrellas on both long sides of the fountain, a few gold ones
-// toward the clock tower, and benches and bins around the Hecuba statue.
-// Nothing is scattered at random. Each kind of object is one shared shape
-// drawn many times (instancing), so the whole plaza costs four draw calls.
+// Outdoor furniture: umbrella tables with chairs, benches, and bins.
+// Positions follow reference photos (see LANDMARKS.md); nothing is scattered
+// at random.
+//   * USC Village plaza: rows of red umbrellas on both long sides of the
+//     fountain, a few gold ones toward the clock tower, benches and bins
+//     around the Hecuba statue.
+//   * Tutor Campus Center plaza: tables in rows that follow the paving,
+//     with a clear aisle down the middle and clear ground in front of the
+//     fountain, the stair, and the doors; about half carry a red umbrella.
+//   * Fertitta Hall: a few umbrella tables on the terrace by the north door.
+// Each kind of object is one shared shape drawn many times (instancing), so
+// all of it costs four draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { STATUE_SPOTS } from './statue-spots.js';
+import { STATUE_SPOTS } from './landmarks/statue-spots.js';
+import { TUTOR_PLACE } from './landmarks/tutor-plaza.js';
+import { CAMPUS_GRID } from './landmarks/campus-grid.js';
 
 // The plaza's own directions, taken from the fountain's long side (scene meters)
 const FOUNTAIN = { x: 29.9, z: -521.2, halfLong: 8.6, halfShort: 3.1 };
@@ -17,12 +25,32 @@ const PLAZA_TURN = Math.atan2(-EAST.z, EAST.x); // turn that lines an object up 
 
 const RED = '#B3202A', GOLD = '#F2B705', DARK = '#3B3A38', WOOD = '#7A5A3C', METAL = '#55585C';
 
-// Tables: [east, north] of the fountain's center, and the umbrella color
+// Every table: { x, z, turn, umbrella: color or null }
 const TABLES = [];
-for (const north of [8, 12.5]) for (let i = -2; i <= 2; i++) TABLES.push([i * 4.6, north, RED]); // north of the fountain
-for (const north of [-8, -12.5]) for (let i = -2; i <= 2; i++) TABLES.push([i * 4.6 + 2.3, north, RED]); // south of it
-for (const north of [-4.5, 0, 4.5]) TABLES.push([14.5, north, RED]); // east end
-for (const north of [-4, 2]) TABLES.push([-14.5, north, GOLD]); // toward the tower
+const villageTable = (east, north, umbrella) => TABLES.push({ ...at(east, north), turn: PLAZA_TURN, umbrella });
+for (const north of [8, 12.5]) for (let i = -2; i <= 2; i++) villageTable(i * 4.6, north, RED); // north of the fountain
+for (const north of [-8, -12.5]) for (let i = -2; i <= 2; i++) villageTable(i * 4.6 + 2.3, north, RED); // south of it
+for (const north of [-4.5, 0, 4.5]) villageTable(14.5, north, RED); // east end
+for (const north of [-4, 2]) villageTable(-14.5, north, GOLD); // toward the tower
+
+// A spot given in a landmark's own meters (see kit.js) -> scene meters
+const placed = (place, x, z) => ({
+  x: place.x + x * Math.cos(place.angle) + z * Math.sin(place.angle),
+  z: place.z - x * Math.sin(place.angle) + z * Math.cos(place.angle),
+  turn: place.angle,
+});
+// Tutor Campus Center plaza: x runs north along the building, z east toward
+// the Student Union. Rows either side of the middle aisle; none in front of
+// the fountain (x 14-24, z < 5) or the south doors.
+for (const z of [3.2, 6.6, 12.4, 15.2]) {
+  for (let i = 0; i < 10; i++) {
+    const x = -7 + i * 4.1;
+    if (z < 5 && x > 11 && x < 28) continue;
+    TABLES.push({ ...placed(TUTOR_PLACE, x, z), umbrella: (i + (z > 10 ? 1 : 0)) % 2 === 0 ? RED : null });
+  }
+}
+// Fertitta Hall: the terrace outside the north door (campus grid meters)
+for (const [x, z] of [[-22.5, 336.2], [-22.5, 351.2], [-18.5, 337.4], [-18.5, 350]]) TABLES.push({ ...placed(CAMPUS_GRID, x, z), umbrella: RED });
 
 function colored(geometry, hex) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -53,11 +81,11 @@ function bench() {
   ]);
 }
 
-export function createVillageFurniture() {
+export function createFurniture() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   const group = new THREE.Group();
-  group.name = 'village furniture';
+  group.name = 'furniture';
   const outlines = [];
   const instanced = (name, geometry, spots, mat = material) => {
     const mesh = new THREE.InstancedMesh(geometry, mat, spots.length);
@@ -72,13 +100,13 @@ export function createVillageFurniture() {
   };
   const square = (p, half) => [[-half, -half], [half, -half], [half, half], [-half, half]].map(([dx, dz]) => ({ x: p.x + dx, z: p.z + dz }));
 
-  const tables = TABLES.map(([east, north]) => at(east, north));
-  instanced('tables and chairs', tableSet(), tables);
+  instanced('tables and chairs', tableSet(), TABLES);
   // Umbrella canopies: a shallow cone each, colored per table
+  const shaded = TABLES.filter((table) => table.umbrella);
   const canopies = instanced('umbrellas', new THREE.ConeGeometry(1.55, 0.55, 8).translate(0, 2.55, 0),
-    tables, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }));
-  TABLES.forEach(([, , hex], i) => canopies.setColorAt(i, new THREE.Color(hex)));
-  tables.forEach((p, i) => outlines.push({ id: `village/table-${i}`, height: 0.8, rings: [square(p, 0.6)] }));
+    shaded, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }));
+  shaded.forEach((table, i) => canopies.setColorAt(i, new THREE.Color(table.umbrella)));
+  TABLES.forEach((p, i) => outlines.push({ id: `furniture/table-${i}`, height: 0.8, rings: [square(p, 0.6)] }));
 
   // Benches facing the Hecuba statue from four sides, and bins beside two of them
   const statue = STATUE_SPOTS.hecuba;

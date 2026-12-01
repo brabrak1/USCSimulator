@@ -9,6 +9,10 @@ import { buildDmc } from './dmc.js';
 import { buildBirnkrant } from './birnkrant.js';
 import { buildLeavey } from './leavey.js';
 import { buildNewNorth } from './newnorth.js';
+import { buildFertitta } from './fertitta.js';
+import { buildAlumniHouse } from './alumni-house.js';
+import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
+import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
 
 // Buildings rebuilt by hand, keyed by the id of the record they replace.
@@ -23,7 +27,11 @@ export const LANDMARK_BUILDINGS = {
   'usc/BSR': buildBirnkrant,
   'usc/LVL': buildLeavey,
   'usc/EVK': buildNewNorth,
+  'usc/JFF': buildFertitta,
+  'usc/ALM': buildAlumniHouse,
   ...VILLAGE_BUILDINGS,
+  ...CINEMA_BUILDINGS,
+  ...ATHLETICS_BUILDINGS,
 };
 
 // Hand-built landmarks whose towers are still drawn from their own records,
@@ -35,4 +43,6 @@ export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);
 export const LANDMARK_SITES = [
   ...MONUMENTS,
   ...VILLAGE_SITES,
+  ...CINEMA_SITES,
+  ...ATHLETICS_SITES,
 ];

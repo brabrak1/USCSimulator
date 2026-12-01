@@ -173,3 +173,17 @@ export const LANDSCAPE_COLORS = {
   Dirt: '#A08A6C',
 };
 export const FLOWER_COLORS = ['#B3262B', '#F2C230', '#F4F1E6']; // cardinal, gold, white
+
+// Grass blades drawn near the camera on real lawns (src/grass.js). The lawn
+// texture underneath is unchanged and is all that shows from far away.
+export const GRASS = {
+  height: 0.13, // meters: a mown campus lawn seen from walking height, not a meadow
+  heightVariation: 0.4, // each tuft is up to this share shorter or taller
+  bladeWidth: 0.03, // meters, at the base
+  tuftsPerSquareMeter: 22, // six blades per tuft
+  near: 10, // meters from the camera: full density inside this distance
+  far: 28, // blades have shrunk to nothing by this distance
+  margin: 0.7, // meters kept clear along paths, plazas, beds, water, and walls
+  maxTufts: 32000, // hard limit on tufts drawn at once
+  wind: 0.012, // meters of sway at the tip; 0 turns it off
+};

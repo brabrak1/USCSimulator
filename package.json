@@ -10,7 +10,8 @@
     "fetch-osm": "node scripts/fetch-osm.js",
     "fetch-usc-gis": "node scripts/fetch-usc-gis.js",
     "check": "node scripts/check-vegetation.js && sh survey/check.sh",
-    "survey": "sh survey/run.sh"
+    "survey": "sh survey/run.sh",
+    "statues": "node scripts/build-statues.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
