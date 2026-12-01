@@ -5,6 +5,10 @@ import { buildBovard } from './bovard.js';
 import { buildTutor } from './tutor.js';
 import { buildHeritage } from './heritage.js';
 import { MONUMENTS } from './monuments.js';
+import { buildDmc } from './dmc.js';
+import { buildBirnkrant } from './birnkrant.js';
+import { buildLeavey } from './leavey.js';
+import { buildNewNorth } from './newnorth.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
 
 // Buildings rebuilt by hand, keyed by the id of the record they replace.
@@ -15,9 +19,20 @@ export const LANDMARK_BUILDINGS = {
   'usc/ADM': buildBovard,
   'usc/TCC': buildTutor,
   'usc/HER': buildHeritage,
+  'usc/DMC': buildDmc,
+  'usc/BSR': buildBirnkrant,
+  'usc/LVL': buildLeavey,
+  'usc/EVK': buildNewNorth,
   ...VILLAGE_BUILDINGS,
 };
 
+// Hand-built landmarks whose towers are still drawn from their own records,
+// untouched (the Medicine Crow Center's 51 m tower)
+export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);
+
 // Landmarks that are not buildings (statue pedestals, fountains, plaza
 // features): [{ id, name, build({ layers, index }) }]
-export const LANDMARK_SITES = [...MONUMENTS, ...VILLAGE_SITES];
+export const LANDMARK_SITES = [
+  ...MONUMENTS,
+  ...VILLAGE_SITES,
+];

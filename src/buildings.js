@@ -8,7 +8,7 @@ import { addRoof, roofRise } from './roofs.js';
 import { PLAIN_BUILDING_TYPES, SURVEY_HEIGHTS, SURVEY_ROOFS } from './config.js';
 import { addWalls } from './walls.js';
 import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
-import { LANDMARK_BUILDINGS, LANDMARK_SITES } from './landmarks/index.js';
+import { LANDMARK_BUILDINGS, LANDMARK_SITES, LANDMARK_KEEPS_TOWERS } from './landmarks/index.js';
 import { createSignMesh } from './landmarks/signs.js';
 
 export async function loadBuildings(textures) {
@@ -37,12 +37,13 @@ export async function loadBuildings(textures) {
     signs: [], // lettering on landmarks
   };
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
+  const roofs = []; // { id, height, ring }
   let pitchedRoofs = 0;
 
   records.forEach((record, index) => {
     // Towers and parts that belong to a hand-built landmark are not drawn:
-    // the landmark builds its own.
-    if (record.partOf && LANDMARK_BUILDINGS[record.partOf]) return;
+    // the landmark builds its own (unless it asks to keep them as they are).
+    if (record.partOf && LANDMARK_BUILDINGS[record.partOf] && !LANDMARK_KEEPS_TOWERS.has(record.partOf)) return;
     // ...and the same for a building explicitly opted in to survey roof levels
     if (record.partOf && byId.has(record.partOf) && surveyFor(byId.get(record.partOf)).roofs) return;
     // A hand-built landmark replaces the automatic walls and roof. The
@@ -52,6 +53,7 @@ export async function loadBuildings(textures) {
       const built = landmark({ layers, record, index }) ?? {};
       record.height = built.height ?? record.height;
       outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat() });
+      for (const roof of built.roofs ?? []) roofs.push({ id: record.id, ...roof });
       return;
     }
 
@@ -82,11 +84,13 @@ export async function loadBuildings(textures) {
     for (const [outer, ...holes] of record.polygons) {
       outline.rings.push(outer, ...holes); // courtyard walls block walking too
       if (record.hidden) continue; // drawn as its parts instead
-      addWalls(layers, outer, false, wallTop, plain, index, bottom);
-      for (const hole of holes) addWalls(layers, hole, true, wallTop, plain, index, bottom);
       // Plain concrete buildings (stadiums, parking) get a concrete top, not roof tiles
       const roofLayer = plain ? layers.concrete : layers.roof;
-      if (addRoof(roofLayer, layers.brick, outer, holes, shape, wallTop, rise, index)) pitchedRoofs++;
+      // The roof goes first: it decides how high the walls must be to meet it
+      const roofed = addRoof(roofLayer, layers.brick, outer, holes, shape, wallTop, rise, index);
+      if (roofed.pitched) pitchedRoofs++;
+      addWalls(layers, outer, false, roofed.wallTop, plain, index, bottom);
+      for (const hole of holes) addWalls(layers, hole, true, roofed.wallTop, plain, index, bottom);
     }
     // Towers and parts are drawn but don't block walking: the footprint under them does
     if (!record.renderOnly) outlines.push(outline);
@@ -95,7 +99,9 @@ export async function loadBuildings(textures) {
   // Landmarks that aren't buildings: statue pedestals, fountains, plaza features
   const sites = LANDMARK_SITES.map((site, i) => {
     const built = site.build({ layers, index: records.length + i, records }) ?? {};
-    if (built.collision) outlines.push({ id: site.id, height: built.height ?? 2, rings: built.collision });
+    if (built.collision) outlines.push({ id: site.id, height: built.collisionHeight ?? built.height ?? 2, rings: built.collision });
+    // Covered areas (arcade roofs): walkable underneath, but trees must not poke through
+    for (const roof of built.roofs ?? []) roofs.push({ id: site.id, ...roof });
     return { id: site.id, source: 'landmark', name: site.name, height: built.height };
   });
 
@@ -118,5 +124,5 @@ export async function loadBuildings(textures) {
   })).concat(sites);
   if (survey) console.log(`Survey (opt-in): ${surveyed.roofs} buildings drawn with measured roof levels, ${surveyed.heights} with a measured height only`);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
-  return { mesh: group, outlines, count: outlines.length };
+  return { mesh: group, outlines, roofs, count: outlines.length };
 }

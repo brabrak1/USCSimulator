@@ -14,6 +14,10 @@ never deployed); nothing from them is used as a texture.
 | Ronald Tutor Campus Center (plus Sample Hall's plaza front) | `usc/TCC` (Sample Hall `usc/SKS` keeps its automatic walls; a stone front is added to it) | `src/landmarks/tutor.js` | Built, plaza simplified |
 | Heritage Hall | `usc/HER` | `src/landmarks/heritage.js` | Built |
 | USC Village, central plaza | `usc/MHC`, `usc/CIC`, `usc/CRC`, `usc/NBC`, `usc/MRC`, plus the clock tower | `src/landmarks/village.js` | Partly built: the five buildings around the plaza and the tower only |
+| Medicine Crow Center (DMC) | `usc/DMC` (its tower `way/442277391` is kept as it was) | `src/landmarks/dmc.js` | Built: wings, roof, arch screens. Pavilion wing and tower unchanged |
+| Birnkrant Residence Hall | `usc/BSR` | `src/landmarks/birnkrant.js` | Built |
+| Leavey Library | `usc/LVL` | `src/landmarks/leavey.js` | Built; north and west walls are guesses |
+| New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front built; the rest ordinary walls at surveyed heights |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
 | Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built. **Statue pending** (model needs a manual download) |
 | Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built. **Statue pending** (no model exists) |
@@ -43,6 +47,138 @@ so each model sat off its own footprint, more so further north (Heritage Hall
 1.3 m, Village tower and Hecuba about 3 m). The corrected positions match the
 app's footprints to within 0.2 m.
 
+## Later additions (Phase 8c)
+
+**Medicine Crow Center (DMC).** Rebuilt in Phase 8d; see that section below.
+
+**USC Village courtyards.** A reviewed, deliberate use of the LiDAR survey for
+five buildings: each block has flat areas 5.8-6.8 m up (the courtyards over
+the shops) that USC's solid outlines hide. Upper floors now stand only where
+the survey shows roof at full height. Eave height stays 21.3 m (USC's figure).
+The clock tower moved 4.7 m to the survey's highest returns (17.6, -544.3),
+which reach 44.3 m, matching USC's published 44 m.
+
+**Village plaza.** Brick paving with pale bands and the furniture layout follow
+`reference/village/plaza-elevated-from-north-01.jpg` (umbrella rows either side
+of the fountain, gold umbrellas toward the tower) and the Hecuba camera photo
+(benches around the statue). Exact counts and positions are approximate.
+
+**Fountains.** Fubon Fountain: low rectangular pool with rows of jets, from
+photos. Alumni Park fountain: raised round basin from its OpenStreetMap
+outline with a stepped center and upper bowl. No local photo of it was
+available; the real fountain's bronze figures are not modeled.
+
+## Phase 8d: five buildings from the added reference images
+
+The images are in `Additional Source Imagery/` (git-ignored, like `reference/`).
+They were collected online by the project owner. **Source, author, and
+license are unknown for every one of them**, so all are reference-only: none
+is used as a texture or shipped with the site. Every image was opened and
+looked at. Sizes come from USC's footprints and the LiDAR survey, not from
+measuring photographs. Local numbers below are "campus grid" meters (see
+`src/landmarks/campus-grid.js`).
+
+### What each image shows
+
+| File | Subject and view | Used for |
+|---|---|---|
+| `DMC Images/DMC-blueprint.jpg` | USC FMS events plan of the "VKC Courtyard", north up, dated 2011, marked **not to scale**. Ground level only: the two long wings, the "Tyler Prize Pavilion" between their north ends, 44 column squares, a four-pointed star (the tower's base), a square with rings (a fountain or sunken court), Hellman Way to the south. Not a roof plan and not a full footprint. | Which rows the columns form; that the open end faces south; tower position (the star is where the tower record already stands) |
+| `DMC Images/dmc.jpg` | From the south-west: the west wing's long side (brick fins and slot windows), its blank south end, then the screen of tall arches across the open end; one thin pale roof over everything; tower behind | Roof, arch screens, west wing walls |
+| `DMC Images/DMC-2.jpg` | Dusk, from the south looking through the double row of arches into the courtyard; the tower stands inside | Arches are full height and two rows deep; arch linings are pale; the courtyard is open to the sky |
+| `DMC Images/DMC-1.jpg` | From the lawn to the east: the east wing's outer wall, blank brick with the building's name and three tall arched windows; a lower arcade continues to the right | East wall, lettering |
+| `Birnkrant Images/birnkrantfront.jpg` | West (front) side from the south-west, Leavey Library at the left | Balcony grid, glazed ground floor, dark entrance frame, end wall, penthouse |
+| `Birnkrant Images/birnkrantback.jpg` | From the south-east, raised: the south stair tower and the east (back) side. Has a college crest overlaid | Stair tower, darker balcony fronts on the back |
+| `Leavey Images/Leavey_Nick-Entin_WEB.jpg` | South front, square on: entrance porch, gabled stone bay, window pattern, striped walls (photo credit in the filename: Nick Entin) | South wall, bay, porch |
+| `Leavey Images/7304641746_6e903d5668_3k.jpg` | Porch and terrace from the west, Birnkrant behind | Porch piers and roof, one-story base |
+| `Leavey Images/IMG_4623-scaled-3.jpg` | High view from the west along the reflecting pool to Birnkrant | Massing: main block, flat-roofed base, tiled low wing, pergola; Birnkrant's west side |
+| `Leavey Images/images 2.jpg` | From the south-east: east gable end, pergola | Gable roof, east end |
+| `New North Images/newnorth facade.jpg` | South front on McCarthy Way, taken from the parking structure opposite; Birnkrant's balconies show behind its left end, which fixes the direction | South wall only |
+| `Village Imagers/USC-Village-01.jpg` | Plaza looking north-west: McCarthy Honors College and clock tower, Fubon Fountain, red umbrellas, a bridge over an archway to the right | Pale roofs, pointed windows, spire color, bridge, paving |
+| `Village Imagers/village1.jpg` | Architect's rendering of the whole Village from the south-east (not a photograph; its roof color differs from the built one) | Courtyards and roof bands (already modeled) |
+| `Village Imagers/images-1.jpg`, `hecubastatue.jpg` | Hecuba from behind and from the front | Confirms the bronze drum and round dark platform already built; a pale roof behind |
+
+### Medicine Crow Center (DMC)
+
+- **Three sections.** Two long wings (15.4 x 49.8 m) and the pavilion
+  (10.7 x 39.8 m) between their north ends, all from USC's footprint. The
+  plan confirms that layout and that the south end is open.
+- **Roof.** The survey shows one flat roof 11.2-11.3 m up over the whole
+  group, 3.2-3.4 m past the walls, with one opening over the courtyard
+  (about 16.5 x 31.5 m). Built as a 0.9 m pale slab. The recorded height
+  drops from 12 m to 11.3 m.
+- **Arch screens.** Full-height round arches (9.6 m) on the 44 column
+  positions: two rows across the south end, one across the north end, and a
+  ring round the courtyard. Brick faces, pale linings.
+- **Walls.** West wing: slot windows between brick fins (photo). East wing's
+  outer wall: three arched windows and the name (photo). The courtyard-facing
+  walls repeat the fins, which is only glimpsed in `DMC-2.jpg`.
+- **Tower.** Untouched: still drawn from `way/442277391` by the ordinary
+  code. In the survey the real roof edge meets the tower; here the opening is
+  0.5-0.8 m larger on those two sides so nothing touches it. The short brick
+  block that used to be drawn inside the tower's base is no longer drawn.
+- **Removed:** the one-story arcades and the two "links" from Phase 8c. The
+  4 m gaps beside the pavilion are now open passages under the roof (the
+  plan marks gates there).
+- **Not modeled:** the stepped podium on the south side, the coffered roof
+  edge, the globe on the tower, the sunken square the plan and survey show
+  in the courtyard, the low arcade running north from the east wing (its
+  position is not in any data), and the pavilion's real walls (no photo).
+- One tree (`usc/Tree/13238`, 11.3 m) stands under the 10.4 m roof and is
+  left out.
+
+### Birnkrant Residence Hall (BSR)
+
+- Slab roof at 23.6 m, stair towers 25.0 m, penthouse 29.3 m (survey; USC's
+  29.3 m is the penthouse). Before, the whole footprint rose to 29.3 m.
+- Nine levels: ground floor plus eight balcony floors (counted in the back
+  photo; USC lists 8 floors). Twelve bays is an estimate.
+- Front and back differ as in the photos: pale balcony hoods over a glazed
+  lobby with a dark entrance frame in front; solid darker balcony fronts and
+  a plain ground floor behind. The hoods' curved undersides are not modeled.
+- The low block behind (4.5 m and 3.3 m, survey) is plain stone; no photo.
+- Which bay holds the entrance is estimated.
+
+### Leavey Library (LVL)
+
+- USC's footprint was being raised whole to 25.2 m. The survey separates it
+  into the main block (eaves 19.6 m, ridge 24.5 m, gable ends), a one-story
+  base (4.3 m), a tiled low wing (ridge 8.3 m), and the stair bay on the
+  north side (18.1 m).
+- From photos: striped brick and stone, paired windows on two floors and a
+  strip of small windows under the eaves, the gabled stone bay with the
+  name, the red plant room on the ridge, the porch, the pergola.
+- Guesses: the north and west walls (no photo; they repeat the south
+  pattern), window counts per bay, pergola pier spacing. The canted shape of
+  the bay window, the diamond patterns, the raised terrace and its steps, and
+  the reflecting pool's surround are not modeled.
+
+### New North Residential College (EVK in USC's records)
+
+- Orientation: the photo is the south wall (grid x = 194.8, z 232.5-271).
+  The recessed entrance is the 11 m notch in USC's footprint.
+- Heights from the survey: south wing eaves 13.6 m, ridge 15.2 m; link wing
+  12.6 m; courtyard block 9 m. Before, everything rose to 18.3 m.
+- Only the south wall is hand-built. Every other wall keeps the ordinary
+  brick-and-window treatment. Harris Hall (`usc/HRH`) is unchanged.
+- The white stair wall at the photo's right edge and the low parts the
+  survey shows at 3 m inside the block are not modeled.
+
+### USC Village
+
+- The photo shows McCarthy Honors College (`usc/MHC`), the clock tower, the
+  fountain, and the west end of Cowlings and Ilium (`usc/CRC`).
+- Roof bands changed from red clay tile to the pale tile in both photos (the
+  rendering shows red; the built roofs are pale).
+- Pointed windows on the second and top floors, only on walls within 80 m of
+  the fountain (the walls the photo shows).
+- Spire recolored blue-grey.
+- New bridge beside the tower (`landmark/village-bridge`): two floors over a
+  9.6 m pointed archway across the 15 m gap between MHC and CRC. Where along
+  that gap it stands, and its height (11.5 m), are judged from one photo.
+- Plaza paving redrawn: pale squares, brick bands, brick diagonals.
+- Not modeled: corner gables and bay windows, pinnacles along the eaves,
+  storefront signs, lamp posts, the fountain's arcing jets.
+
 ## How it fits together
 
 - `src/landmarks/index.js` lists the hand-built landmarks. `src/buildings.js`
@@ -50,6 +186,9 @@ app's footprints to within 0.2 m.
   walls, and skips any tower or building part that belongs to them, so nothing
   is drawn twice. Each building keeps its id, code, name, and place in the
   building list.
+- One exception: the Medicine Crow Center keeps its tower record
+  (`LANDMARK_KEEPS_TOWERS` in `index.js`), so the tower is drawn exactly as
+  before the building was hand-built.
 - `kit.js` and `kit-walls.js` are the shared parts: walls with real recessed
   openings (round, pointed, or flat tops), striped walls, boxes, columns,
   domes, spires, hipped and gabled tile roofs, stairs, and lettering.

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { VEGETATION, SUN } from './config.js';
 import { buildTrees } from './vegetation/tree-data.js';
+import { clearTreesFromBuildings } from './vegetation/tree-clearance.js';
 import { createTreeForms } from './vegetation/tree-forms.js';
 import { createTreeMaterial, tintLeavesOnly } from './vegetation/tree-material.js';
 
@@ -33,7 +34,7 @@ function makeBatch(name, geometry, material, capacity) {
   return mesh;
 }
 
-export async function loadTrees({ outlines = [], lighting }) {
+export async function loadTrees({ outlines = [], roofs = [], lighting }) {
   const problems = [];
   const [uscFeatures, osmFeatures] = await Promise.all([
     loadFeatures('usc-trees.geojson', problems),
@@ -42,7 +43,11 @@ export async function loadTrees({ outlines = [], lighting }) {
   if (problems.length) console.warn('Some tree data could not be loaded:\n  ' + problems.join('\n  '));
   if (!uscFeatures.length && !osmFeatures.length) throw new Error('No tree data could be loaded');
 
-  const { trees, report } = buildTrees({ uscFeatures, osmFeatures, outlines });
+  const built = buildTrees({ uscFeatures, osmFeatures, outlines });
+  // Narrow any crown that would push through a wall or roof
+  const cleared = clearTreesFromBuildings(built.trees, outlines, roofs);
+  const trees = cleared.trees;
+  const report = { ...built.report, rendered: trees.length, clearance: cleared.report };
   const forms = createTreeForms();
   const material = createTreeMaterial();
 
@@ -211,8 +216,17 @@ export async function loadTrees({ outlines = [], lighting }) {
         ? `\n  Inside a building (left out), by building: ${list(report.insideBuildingByBuilding)}` +
           '\n    (full list: __debug.trees.report.insideBuilding)'
         : '') +
-      (report.nearBuildingEdge.length ? `\n  Just inside a building edge (kept): ${report.nearBuildingEdge.length}` : '')
+      (report.nearBuildingEdge.length ? `\n  Just inside a building edge (kept): ${report.nearBuildingEdge.length}` : '') +
+      `\n  Crowns narrowed to clear a building: ${report.clearance.narrowed.length} (plus ${report.clearance.stillTouching.length} narrowed as far as allowed); under a low roof (left out): ${report.clearance.underRoof.length}` +
+      '\n    (full lists: __debug.trees.report.clearance)'
   );
 
-  return { group, update, trees, report };
+  // Chooses detailed and simple shapes around a given point right now. Used
+  // by the intro tour, which picks the detail once per shot.
+  function regroup(point) {
+    lastSplit.copy(point);
+    split(point);
+  }
+
+  return { group, update, regroup, trees, report };
 }

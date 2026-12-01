@@ -5,10 +5,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project, projectRing, BOUNDS } from './projection.js';
 import { LAYER_HEIGHT, WAY_WIDTH, COLORS, LANDSCAPE_COLORS } from './config.js';
 import { loadLandscape } from './vegetation/landscape.js';
+import { MODELED_FOUNTAINS } from './fountains.js';
+import { patchShader, NOISE_GLSL } from './shader-patch.js';
 
 const EDGE_MARGIN = 60; // keep roads this far past the bounding box, drop the rest
 const JOINT_SIDES = 8; // roundness of strip corners and ends
 const FOUNTAIN_RADIUS = 1.5; // for fountains mapped as a single point
+const VILLAGE_PLAZA = 'way/727175816'; // OpenStreetMap id of the USC Village plaza
+const GRASS_BUMP = 0.6; // strength of the fine relief on grass (kept low: it only shows close up)
 
 const loadFeatures = (file) => fetch(`/data/${file}`).then((r) => r.json()).then((d) => d.features);
 
@@ -174,9 +178,11 @@ function mergeFlat(geometries) {
 }
 
 export async function loadGround(textures) {
-  const [green, plazas, roads, paths, water] = await Promise.all(
+  const [green, plazas, roads, paths, allWater] = await Promise.all(
     ['green.geojson', 'plazas.geojson', 'roads.geojson', 'paths.geojson', 'water.geojson'].map(loadFeatures)
   );
+  // Fountains that are modeled in 3D (fountains.js) are not also painted flat
+  const water = allWater.filter((feature) => !MODELED_FOUNTAINS.includes(feature.id));
 
   const group = new THREE.Group();
   group.name = 'ground';
@@ -209,9 +215,11 @@ export async function loadGround(textures) {
 
   group.add(
     base,
-    makeLayer('grass', mergeFlat(areaGeometries(green)), { map: textures.grass }, LAYER_HEIGHT.grass, 1),
-    makeLayer('plazas', mergeFlat(areaGeometries(plazas)), { map: textures.paving }, LAYER_HEIGHT.plazas, 2),
-    makeLayer('lawns (USC)', lawns, { map: textures.grass, vertexColors: true }, LAYER_HEIGHT.landscape, 3),
+    makeLayer('grass', mergeFlat(areaGeometries(green)), { map: textures.grass, bumpMap: textures.grassBump, bumpScale: GRASS_BUMP }, LAYER_HEIGHT.grass, 1),
+    makeLayer('plazas', mergeFlat(areaGeometries(plazas.filter((f) => f.id !== VILLAGE_PLAZA))), { map: textures.paving }, LAYER_HEIGHT.plazas, 2),
+    // The Village plaza is red brick divided into big squares by pale bands (seen in photos)
+    makeLayer('village plaza', mergeFlat(areaGeometries(plazas.filter((f) => f.id === VILLAGE_PLAZA))), { map: textures.villagePaving }, LAYER_HEIGHT.plazas, 2),
+    makeLayer('lawns (USC)', lawns, { map: textures.grass, bumpMap: textures.grassBump, bumpScale: GRASS_BUMP, vertexColors: true }, LAYER_HEIGHT.landscape, 3),
     makeLayer('planting beds (USC)', planted, { map: textures.planting, vertexColors: true }, LAYER_HEIGHT.landscape, 4),
     makeLayer('roads', stripGeometry(roads), { map: textures.asphalt }, LAYER_HEIGHT.roads, 5),
     makeLayer('paths', stripGeometry(paths), { map: textures.paving }, LAYER_HEIGHT.paths, 6),
@@ -224,4 +232,25 @@ export async function loadGround(textures) {
     )
   );
   return group;
+}
+
+// Lawns are big and evenly lit, so one repeating texture reads as flat paint.
+// This adds slow, broad changes of tone across each lawn (patches roughly 8
+// and 30 m across, a few percent lighter or darker), the way real turf
+// varies with watering and wear. Call after lighting.addShadows(ground).
+export function addGrassVariation(ground) {
+  for (const name of ['grass', 'lawns (USC)']) {
+    const mesh = ground.getObjectByName(name);
+    if (!mesh) continue;
+    patchShader(mesh.material, 'grass-variation', (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vGroundMeters;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundMeters = position.xz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec2 vGroundMeters;${NOISE_GLSL}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float broad = smoothNoise( vGroundMeters / 30.0 ) * 0.6 + smoothNoise( vGroundMeters / 8.0 + 17.0 ) * 0.4;
+          diffuseColor.rgb *= mix( vec3( 0.90, 0.92, 0.86 ), vec3( 1.08, 1.07, 1.02 ), broad );`);
+    });
+  }
 }

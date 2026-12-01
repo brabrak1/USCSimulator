@@ -321,11 +321,33 @@ A 2023-24 USGS LiDAR survey has been processed into per-building roof levels and
 - **Checks:** `npm run check` also runs 19 survey checks (projection constants, round trips, raster and point-cloud metadata, alignment, known heights, geometry validity, courtyards, fallbacks).
 - **Cost:** none by default. With every building opted in it was about 300,000 more triangles per frame and roughly 15% lower uncapped frame rate.
 
+### Phase 8c: Map fixes, loading screen, and intro
+- **Roofs meet their walls.** A building tagged with a pitched roof whose outline is too irregular for one used to get a flat roof 3 m above its walls (the Internationally Themed Residential College at Parkside). `addRoof` now reports how high the walls must go, and the walls are built to that height.
+- **Medicine Crow Center (DMC):** its arcades are built on the 44 column positions in USC's footprint, with two arched links between the wings (`src/landmarks/dmc.js`). The three wings and the tower are unchanged and still come from their own records. Columns block walking; arches and passages are open.
+- **USC Village:** the five plaza blocks now have their open courtyard decks, taken from the LiDAR survey for these buildings only (`survey/export_village.py` writes `src/landmarks/village-courtyards.js`). Roofs are a band of tile around a flat top. The clock tower sits where the survey's highest returns are. The plaza has brick paving with pale bands, umbrella tables, benches, and bins (`village-furniture.js`, instanced).
+- **Fountains** (`src/fountains.js`): the Village's Fubon Fountain and the Alumni Park fountain have raised rims, inset water with slow ripples, and jets. Their flat blue patches are no longer painted.
+- **Grass:** a finer 6 m texture of blade strokes with slight relief, plus slow broad changes of tone across each lawn.
+- **Trees:** placement and size were already repeatable (seeded by each tree's id). New: a crown that would push through a wall is narrowed (never moved, never below half its width); a tree under a low roof is left out (`src/vegetation/tree-clearance.js`).
+- **One loading flow** (`src/loading.js`): ground, buildings, fountains, and statues load together; trees and planting follow the buildings. Ground and buildings are required (failure shows an error with Retry, after removing anything half-loaded); everything else is optional and skipped with a console message if it fails. Every tour view is drawn once behind the loading screen before anything is shown.
+- **States** (`src/main.js`): loading, intro, transition, exploring, error. One render loop; exactly one thing steers the camera in each state.
+- **Loading screen and menu** are plain HTML and CSS in `index.html`, so they appear before the app's code arrives; `src/ui/intro.js` drives them. The progress line follows real, weighted loading stages. Menu: EXPLORE CAMPUS, CONTROLS, and a Pause for the camera.
+- **Camera tour** (`src/tour.js`, shots in `src/tour-shots.js`): five slow moves with a short fade between places. Tree detail is chosen once per shot. With "reduce motion" set, one still view is shown.
+- **Development tools are opt-in:** `?stats` shows the fps readout, `?debug` exposes `window.__debug` (including `checkTour()`), `?aerial` lays the aerial photo over the ground. The help panel no longer opens by itself; press H.
+
+### Phase 8d: Five buildings from added reference images
+Evidence, image list, and open questions are in `LANDMARKS.md` ("Phase 8d").
+- **Medicine Crow Center** (`src/landmarks/dmc.js`): the two long wings, one thin overhanging roof with a courtyard opening, and full-height arch screens on USC's 44 column positions. The tower is still drawn from its own record, unchanged. Columns block walking; arches stay open.
+- **Birnkrant** (`birnkrant.js`): balcony-grid slab at its surveyed 23.6 m with end stair towers and a roof penthouse; front and back differ.
+- **Leavey Library** (`leavey.js`): gabled main block, one-story base, tiled low wing, entrance porch, pergola.
+- **New North** (`newnorth.js`): the south front from the photograph; surveyed heights for its wings.
+- **USC Village** (`village.js`): pale roof tile, pointed windows facing the plaza, blue-grey spire, the bridge beside the tower, redrawn plaza paving.
+- `src/landmarks/campus-grid.js` names the turned grid these builders work in.
+
 ### Phase 9: Camera and polish
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
 - Compass in a corner
 - Labels float above landmarks and buildings, showing the USC building code and name as "CODE · Name", e.g. "THH · Taper Hall" (codes and names come from the USC Facilities data in section 3)
-- Loading screen while data loads
+- Loading screen while data loads (done in Phase 8c)
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
 
 ### Stretch list

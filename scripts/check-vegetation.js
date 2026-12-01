@@ -9,6 +9,7 @@ import { classify, FAMILIES } from '../src/vegetation/tree-species.js';
 import { scatterInPolygon, insideWithMargin } from '../src/vegetation/planting-points.js';
 import { projectRing } from '../src/projection.js';
 import { VEGETATION } from '../src/config.js';
+import { clearTreesFromBuildings } from '../src/vegetation/tree-clearance.js';
 
 const dataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data');
 const load = (file) => JSON.parse(readFileSync(path.join(dataDir, file), 'utf8')).features;
@@ -162,6 +163,41 @@ check('plants stay inside their beds, out of holes, and off the edges', () => {
   assert.ok(points.length > 100);
   for (const p of points) assert.ok(Math.max(Math.abs(p.x), Math.abs(p.z)) >= 5.3 && Math.max(Math.abs(p.x), Math.abs(p.z)) <= 9.7);
   console.log(`      (${beds.length} beds, ${withHoles} with holes, ${plants} plants placed)`);
+});
+
+// A 20 m square building with a 6 m square courtyard in the middle
+const box = (x0, x1, z0, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+const obstacle = [{ id: 'test/building', height: 15, rings: [box(0, 20, 0, 20), box(7, 13, 7, 13)] }];
+const sample = () => [
+  { id: 'a-beside-wall', x: -2, z: 10, height: 12, crownWidth: 10 },
+  { id: 'b-far-away', x: -30, z: 10, height: 12, crownWidth: 10 },
+  { id: 'c-in-courtyard', x: 10, z: 10, height: 9, crownWidth: 8 },
+  { id: 'd-short-wall', x: -2, z: 10, height: 60, crownWidth: 10 }, // its crown starts above the 15 m roof
+  { id: 'e-under-arcade', x: 40, z: 40, height: 9, crownWidth: 4 },
+];
+const arcade = [{ id: 'test/arcade', height: 5, ring: box(35, 45, 35, 45) }];
+
+check('crowns are narrowed to clear walls, never widened, and trees are not moved', () => {
+  const { trees: kept } = clearTreesFromBuildings(sample(), obstacle, arcade);
+  const byId = Object.fromEntries(kept.map((t) => [t.id, t]));
+  assert.ok(byId['a-beside-wall'].crownWidth < 10 && byId['a-beside-wall'].crownWidth >= 5, 'beside a wall: narrowed, by at most half');
+  assert.equal(byId['b-far-away'].crownWidth, 10, 'far from any wall: untouched');
+  assert.equal(byId['d-short-wall'].crownWidth, 10, 'crown above the roof: untouched');
+  for (const t of sample()) if (byId[t.id]) assert.deepEqual([byId[t.id].x, byId[t.id].z, byId[t.id].height], [t.x, t.z, t.height]);
+});
+
+check('a courtyard tree is kept (narrowed to its courtyard); a tree under a low roof is left out', () => {
+  const { trees: kept, report } = clearTreesFromBuildings(sample(), obstacle, arcade);
+  const courtyard = kept.find((t) => t.id === 'c-in-courtyard');
+  assert.ok(courtyard && courtyard.crownWidth <= 7.3 && courtyard.crownWidth >= 4);
+  assert.ok(!kept.some((t) => t.id === 'e-under-arcade') && report.underRoof.length === 1);
+});
+
+check('crown clearance does not depend on the order of trees or buildings', () => {
+  const forward = clearTreesFromBuildings(sample(), obstacle, arcade).trees;
+  const backward = clearTreesFromBuildings(sample().reverse(), [...obstacle].reverse(), arcade).trees;
+  const key = (list) => JSON.stringify([...list].sort((p, q) => (p.id < q.id ? -1 : 1)));
+  assert.equal(key(forward), key(backward));
 });
 
 console.log(`\n${passed} checks passed.\n`);

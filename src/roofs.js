@@ -86,7 +86,10 @@ function addRectangleRoof(roof, gableWalls, ring, shape, wallTop, rise, index) {
 // Hipped roof for any outline: slopes rise inward from every wall to a
 // smaller flat top. Returns false if the outline is too awkward.
 // start: the first (largest) inset to try. pitch: rise per meter of inset.
-export function addInsetRoof(roof, ring, wallTop, index, start = ROOF.insetDistance, pitch = ROOF.pitch) {
+// totalRise: if given, the roof's top is kept at wallTop + totalRise, and the
+// walls are raised to meet a shallower roof. Returns the height the walls
+// must reach (false if no roof could be built).
+export function addInsetRoof(roof, ring, wallTop, index, start = ROOF.insetDistance, pitch = ROOF.pitch, totalRise = null) {
   const n = ring.length;
   const sign = ringArea(ring) > 0 ? 1 : -1;
   for (let inset = start; inset >= 0.75; inset /= 2) {
@@ -109,7 +112,8 @@ export function addInsetRoof(roof, ring, wallTop, index, start = ROOF.insetDista
     }
     if (!valid) continue;
 
-    const rise = inset * pitch;
+    const rise = totalRise === null ? inset * pitch : Math.min(inset * pitch, totalRise);
+    if (totalRise !== null) wallTop += totalRise - rise;
     const slope = Math.hypot(inset, rise);
     let distance = 0;
     for (let i = 0; i < n; i++) {
@@ -126,7 +130,7 @@ export function addInsetRoof(roof, ring, wallTop, index, start = ROOF.insetDista
       distance += length;
     }
     addFlatRoof(roof, inner, [], wallTop + rise, index);
-    return true;
+    return wallTop;
   }
   return false;
 }
@@ -139,14 +143,20 @@ export function roofRise(record, shape) {
   return Math.min(rise, record.height * 0.4); // always leave most of the height for walls
 }
 
-// Adds the roof for one polygon of a building. Returns true if a pitched
-// roof was built, false if it fell back to flat.
+// Adds the roof for one polygon of a building. Returns { pitched, wallTop }:
+// whether a pitched roof was built, and the height the walls must reach to
+// meet the roof. (When a pitched roof cannot be fitted to an irregular
+// outline, the roof is flat at the building's full height, and the walls
+// must go all the way up to it; otherwise the roof floats above them.)
 export function addRoof(roof, gableWalls, outer, holes, shape, wallTop, rise, index) {
   if (rise > 0 && holes.length === 0) {
     const kind = shape === 'pyramidal' ? 'hipped' : shape;
-    if (addRectangleRoof(roof, gableWalls, outer, kind, wallTop, rise, index)) return true;
-    if (kind === 'hipped' && addInsetRoof(roof, outer, wallTop, index)) return true;
+    if (addRectangleRoof(roof, gableWalls, outer, kind, wallTop, rise, index)) return { pitched: true, wallTop };
+    if (kind === 'hipped') {
+      const raised = addInsetRoof(roof, outer, wallTop, index, ROOF.insetDistance, ROOF.pitch, rise);
+      if (raised !== false) return { pitched: true, wallTop: raised };
+    }
   }
   addFlatRoof(roof, outer, holes, wallTop + rise, index);
-  return false;
+  return { pitched: false, wallTop: wallTop + rise };
 }

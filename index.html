@@ -4,12 +4,136 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>USC Simulator</title>
+    <!-- The loading screen is plain HTML and CSS right here, so it shows at once,
+         before any of the app's code has arrived. src/ui/intro.js drives it. -->
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #BFD9F2; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #3A0A0E; }
       canvas { display: block; }
+
+      #intro { position: fixed; inset: 0; z-index: 20; color: #F7EFE4; overflow: hidden;
+        font-family: "Helvetica Neue", "Avenir Next", "Segoe UI", system-ui, sans-serif; font-weight: 300;
+        transition: opacity .7s ease; }
+      #intro[data-state="leaving"] { opacity: 0; pointer-events: none; }
+      #intro[data-state="gone"] { display: none; }
+      #intro > * { position: absolute; }
+
+      /* Loading background: dark burgundy to muted cardinal. Dissolves away to reveal the campus. */
+      .intro-backdrop { inset: 0; background: linear-gradient(160deg, #2A070A 0%, #4A0D12 45%, #7A1016 100%);
+        transition: opacity 1.4s ease; }
+      /* Over the live campus: a soft darkening so the text stays readable on any view */
+      .intro-vignette { inset: 0; opacity: 0; transition: opacity 1.4s ease; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 46%, rgba(30,6,8,.50) 0%, rgba(30,6,8,.30) 38%, rgba(22,4,6,.62) 100%); }
+      /* Brief fade used when the camera jumps to the next place */
+      .intro-fade { inset: 0; background: #1E0507; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+      #intro[data-state="menu"] .intro-backdrop, #intro[data-state="leaving"] .intro-backdrop { opacity: 0; pointer-events: none; }
+      #intro[data-state="menu"] .intro-vignette { opacity: 1; }
+
+      .intro-center { left: 0; right: 0; top: 34vh; text-align: center; padding: 0 20px; }
+      .intro-title { margin: 0; font-weight: 200; font-size: clamp(22px, 4.6vw, 46px); line-height: 1.2;
+        letter-spacing: .42em; margin-right: -.42em; /* the last letter's spacing would push it off-center */
+        text-transform: uppercase; text-shadow: 0 1px 18px rgba(20,4,6,.55); }
+      .intro-slot { position: relative; height: 190px; margin-top: 30px; }
+      .intro-slot > * { position: absolute; left: 0; right: 0; top: 0; transition: opacity .6s ease; }
+
+      .intro-progress { width: min(260px, 60vw); height: 2px; margin: 0 auto; background: rgba(247,239,228,.22); overflow: hidden; border-radius: 1px; }
+      .intro-progress span { display: block; height: 100%; width: 0; background: #FFCC00; transition: width .35s ease; }
+      /* Until real progress is known: a short bar sliding back and forth */
+      .intro-progress.unknown span { width: 30%; animation: intro-slide 1.4s ease-in-out infinite alternate; }
+      @keyframes intro-slide { from { transform: translateX(-20%); } to { transform: translateX(255%); } }
+      .intro-status { margin: 18px 0 0; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; opacity: .75; }
+
+      .intro-menu, .intro-error { opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+      #intro[data-state="menu"] .intro-menu, #intro[data-state="error"] .intro-error { opacity: 1; pointer-events: auto; }
+      #intro[data-state="menu"] .intro-loading, #intro[data-state="error"] .intro-loading { opacity: 0; }
+      .intro-error p { margin: 0; max-width: 420px; font-size: 14px; line-height: 1.5; letter-spacing: .04em; }
+
+      /* Glass pill buttons */
+      .glass { font: inherit; color: #F7EFE4; cursor: pointer; text-transform: uppercase; letter-spacing: .3em;
+        font-size: clamp(11px, 1.5vw, 13px); padding: 15px 34px 15px calc(34px + .3em); min-width: min(280px, 78vw);
+        border: 1px solid rgba(247,239,228,.42); border-radius: 999px; background: rgba(74,13,18,.30);
+        -webkit-backdrop-filter: blur(10px) saturate(115%); backdrop-filter: blur(10px) saturate(115%);
+        transition: background .25s ease, border-color .25s ease, transform .15s ease; }
+      .glass:hover { background: rgba(120,20,26,.42); border-color: rgba(247,239,228,.75); }
+      .glass:active { transform: scale(.98); background: rgba(120,20,26,.55); }
+      .quiet { font: inherit; color: #F7EFE4; cursor: pointer; background: none; border: 0; padding: 8px 12px;
+        font-size: 11px; letter-spacing: .28em; text-transform: uppercase; opacity: .8; border-bottom: 1px solid transparent; }
+      .quiet:hover { opacity: 1; border-bottom-color: rgba(255,204,0,.8); }
+      #intro button:focus-visible { outline: 2px solid #FFCC00; outline-offset: 3px; }
+      /* Browsers without glass blur get a more solid background so text stays readable */
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .glass { background: rgba(58,10,14,.72); } .intro-controls { background: rgba(40,8,10,.9) !important; }
+      }
+
+      .intro-foot-left { left: 22px; bottom: 18px; display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity .6s ease; }
+      #intro[data-state="menu"] .intro-foot-left { opacity: 1; }
+      .intro-caption { margin: 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; transition: opacity .5s ease;
+        padding-left: 12px; border-left: 1px solid #FFCC00; text-shadow: 0 1px 8px rgba(20,4,6,.8); }
+      .intro-pause { font-size: 10px !important; opacity: .65; }
+      .intro-credits { right: 18px; bottom: 16px; margin: 0; font-size: 10.5px; letter-spacing: .04em; opacity: .78; text-align: right;
+        max-width: 60vw; text-shadow: 0 1px 6px rgba(20,4,6,.9); }
+      .intro-credits a { color: inherit; text-decoration: none; }
+
+      .intro-controls { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+        max-height: calc(100vh - 32px); overflow: auto; padding: 26px 30px; border-radius: 18px; border: 1px solid rgba(247,239,228,.32);
+        background: rgba(40,8,10,.58); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-size: 13px; line-height: 1.5; }
+      .intro-controls[hidden] { display: none; }
+      .intro-controls h2 { margin: 0 0 14px; font-weight: 300; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; }
+      .intro-controls h3 { margin: 14px 0 6px; font-weight: 400; font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: #FFCC00; }
+      .intro-controls dl { margin: 0; display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 3px 16px; }
+      .intro-controls dt { font-weight: 500; } .intro-controls dd { margin: 0; opacity: .9; }
+      .intro-controls .close { display: block; margin: 18px auto 0; }
+
+      @media (max-width: 560px) {
+        .intro-title { letter-spacing: .26em; margin-right: -.26em; }
+        .glass { letter-spacing: .2em; padding-left: calc(34px + .2em); }
+        .intro-credits { position: absolute; left: 22px; right: 22px; bottom: 52px; max-width: none; text-align: left; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #intro, #intro * { transition-duration: .01s !important; animation: none !important; }
+        .intro-progress.unknown span { width: 100%; opacity: .5; }
+      }
     </style>
   </head>
   <body>
+    <div id="intro" data-state="loading">
+      <div class="intro-backdrop"></div>
+      <div class="intro-vignette"></div>
+      <div class="intro-fade"></div>
+      <main class="intro-center">
+        <h1 class="intro-title">USC Simulator</h1>
+        <div class="intro-slot">
+          <div class="intro-loading">
+            <div class="intro-progress unknown" role="progressbar" aria-label="Loading the campus" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+            <p class="intro-status" aria-live="polite">Preparing campus</p>
+          </div>
+          <div class="intro-menu">
+            <button type="button" class="glass intro-explore" tabindex="-1">Explore campus</button>
+            <button type="button" class="quiet intro-open-controls" tabindex="-1" aria-haspopup="dialog">Controls</button>
+          </div>
+          <div class="intro-error" role="alert">
+            <p class="intro-error-text"></p>
+            <button type="button" class="glass intro-retry" tabindex="-1">Retry</button>
+          </div>
+        </div>
+      </main>
+      <div class="intro-foot-left">
+        <p class="intro-caption" aria-live="polite"></p>
+        <button type="button" class="quiet intro-pause" tabindex="-1" aria-pressed="false">Pause</button>
+      </div>
+      <p class="intro-credits">© OpenStreetMap contributors · Building data: USC Facilities Planning &amp; Management</p>
+      <div class="intro-controls" role="dialog" aria-modal="true" aria-labelledby="intro-controls-title" hidden>
+        <h2 id="intro-controls-title">Controls</h2>
+        <h3>Map view</h3>
+        <dl><dt>W A S D / arrows</dt><dd>fly</dd><dt>Q / E</dt><dd>down / up</dd><dt>Shift</dt><dd>fly faster</dd>
+          <dt>Click-drag</dt><dd>look around</dd><dt>Scroll or pinch</dt><dd>zoom</dd><dt>Double-click ground</dt><dd>walk there</dd></dl>
+        <h3>Walk mode</h3>
+        <dl><dt>Click</dt><dd>look with the mouse or trackpad</dd><dt>W A S D / arrows</dt><dd>move</dd><dt>Shift</dt><dd>sprint</dd>
+          <dt>V</dt><dd>third / first person</dd><dt>Esc</dt><dd>release the pointer</dd></dl>
+        <h3>Anytime</h3>
+        <dl><dt>Tab</dt><dd>switch map / walk</dd><dt>H</dt><dd>show these controls</dd></dl>
+        <button type="button" class="glass close intro-close-controls">Close</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

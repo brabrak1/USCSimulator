@@ -107,6 +107,8 @@ export function createHud({ onToggleMode }) {
       shownCredits.push(credit);
       showCredits();
     },
+    // The whole gameplay interface is hidden during the loading screen and intro
+    setVisible(visible) { root.hidden = !visible; },
     toggleHelp() { help.hidden = !help.hidden; },
     hideHelp() { help.hidden = true; },
     get helpOpen() { return !help.hidden; },

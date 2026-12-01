@@ -138,29 +138,96 @@ function groundTexture(base, speckles, count, seed, joints = 0) {
   return canvas;
 }
 
+// Mown grass seen from above: thousands of short strokes in slightly
+// different greens. relief = true paints the same strokes in gray, as heights.
+function grassTexture(relief) {
+  const size = 512;
+  const { canvas, ctx } = makeCanvas(size, size);
+  const random = makeRandom(19);
+  ctx.fillStyle = relief ? '#707070' : COLORS.grass;
+  ctx.fillRect(0, 0, size, size);
+  const greens = ['#6FA052', '#8FBD6C', '#79A85A', '#86B463', '#74A257', '#93C070'];
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 16000; i++) {
+    const x = random() * size, y = random() * size;
+    const angle = -Math.PI / 2 + (random() - 0.5) * 1.4; // mostly one way, like mown blades
+    const length = 3 + random() * 6;
+    const shade = random();
+    ctx.strokeStyle = relief ? `rgb(${[0, 0, 0].map(() => Math.round(70 + shade * 150)).join(',')})` : greens[Math.floor(shade * greens.length)];
+    ctx.globalAlpha = relief ? 0.5 : 0.28 + random() * 0.3;
+    ctx.lineWidth = 1 + random() * 1.4;
+    // Drawn again shifted by a whole tile wherever a stroke crosses an edge, so the tile repeats seamlessly
+    for (const ox of [0, size, -size]) for (const oy of [0, size, -size]) {
+      if (x + ox < -12 || x + ox > size + 12 || y + oy < -12 || y + oy > size + 12) continue;
+      ctx.beginPath();
+      ctx.moveTo(x + ox, y + oy);
+      ctx.lineTo(x + ox + Math.cos(angle) * length, y + oy + Math.sin(angle) * length);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  return canvas;
+}
+
+// The USC Village plaza: a field of red brick with pale concrete bands
+// dividing it into large squares. One tile is one square.
+function villagePavingTexture() {
+  // Squares of pale pavers divided by bands of red brick, with brick
+  // diagonals crossing each square (as in the plaza photographs)
+  const size = 512;
+  const { canvas, ctx } = makeCanvas(size, size);
+  const random = makeRandom(41);
+  ctx.fillStyle = '#D3C3A8';
+  ctx.fillRect(0, 0, size, size);
+  const cells = 16, w = size / cells;
+  for (let row = 0; row < cells; row++) {
+    for (let column = 0; column < cells; column++) {
+      ctx.fillStyle = vary('#D8C9AF', 0.06, random);
+      ctx.fillRect(column * w + 0.5, row * w + 0.5, w - 1, w - 1);
+    }
+  }
+  ctx.strokeStyle = '#A4523F';
+  ctx.lineWidth = 22;
+  for (const [x0, y0, x1, y1] of [[0, 0, size, size], [0, size, size, 0]]) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  ctx.fillStyle = '#9A4B3A'; // the bands along the grid: half on each edge, so tiles join up
+  ctx.fillRect(0, 0, size, 17); ctx.fillRect(0, size - 17, size, 17);
+  ctx.fillRect(0, 0, 17, size); ctx.fillRect(size - 17, 0, 17, size);
+  speckle(ctx, size, size, ['#C9BEA8', '#B9A78C'], 1500, random);
+  return canvas;
+}
+
 // size: how many meters one copy of the texture covers, across and up
-function finish(canvas, size, renderer) {
+function finish(canvas, size, renderer, color = true) {
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  if (color) texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(1 / size.width, 1 / size.height); // texture coordinates are in meters
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); // stays sharp at shallow angles
   return texture;
 }
 
+const VILLAGE_GRID_TURN = 0.506; // the Village plaza's squares follow its buildings, 29 degrees off the map's axes
+const rotated = (texture, angle) => { texture.rotation = angle; return texture; };
+
 export function createTextures(renderer) {
-  const make = (canvas, size) => finish(canvas, size, renderer);
+  const make = (canvas, size, color) => finish(canvas, size, renderer, color);
   return {
     brickWindows: make(brickTexture(true), TILE.wall),
     brick: make(brickTexture(false), TILE.wall),
     stone: make(stoneTexture(), TILE.stone),
     concreteWall: make(concreteWallTexture(), TILE.wall),
     roof: make(roofTexture(), TILE.roof),
-    grass: make(groundTexture(COLORS.grass, ['#6FA052', '#8FBD6C', '#79A85A'], 5000, 19), TILE.ground),
+    // Grass: short blade strokes in several greens over a 6 m tile (large
+    // enough that the repeat is hard to spot), with a matching relief texture
+    grass: make(grassTexture(false), TILE.grass),
+    grassBump: make(grassTexture(true), TILE.grass, false),
     asphalt: make(groundTexture(COLORS.asphalt, ['#3F3F43', '#58585C', '#636367'], 4000, 23), TILE.ground),
     paving: make(groundTexture(COLORS.paving, ['#CFC5B5', '#E2DACD'], 2500, 29, 4), TILE.ground),
     // Neutral leafy speckle; planting beds multiply their own color into it
     planting: make(groundTexture('#F1F1F1', ['#C9C9C9', '#FFFFFF', '#B4B4B4', '#DDDDDD'], 9000, 37), TILE.ground),
+    villagePaving: rotated(make(villagePavingTexture(), TILE.villagePaving), VILLAGE_GRID_TURN),
     baseGround: make(groundTexture(COLORS.baseGround, ['#AFA899', '#C4BDB0'], 2500, 31, 2), TILE.ground),
   };
 }

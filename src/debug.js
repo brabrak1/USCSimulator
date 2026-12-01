@@ -1,0 +1,36 @@
+// Tools for checking things from the browser console. Loaded only when the
+// page address has ?debug; reach them as window.__debug.
+import { TOUR_SHOTS } from './tour-shots.js';
+
+export function createDebug(app) {
+  return {
+    scene: app.scene, camera: app.camera, mapControls: app.mapControls, walkControls: app.walkControls, tour: app.tour,
+    startExploring: app.startExploring, freeze: app.freeze,
+    get state() { return app.state; },
+    get mode() { return app.mode; },
+    get trees() { return app.campus?.trees; },
+    get collision() { return app.campus?.collision; },
+    buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
+    // Walks every tour path and lists any point inside a building or a tree's crown
+    checkTour(steps = 60) {
+      const collision = app.campus.collision, trees = app.campus.trees?.trees ?? [];
+      const heights = new Map(this.buildings().map((b) => [b.id, b.height]));
+      const problems = [];
+      TOUR_SHOTS.forEach((shot, s) => {
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const [x, y, z] = shot.from.map((v, k) => v + (shot.to[k] - v) * t);
+          const hit = collision.buildingAt?.(x, z);
+          if (hit && y < (heights.get(hit) ?? 100) + 2) problems.push(`shot ${s + 1} "${shot.place}" at ${Math.round(t * 100)}%: inside ${hit}`);
+          for (const tree of trees) {
+            if (y < tree.height + 1 && Math.hypot(tree.x - x, tree.z - z) < tree.crownWidth / 2 + 1.5) {
+              problems.push(`shot ${s + 1} "${shot.place}" at ${Math.round(t * 100)}%: within 1.5 m of tree ${tree.id} (crown ${tree.crownWidth} m, height ${tree.height} m)`);
+              break;
+            }
+          }
+        }
+      });
+      return problems.length ? [...new Set(problems.map((p) => p.replace(/ at \d+%/, '')))] : ['all tour paths are clear of buildings and trees'];
+    },
+  };
+}

@@ -10,3 +10,4 @@ source-data/
 *.zip
 survey/.venv/
 __pycache__/
+Additional Source Imagery/

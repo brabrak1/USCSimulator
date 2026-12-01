@@ -38,6 +38,7 @@ export function createSignMesh(signs) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  texture.userData.owned = true; // freed with the buildings if loading is retried
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.35 }));
   mesh.name = 'signs';
   return mesh;

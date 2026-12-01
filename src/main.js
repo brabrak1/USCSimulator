@@ -1,19 +1,28 @@
-// Scene, renderer, render loop, and switching between map view and walk mode.
+// Starts everything and runs the one render loop. The app is always in
+// exactly one state, and each state has one thing steering the camera:
+//   loading     the loading screen is up; nothing is drawn for the visitor
+//   intro       the camera tour plays behind the menu (tour.js steers)
+//   transition  fading from the intro into exploration (nothing steers)
+//   exploring   map view or walk mode (map-controls.js or walk-controls.js steers)
+//   error       loading failed; the visitor can retry
 import * as THREE from 'three';
 import { START, GOLD, CARDINAL, WALK_NEAR, MAP_NEAR_PER_ALTITUDE } from './config.js';
-import { loadBuildings } from './buildings.js';
-import { loadGround } from './ground.js';
 import { createLighting } from './lighting.js';
 import { createTextures } from './textures.js';
-import { loadTrees } from './trees.js';
-import { loadPlanting } from './vegetation/planting.js';
-import { loadStatues } from './landmarks/statues.js';
+import { loadCampus } from './loading.js';
 import { addAerialOverlay } from './aerial-overlay.js';
 import { createCharacter } from './character.js';
-import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
 import { createWalkControls } from './controls/walk-controls.js';
 import { createHud } from './ui/hud.js';
+import { createIntro } from './ui/intro.js';
+import { createTour } from './tour.js';
+import { TOUR_SHOTS } from './tour-shots.js';
+import { createStats } from './ui/stats.js';
+
+const query = new URLSearchParams(window.location.search);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let state = 'loading';
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -23,27 +32,18 @@ document.body.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
 
 const scene = new THREE.Scene();
-
 // Camera (1 unit = 1 meter; Tommy Trojan is at 0, 0, 0; north is -z)
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 8000);
-
-// Sun, shadows, fog, and sky
-const lighting = createLighting(scene, camera, renderer);
-
-// Ground layers: grass, plazas, roads, paths, water
+const lighting = createLighting(scene, camera, renderer); // sun, shadows, fog, sky
 const textures = createTextures(renderer);
-loadGround(textures).then((ground) => {
-  scene.add(ground);
-  lighting.addShadows(ground, { cast: false });
-});
+let campus = null; // everything loading.js loads: ground, buildings, trees, collision...
 
-// Character, standing at the "you are here" spot until walk mode moves it
+// Character and the "you are here" pin; both stay hidden until exploring
 const character = createCharacter();
 character.group.position.set(START.x, 0, START.z);
+character.group.visible = false;
 scene.add(character.group);
 lighting.addShadows(character.group);
-
-// "You are here" marker: a pin above the character, only shown in map view
 const marker = new THREE.Group();
 const pin = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.4, 16), new THREE.MeshBasicMaterial({ color: CARDINAL }));
 pin.rotation.x = Math.PI; // point down
@@ -51,15 +51,39 @@ pin.position.y = 0.7;
 const pinTop = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), new THREE.MeshBasicMaterial({ color: GOLD }));
 pinTop.position.y = 1.6;
 marker.add(pin, pinTop);
+marker.visible = false;
 scene.add(marker);
 
-// Controls
+// Controls (both switched off until exploring)
 const mapControls = createMapControls(camera, canvas);
 const walkControls = createWalkControls(camera, canvas, character);
+mapControls.enabled = false;
 let mode = 'map';
-let collision = null;
 
-const hud = createHud({ onToggleMode: toggleMode });
+const hud = createHud({ onToggleMode: () => state === 'exploring' && toggleMode() });
+hud.setVisible(false);
+hud.hideHelp();
+const stats = query.has('stats') ? createStats(renderer) : null; // development readout: add ?stats to the address
+if (query.has('aerial')) { // inspection aid: lay the 2024 aerial photo over the ground
+  addAerialOverlay(scene);
+  hud.addCredit({ text: 'Aerial photo: USDA NAIP 2024' });
+}
+
+// ---------- intro ----------
+const intro = createIntro({ onExplore: startExploring, onRetry: load, onPauseChange: (paused) => (tour.paused = paused) });
+const shadowReachFor = (height) => THREE.MathUtils.clamp(height * 4, 450, 6000);
+const tour = createTour(camera, TOUR_SHOTS, {
+  fadeOut: (seconds) => intro.fadeOut(seconds),
+  fadeIn: (seconds) => intro.fadeIn(seconds),
+  setCaption: (text) => intro.setCaption(text),
+  // Tree detail is chosen once per shot, around the middle of its path, so
+  // no tree changes shape while the shot is on screen
+  prepareShot(shot) {
+    const middle = new THREE.Vector3().fromArray(shot.from).add(new THREE.Vector3().fromArray(shot.to)).multiplyScalar(0.5);
+    setCameraNear(1);
+    campus?.trees?.regroup(middle);
+  },
+}, { still: reducedMotion });
 
 // The near plane is the closest distance the camera can see. Keeping it as
 // far out as we can get away with makes distant depth much more precise.
@@ -69,6 +93,44 @@ function setCameraNear(near) {
   camera.updateProjectionMatrix();
 }
 
+function drawFrame() {
+  lighting.update(state === 'exploring' && mode === 'walk' ? 450 : shadowReachFor(camera.position.y));
+  renderer.render(scene, camera);
+}
+
+// Loads the campus, draws every tour view once behind the loading screen (so
+// shaders, shadow maps, and tree batches are ready), then shows the menu.
+async function load() {
+  state = 'loading';
+  intro.showLoading();
+  intro.setProgress(null, 'Preparing campus');
+  campus?.dispose();
+  campus = null;
+  try {
+    campus = await loadCampus({ scene, lighting, textures, onProgress: (fraction, text) => intro.setProgress(fraction, text) });
+  } catch (error) {
+    console.error('The campus could not be loaded.', error);
+    state = 'error';
+    intro.showError('The campus could not be loaded. Check your connection and try again.');
+    return;
+  }
+  walkControls.setCollision(campus.collision);
+  for (const { spot } of campus.statues) if (spot.credit) hud.addCredit(spot.credit);
+  await renderer.compileAsync(scene, camera).catch(() => {}); // build the shaders without freezing the page
+  for (let i = TOUR_SHOTS.length - 1; i >= 0; i--) { // ends on the first shot
+    tour.pose(TOUR_SHOTS[i], reducedMotion ? 0.5 : 0);
+    campus.trees?.regroup(camera.position);
+    drawFrame();
+  }
+  tour.start();
+  drawFrame();
+  campus.warmedUp();
+  state = 'intro';
+  intro.showMenu();
+  if (query.has('debug') && query.has('explore')) startExploring(); // for automated tests
+}
+
+// ---------- exploring ----------
 function enterMap() {
   const { x, z } = walkControls.position;
   const rotation = walkControls.yaw; // keep facing the same way
@@ -101,15 +163,41 @@ function toggleMode() {
 }
 
 function updateHint() {
-  if (mode === 'map') hud.setHint('Double-click the ground to walk there, or press Tab to walk from the pin');
+  if (state !== 'exploring') hud.setHint('');
+  else if (mode === 'map') hud.setHint('Double-click the ground to walk there, or press Tab to walk from the pin');
   else if (document.pointerLockElement !== canvas) hud.setHint('Click to look around');
   else hud.setHint('');
 }
 document.addEventListener('pointerlockchange', updateHint);
 
+// "Explore campus": fade to dark, move to the starting view, fade back in,
+// and only then hand the controls to the visitor. Accepted once.
+async function startExploring() {
+  if (state !== 'intro') return;
+  state = 'transition';
+  tour.stop();
+  const fade = reducedMotion ? 0.01 : 0.45;
+  await intro.fadeOut(fade);
+  // Start in map view above the "you are here" spot, standing still
+  walkControls.enter(START.x, START.z, START.yaw, false);
+  enterMap();
+  mapControls.enabled = false; // not yet: wait for the fade
+  mapControls.update(0);
+  campus.trees?.regroup(camera.position);
+  drawFrame();
+  await intro.leave(reducedMotion ? 0.01 : 0.7);
+  hud.setVisible(true);
+  mapControls.enabled = true;
+  lastFrame = performance.now(); // no time jump on the first exploring frame
+  state = 'exploring';
+  updateHint();
+  canvas.tabIndex = -1;
+  canvas.focus({ preventScroll: true }); // keys now go to the campus, not a hidden button
+}
+
 // Walk mode: click to capture the pointer
 canvas.addEventListener('click', () => {
-  if (mode === 'walk') walkControls.capturePointer();
+  if (state === 'exploring' && mode === 'walk') walkControls.capturePointer();
 });
 
 // Map view: double-click the ground to drop into walk mode there
@@ -118,22 +206,22 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const pointer = new THREE.Vector2();
 const dropPoint = new THREE.Vector3();
 canvas.addEventListener('dblclick', (event) => {
-  if (mode !== 'map') return;
+  if (state !== 'exploring' || mode !== 'map') return;
   pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   if (!raycaster.ray.intersectPlane(groundPlane, dropPoint)) return;
   const buildings = scene.getObjectByName('buildings');
   const onBuilding = buildings && raycaster.intersectObject(buildings).length > 0;
-  if (onBuilding || (collision && collision.isInsideBuilding(dropPoint.x, dropPoint.z))) {
+  if (onBuilding || campus.collision.isInsideBuilding(dropPoint.x, dropPoint.z)) {
     hud.setHint("Can't walk on a building. Double-click open ground instead.");
     return;
   }
-  // Face the same way the map camera was facing
-  enterWalk(dropPoint.x, dropPoint.z, mapControls.yaw);
+  enterWalk(dropPoint.x, dropPoint.z, mapControls.yaw); // face the way the map camera faced
 });
 
 // Keys: Tab switches mode, H shows help, V switches third/first person
 window.addEventListener('keydown', (event) => {
+  if (state !== 'exploring') return; // the intro's own buttons handle keys until then
   if (event.code === 'Tab') {
     event.preventDefault(); // stop Tab from moving browser focus
     if (!event.repeat) {
@@ -147,59 +235,6 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-// Buildings, then collision built from their outlines
-loadBuildings(textures).then(({ mesh, outlines, count }) => {
-  scene.add(mesh);
-  lighting.addShadows(mesh);
-  collision = createCollision(outlines);
-  walkControls.setCollision(collision);
-  console.log(`Loaded ${count} buildings, ${collision.segmentCount} wall segments`);
-  loadVegetation(outlines);
-});
-
-// Trees and planting come last: they need the building outlines so nothing
-// is planted inside a building. If either fails, the rest of the scene is
-// unaffected and the problem is reported in the console.
-let trees = null;
-function loadVegetation(outlines) {
-  loadTrees({ outlines, lighting })
-    .then((loaded) => {
-      trees = loaded;
-      scene.add(loaded.group);
-    })
-    .catch((error) => console.error('Trees could not be loaded; the campus is shown without them.', error));
-  loadPlanting({ outlines, lighting })
-    .then(({ mesh }) => scene.add(mesh))
-    .catch((error) => console.error('Shrubs and flowers could not be loaded; the campus is shown without them.', error));
-}
-
-// Inspection aid: add ?aerial to the page address to lay the 2024 aerial photo over the ground
-if (new URLSearchParams(window.location.search).has('aerial')) {
-  addAerialOverlay(scene);
-  hud.addCredit({ text: 'Aerial photo: USDA NAIP 2024' });
-}
-
-// Statue models, for any statue whose .glb file has been added to public/models/
-loadStatues().then((statues) => {
-  for (const { spot, object } of statues) {
-    scene.add(object);
-    lighting.addShadows(object);
-    if (spot.credit) hud.addCredit(spot.credit);
-  }
-});
-
-// Start in map view above the "you are here" spot
-walkControls.enter(START.x, START.z, START.yaw, false);
-enterMap();
-
-// TEMPORARY: fps and draw call readout in the top-left corner
-const readout = document.createElement('div');
-readout.style.cssText =
-  'position:fixed;top:8px;left:8px;padding:4px 8px;background:rgba(0,0,0,.6);color:#fff;font:12px monospace;border-radius:4px';
-document.body.appendChild(readout);
-let frames = 0;
-let lastReadout = performance.now();
-
 // Keep the view sized to the window
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -208,40 +243,46 @@ window.addEventListener('resize', () => {
   lighting.onResize();
 });
 
-// Render loop
+// ---------- the one render loop ----------
 let lastFrame = performance.now();
+let waterTime = 0;
 renderer.setAnimationLoop(() => {
-  const frameStart = performance.now();
-  const dt = Math.min((frameStart - lastFrame) / 1000, 0.05); // cap so a paused tab doesn't cause a huge jump
-  lastFrame = frameStart;
-
-  if (mode === 'map') {
-    mapControls.update(dt);
-    // Flying higher, nothing is close to the camera, so push the near plane out
-    setCameraNear(THREE.MathUtils.clamp(mapControls.altitude * MAP_NEAR_PER_ALTITUDE, 0.5, 100));
-    // Keep the pin a readable size however far the camera is
-    const { x, z } = walkControls.position;
-    marker.position.set(x, 2.2, z);
-    marker.scale.setScalar(Math.max(1, camera.position.distanceTo(marker.position) / 45));
-  } else {
-    walkControls.update(dt);
-  }
-  trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
-  // Shadows reach further the higher the camera is
-  lighting.update(mode === 'walk' ? 450 : THREE.MathUtils.clamp(mapControls.altitude * 4, 450, 6000));
-  renderer.render(scene, camera);
-
-  frames++;
   const now = performance.now();
-  if (now - lastReadout >= 1000) {
-    const fps = Math.round((frames * 1000) / (now - lastReadout));
-    const { calls, triangles } = renderer.info.render;
-    readout.textContent = `${fps} fps | ${calls} draw calls | ${triangles.toLocaleString()} triangles`;
-    window.__stats = { fps, calls, triangles };
-    frames = 0;
-    lastReadout = now;
+  const dt = Math.min((now - lastFrame) / 1000, 0.05); // capped, so returning from a hidden tab causes no jump
+  lastFrame = now;
+  if (state === 'loading' || state === 'error' || !campus) return; // nothing to show yet
+
+  if (state === 'intro') {
+    tour.update(dt);
+  } else if (state === 'exploring') {
+    if (mode === 'map') {
+      mapControls.update(dt);
+      // Flying higher, nothing is close to the camera, so push the near plane out
+      setCameraNear(THREE.MathUtils.clamp(mapControls.altitude * MAP_NEAR_PER_ALTITUDE, 0.5, 100));
+      // Keep the pin a readable size however far the camera is
+      const { x, z } = walkControls.position;
+      marker.position.set(x, 2.2, z);
+      marker.scale.setScalar(Math.max(1, camera.position.distanceTo(marker.position) / 45));
+    } else {
+      walkControls.update(dt);
+    }
+    campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
   }
+  waterTime += dt;
+  campus.updateWater(waterTime);
+  drawFrame();
+  stats?.frame();
 });
 
-// For checking things from the browser console
-window.__debug = { scene, get trees() { return trees; }, buildings: () => scene.getObjectByName('buildings').userData.buildings, walkControls, mapControls, camera, get mode() { return mode; }, get collision() { return collision; } };
+load();
+
+// For checking things from the browser console: add ?debug to the address
+if (query.has('debug')) {
+  import('./debug.js').then(({ createDebug }) => {
+    window.__debug = createDebug({
+      scene, camera, renderer, mapControls, walkControls, tour, startExploring,
+      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; },
+      freeze() { tour.stop(); mapControls.enabled = false; state = 'frozen'; },
+    });
+  });
+}

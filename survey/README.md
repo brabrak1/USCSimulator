@@ -30,6 +30,11 @@ The first run sets up a private Python environment in `survey/.venv`
 and takes about a minute. Later runs reuse the cached LiDAR grids and take
 about half a minute. `npm run check` runs the survey checks too.
 
+One exception to "not drawn by default": `export_village.py` writes
+`src/landmarks/village-courtyards.js`, the courtyard decks and clock tower
+position for the five USC Village blocks, which the Village model uses. That
+was reviewed building by building (see `LANDMARKS.md`).
+
 ## Where things are
 
 | What | Where | In Git? |

@@ -30,4 +30,6 @@ export const PALETTE = {
   gravel: color('#A8A090'), // flat roofs
   louver: color('#3F6B5C'), // green metal louvers and shutters
   paving: color('#D8CFC0'),
+  villageTile: color('#C9B5A0'), // USC Village's pale flat roof tile
+  slate: color('#77838F'), // blue-grey spire
 };

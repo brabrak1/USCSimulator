@@ -115,6 +115,8 @@ export const TILE = {
   stone: { width: 2, height: 1 },
   roof: { width: 2, height: 2 },
   ground: { width: 4, height: 4 },
+  grass: { width: 6, height: 6 },
+  villagePaving: { width: 9, height: 9 },
   minWindowWall: 3, // walls shorter than this (meters) get plain brick, no windows
 };
 export const TRIM = { base: 0.5, top: 0.5 }; // height of the stone bands, meters

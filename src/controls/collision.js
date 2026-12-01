@@ -91,8 +91,8 @@ export function createCollision(outlines) {
     return nearest;
   }
 
-  // True if the point is inside a building (even-odd rule over its rings)
-  function isInsideBuilding(x, z) {
+  // The id of the building the point is inside, or null (even-odd rule over its rings)
+  function buildingAt(x, z) {
     for (const outline of outlines) {
       let inside = false;
       for (const ring of outline.rings) {
@@ -102,10 +102,11 @@ export function createCollision(outlines) {
           if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
         }
       }
-      if (inside) return true;
+      if (inside) return outline.id;
     }
-    return false;
+    return null;
   }
+  const isInsideBuilding = (x, z) => buildingAt(x, z) !== null;
 
-  return { resolve, raycast, isInsideBuilding, segmentCount: segments.length };
+  return { resolve, raycast, isInsideBuilding, buildingAt, segmentCount: segments.length };
 }
