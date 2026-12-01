@@ -62,9 +62,16 @@ usc-sim/
     ├── lighting.js
     ├── character.js         # code-built walking character
     ├── landmarks/
-    │   ├── kit.js           # shared parts: archedWindow, tower, hippedRoof, stoneBand, column
-    │   ├── doheny.js        # one file per landmark, built from kit.js
-    │   └── tommy-trojan.js  # loads the .glb model
+    │   ├── index.js         # which building records are hand-built landmarks
+    │   ├── kit.js           # shared parts: boxes, columns, domes, spires, tile roofs, stairs
+    │   ├── kit-walls.js     # walls with recessed round/pointed/flat openings, striped walls
+    │   ├── palette.js       # flat colors for glass, doors, bronze, stone
+    │   ├── signs.js         # lettering on buildings (one shared mesh)
+    │   ├── doheny.js, bovard.js, tutor.js, heritage.js   # one file per building
+    │   ├── village.js, village-tower.js                  # USC Village plaza buildings and clock tower
+    │   ├── monuments.js     # statue pedestals and the Trojan Sword
+    │   ├── statue-spots.js  # where each statue stands and which .glb file it loads
+    │   └── statues.js       # loads statue .glb files that exist in public/models/
     ├── credits.js           # list of all attributions (OSM, models, textures)
     ├── controls/
     │   ├── map-controls.js  # free-flying overhead camera
@@ -276,17 +283,18 @@ Trees stand where they are recorded, in the species recorded. Nothing is scatter
 - ✅ **Done when:** campus looks leafy and performance stays at target
 
 ### Phase 8: Landmarks
-- **First build `kit.js`:** reusable functions for arched windows, towers, hipped and gabled roofs, stone bands, and columns. Doheny, Bovard, and Mudd share a brick-and-stone Romanesque style, so they reuse the same parts.
-- Replace the auto-extruded version of each section 6 landmark with one built from kit parts on top of its OSM footprint, one file each in `src/landmarks/`
-- **Detail budget:** real 3D shapes only for what people look at: the entrance, the tower, the arches. Everything else (brick pattern, window frames, carving) is texture.
-- **Reference photos from Mapillary:** `scripts/fetch-mapillary.js` uses the Mapillary API to download photos taken near and facing each landmark into `reference/<landmark>/`.
-  - The API token goes in a `.env` file that is git-ignored and never committed
-  - The `reference/` images are git-ignored too
-  - Mapillary is for **shape reference first**; a photo only becomes a texture under the Phase 6 texture rules
-- **Workflow per landmark:** gather photos into `reference/<landmark>/` (front, sides, aerial; from Mapillary plus my own) → build the rough shape → screenshot it from the same angle as a photo → fix what's off → repeat
-- **Facade textures** follow the Phase 6 texture sources: my own photos first, otherwise a perspective-corrected Mapillary photo with its CC BY-SA 4.0 credit
-- **Tommy Trojan** loads from `public/models/tommy-trojan.glb` with `GLTFLoader`. Scale it to real size (about 4 m tall including the base) and set its position and rotation in `config.js`.
-- Each landmark's collision outline still comes from OSM so walking keeps working
+What is built, the evidence for each shape and measurement, the reference photo list, and everything still estimated or missing are recorded in **`LANDMARKS.md`**. Summary of what exists:
+
+- **Kit of parts** (`src/landmarks/kit.js`, `kit-walls.js`): walls with real recessed openings (round, pointed, or flat tops), striped stone-and-brick walls, columns, domes, spires, hipped and gabled tile roofs, stairs, lettering. Each landmark works in its own local meters (x along the front, z out of the front) and is placed with the normal map projection.
+- **How a landmark replaces a building:** `src/landmarks/index.js` maps a building record id (for example `usc/DML`) to a builder. `src/buildings.js` gives that record to the builder instead of drawing automatic walls and skips any tower or part belonging to it, so nothing is drawn twice. The record keeps its id, code, and name.
+- **Built by hand:** Doheny Memorial Library (`usc/DML`), Bovard and its tower (`usc/ADM`), Ronald Tutor Campus Center (`usc/TCC`, plus a stone plaza front on Sample Hall), Heritage Hall (`usc/HER`), the five USC Village buildings around the central plaza (`usc/MHC`, `CIC`, `CRC`, `NBC`, `MRC`) with the clock tower, and the Trojan Sword at the McKay Center.
+- **Statues:** Tommy Trojan, Hecuba, and Neil Armstrong have their pedestals built in code. The figures are **not** built from simple shapes; each appears only when a real model file is added to `public/models/` (see `LANDMARKS.md`). Until then the pedestal stands empty.
+- **McCarthy Quad** was checked against photos and needed no change.
+- **Detail budget:** real 3D shapes for silhouettes, towers, stairs, entrances, and deep openings; flat colors and the existing painted textures for everything else. No photographs are used as textures. All landmark geometry goes into the existing building meshes plus one flat-colored mesh and one lettering mesh.
+- **Heights** come from photos and published figures, not from "floors x 12 ft", which is wrong for these buildings (it made Doheny a 29 m block and Bovard a 34 m block).
+- **Walking:** footprints still block walking, plus new terraces, stairs, and pedestals. Arcades and passages that are open in reality stay open.
+- **Reference photos** are kept in `reference/<landmark>/` (git-ignored, never deployed) and listed with source, creator, and license in `LANDMARKS.md`. The planned Mapillary script was not needed and has not been written.
+- **Not done yet from section 6:** the Coliseum, Mudd Hall, Leavey Library, and the Alumni Park fountain.
 - ✅ **Done when:** a USC student can name each landmark on sight, and each one holds up next to a real photo from the same angle, both from above and standing in front of it
 
 ### Phase 9: Camera and polish
@@ -335,7 +343,8 @@ Trees stand where they are recorded, in the species recorded. Nothing is scatter
 
 | Landmark | Source | License | Required credit |
 |---|---|---|---|
-| Tommy Trojan | [Sketchfab, by zenith_3d](https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be) | CC BY 4.0 | "Tommy Trojan" by zenith_3d (Sketchfab), CC BY 4.0, linked to the model page |
+| Tommy Trojan | [Sketchfab, by zenith_3d](https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be) (license checked; download needs a Sketchfab login, so the file is **not in the project yet**) | CC BY 4.0 | "Tommy Trojan" by zenith_3d (Sketchfab), CC BY 4.0, linked to the model page |
+| Hecuba, Neil Armstrong | no model found | | |
 
 The original has about 1 million triangles, far too heavy. Download it as glTF/GLB, then shrink it before putting it in `public/models/`:
 

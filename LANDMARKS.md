@@ -1,0 +1,301 @@
+# Landmarks: what was built, from what evidence
+
+This file records which landmarks are hand-built, where each one's shape and
+measurements came from, what is still estimated or missing, and the list of
+reference photos. The photos themselves live in `reference/` (git-ignored,
+never deployed); nothing from them is used as a texture.
+
+## Status
+
+| Landmark | Record replaced | Code file | Status |
+|---|---|---|---|
+| Doheny Memorial Library | `usc/DML` | `src/landmarks/doheny.js` | Built |
+| Bovard Administration Building and tower | `usc/ADM` | `src/landmarks/bovard.js` | Built |
+| Ronald Tutor Campus Center (plus Sample Hall's plaza front) | `usc/TCC` (Sample Hall `usc/SKS` keeps its automatic walls; a stone front is added to it) | `src/landmarks/tutor.js` | Built, plaza simplified |
+| Heritage Hall | `usc/HER` | `src/landmarks/heritage.js` | Built |
+| USC Village, central plaza | `usc/MHC`, `usc/CIC`, `usc/CRC`, `usc/NBC`, `usc/MRC`, plus the clock tower | `src/landmarks/village.js` | Partly built: the five buildings around the plaza and the tower only |
+| McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
+| Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built. **Statue pending** (model needs a manual download) |
+| Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built. **Statue pending** (no model exists) |
+| Neil Armstrong | new `landmark/neil-armstrong-base` | same | Low slab built. **Statue pending** (no model exists) |
+| The Trojan Sword | new `landmark/trojan-sword` | `monuments.js` | Built (arch, column, sword hilt); position partly estimated |
+
+## How it fits together
+
+- `src/landmarks/index.js` lists the hand-built landmarks. `src/buildings.js`
+  hands those building records to their builder instead of drawing automatic
+  walls, and skips any tower or building part that belongs to them, so nothing
+  is drawn twice. Each building keeps its id, code, name, and place in the
+  building list.
+- `kit.js` and `kit-walls.js` are the shared parts: walls with real recessed
+  openings (round, pointed, or flat tops), striped walls, boxes, columns,
+  domes, spires, hipped and gabled tile roofs, stairs, and lettering.
+- Everything goes into the existing building meshes plus one flat-colored
+  "landmark details" mesh and one lettering mesh.
+- Walking: each landmark keeps its USC footprint as the blocking outline,
+  plus anything new that sticks out (Doheny's terrace and steps, the Tutor
+  stair, pedestals). Bovard's ground-floor arcade and tower entrance, Heritage
+  Hall's arcade, the Tutor passage under the bridge, and the Sword arch stay
+  open to walk through.
+
+## Notes per landmark
+
+**Doheny (DML).** Footprint: USC, 53 m across the front, 75 m deep. Heights
+are estimates from photos: wings 13.5 m, center block 16.5 m, stack tower
+22.8 m (this last one matches OpenStreetMap's `height=22.8`). The earlier
+single 29.3 m block came from USC's "8 floors x 12 ft", which counts book-stack
+levels, not the outside wall. Roofs are flat (confirmed by an aerial photo).
+Not verified: the window pattern of the sides and rear (drawn plain), the
+courtyard's exact shape (USC's outline is used), the entrance carving and the
+Shakespeare and Dante statues (plain blocks), the fountain and lamps in front.
+
+**Bovard (ADM).** Footprint: USC, 78 m front. Tower top 34.1 m is
+OpenStreetMap's measured height (one photo caption says 116 ft = 35.4 m).
+Previously that 34.1 m was applied to the whole building. Eaves at 15.5 m and
+the tower's 12.4 m width are estimates from photo proportions. The auditorium
+roof is flat (aerial photo). The ground floor between the tower and the end
+wings is drawn as an open arcade because USC's ground-floor outline is set
+back 10 m there with free-standing piers; its depth is taken from that outline,
+not from a photo. Not modeled: the end pavilions being slightly taller than
+the links, the round corner shafts (drawn square), the eight statues (plain
+pale blocks), twisted columns in the belfry.
+
+**Tutor Campus Center (TCC).** Footprint: USC. Height 20.4 m is an estimate
+(USC gives 5 floors). The plaza side has four levels as in photos: shopfronts,
+arcade walkway, paired windows, open columns under the eave. The grand stair
+is simplified to one straight flight along the building (the real one curves),
+and the fountain under it is not modeled. Sample Hall's plaza front (three
+arches, green columns, balconies, open top floor) is a stone front added to
+the automatic Sample Hall building; the round hall's tile cone behind it is
+placed by estimate. Lettering is not drawn here.
+
+**Heritage Hall (HER).** Walls: USC footprint. Roof: OpenStreetMap's
+rounded-rectangle outline at its `height=13.0`. Arch height (about 11 m) and
+spacing (about 3.9 m) are estimates from photos. The arcade is confirmed on
+the entrance side and one long side; the two short ends are assumed. Curved
+brick corners are drawn square. "The Wild Bunch" bronze is not modeled.
+
+**USC Village.** Only the five buildings around the central plaza and the
+clock tower are treated; the rest of the Village is unchanged. Each keeps its
+USC footprint, which is the whole block at ground level, so upper-floor
+courtyards are filled in. Height 21.3 m is USC's published "70 feet"; the
+spire top at 44 m is USC's published 145 ft. The tower's stage heights and its
+exact spot along McCarthy Honors College's plaza side are estimates. Not
+modeled: gables, bay windows, cream stair towers, brick patterning, the plaza's
+brick paving pattern, the fountain jets.
+
+**McCarthy Quad.** Photos show open flat lawn with nothing permanent in it, a
+row of oaks on the north edge, two rows of trees on the east, and the pool in
+front of Leavey Library. The saved data already has the lawn, the X-shaped
+paths, the pool, and the recorded trees, so nothing was added.
+
+**Tommy Trojan.** Position: OpenStreetMap node 2305853438 (the map origin).
+Pedestal about 3 m tall (published figures disagree: about 2 m and about 3 m;
+photos with people favor 3 m). Facing: chest toward Trousdale, square to
+Bovard, inferred from photos.
+
+**Hecuba.** Position: OpenStreetMap node 5237417648. Statue 12 ft on a 9 ft
+bronze drum (USC Today says 8 ft) on three round dark steps. Facing is not
+confirmed.
+
+**Neil Armstrong.** Position from Wikipedia's coordinates (34.02015,
+-118.2885667); it is not in OpenStreetMap. It stands on a low slab. Facing is
+not confirmed.
+
+**The Trojan Sword.** Identified from the USC Libraries "Trojan Iconography"
+guide: a 2012 piece at the John McKay Center, a sword plunged into a white
+stone column in front of a brick and stone arch. The arch is placed on two
+small piers in USC's McKay Center footprint that match it in size and spacing;
+the sword is placed 3 m in front by estimate. Sizes are estimated from two photos.
+
+## Statue models
+
+No statue model could be downloaded automatically: every candidate needs a
+Sketchfab login. A statue appears as soon as its file exists.
+
+| Statue | File to add | Source | License and credit |
+|---|---|---|---|
+| Tommy Trojan | `public/models/tommy-trojan.glb` | <https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be> by zenith_3d. About 1.05 million triangles, 6 textures; figure and bronze rock base, no stone pedestal | CC BY 4.0. Credit (added on screen automatically when the file loads): "Tommy Trojan" by zenith_3d, CC BY 4.0, linked to the page |
+| Hecuba | `public/models/hecuba.glb` | none found | |
+| Neil Armstrong | `public/models/neil-armstrong.glb` | none found | |
+
+To add Tommy Trojan: log in to Sketchfab (free), open the page above, click
+"Download 3D Model", choose the GLB (or glTF) option, keep the original
+outside `public/`, then shrink it:
+
+```
+npx @gltf-transform/cli optimize tommy.glb public/models/tommy-trojan.glb --simplify-ratio 0.04 --texture-size 1024
+```
+
+The loader scales the model to 2.75 m and stands it on the pedestal. This
+path has only been tested with the file missing; if the statue faces the wrong
+way, change `modelFront` in `src/landmarks/statue-spots.js`.
+
+## Reference photos
+
+Every photo listed was opened and looked at. "Reference-only" means it must
+not be redistributed.
+
+
+### Doheny Memorial Library (DML) reference images
+
+All files viewed. "reference-only" = do not redistribute; never deployed.
+
+| local file | source page URL | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| w1.jpg | https://commons.wikimedia.org/wiki/File:Edward_L._Doheny_Jr._Memorial_Library,_University_of_Southern_California,_Los_Angeles,_California_(62699).jpg | Tichnor Brothers (publisher), c.1935-45 | Public domain | redistributable (PD) | overall massing, wings, stack block | colourised linen postcard illustration, NOT a photograph; colours unreliable |
+| w2.jpg | https://commons.wikimedia.org/wiki/File:Doheny_Memorial_Library_of_USC.jpg | EEJCC, 2023 | CC BY-SA 4.0 | redistributable (CC BY-SA 4.0) | straight-on west front, full width incl. both wings | trees hide wing fronts |
+| w3.jpg | https://commons.wikimedia.org/wiki/File:Doheny.jpg | Padsquad19, 2007 | CC BY-SA 3.0 | redistributable (CC BY-SA 3.0) | front from Alumni Park axis, south wing return | left half hidden by tree |
+| w4.jpg | https://commons.wikimedia.org/wiki/File:Doheny_Library.jpg | Padsquad19, 2007 | CC BY-SA 3.0 | redistributable (CC BY-SA 3.0) | entrance pavilion close-up, steps, statues, 3rd-floor windows, tile frieze | - |
+| w5.jpg | https://commons.wikimedia.org/wiki/File:052607-014-DohenyLibrary-USC.jpg | Bobak Ha'Eri, 2007 | CC BY 3.0 | redistributable (CC BY 3.0) | front + south wing from fountain | - |
+| w6.jpg | https://commons.wikimedia.org/wiki/File:Dohenylibrary2007.jpg | Bestweekevr, 2007 | CC BY 2.5 | redistributable (CC BY 2.5) | front, small (500 px) | low resolution |
+| w7.jpg | https://commons.wikimedia.org/wiki/File:Doheny_south_door_1.jpg | Seauton, 2017 | CC BY 4.0 | redistributable (CC BY 4.0) | south side door: twin arched limestone portals, brick-striped limestone base | detail only |
+| w8.jpg | https://commons.wikimedia.org/wiki/File:Doheny_east_door_1.jpg | Seauton, 2017 | CC BY 4.0 | redistributable (CC BY 4.0) | east (rear) door relief + arch, red brick above | detail only; no overall rear view found |
+| w9.jpg | https://commons.wikimedia.org/wiki/File:Usc_doheny_main_entrance_education_1.jpg | Seauton, 2017 | CC BY 4.0 | redistributable (CC BY 4.0) | entrance tympanum roundel + mosaics | detail only |
+| w10.jpg | https://commons.wikimedia.org/wiki/File:USC_Alumni_Park_-_panoramio.jpg | Bohao Zhao (Panoramio), 2014? | CC BY 3.0 | redistributable (CC BY 3.0) | best straight-on forecourt view: bays, terrace wall, stairs | exact date not checked |
+| entrance-02.jpg | https://www.flickr.com/photos/8896423@N04/7553319396 | Kansas Sebastian | CC BY-NC-ND 2.0 | reference-only | sharp colour close-up of centre block: brick/limestone colours, louvred stack openings | - |
+| historic-front-1932.jpg | https://waterandpower.org/Museum2/Doheny_Memorial_Library.html | unknown; page credits LA Public Library collection | unknown | reference-only | tree-free front elevation, whole massing 1932 | rights unverified |
+| historic-front-elevated-1938.jpg | https://waterandpower.org/Museum2/Doheny_Memorial_Library.html | unknown (archive photo) | unknown | reference-only | elevated front view from Bovard, setbacks of stack block, wing roofs flat | rights unverified |
+| historic-courtyard-1932.jpg | https://waterandpower.org/Museum2/Doheny_Memorial_Library.html | unknown (archive photo) | unknown | reference-only | courtyard arcade (brick piers/stone columns) | which courtyard side uncertain |
+| aerial-01.jpg | https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer | USGS / USDA NAIP (The National Map) | Public domain (US Gov) | redistributable (PD) | roof plan: all flat cream roofs, wings, SE courtyard, rear garden; north is up, ~0.115 m/px (upsampled from ~0.3 m) | low resolution |
+
+### Bovard Administration Building (ADM) reference images
+
+All files viewed.
+
+| local file | source page URL | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| w1.jpg | https://commons.wikimedia.org/wiki/File:052607-016-BovardHall-USC.jpg | Bobak Ha'Eri, 2007 | CC BY 3.0 | redistributable (CC BY 3.0) | tower east face straight-on, stages, roof cap | lower block hidden by trees |
+| w2.jpg | https://commons.wikimedia.org/wiki/File:Bovard_Auditorium_at_dusk,_University_of_Southern_California.jpg | EEJCC, 2021 | CC BY-SA 4.0 | redistributable (CC BY-SA 4.0) | straight-on east front on park axis; tower proportion (H:W ~2.6) | dusk light |
+| w3.jpg | https://commons.wikimedia.org/wiki/File:Bovard_Auditorium_side_view.jpg | EEJCC, 2022 | CC0 | redistributable (CC0) | from SE: south end pavilion (3 storeys), tower beyond, Tommy Trojan | - |
+| w4.jpg | https://commons.wikimedia.org/wiki/File:Bovard_Hall_across_the_Quad.jpg | Padsquad19, 2007 | CC BY-SA 3.0 | redistributable (CC BY-SA 3.0) | distant view: tower vs main block height | - |
+| w5.jpg | https://commons.wikimedia.org/wiki/File:Bovard.jpg | Padsquad19, 2007 | CC BY-SA 3.0 | redistributable (CC BY-SA 3.0) | tower from fountain | redundant with w1 |
+| w6.jpg | https://commons.wikimedia.org/wiki/File:USC_Bovard_Auditorium_at_sunset.jpg | EEJCC, 2021 | CC0 | redistributable (CC0) | wing top-floor arcade, tile hipped roof, tower top + statues | which wing (N or S) not determined |
+| w7.jpg | https://commons.wikimedia.org/wiki/File:USC_Bovard_Auditorium.jpg | uploader not recorded in metadata (same image as Flickr user greatdegree, https://www.flickr.com/photos/49431238@N07/4607574636) | CC BY-SA 3.0 (Commons) / CC BY-SA 2.0 (Flickr) | redistributable (CC BY-SA) | from NE: tower E+N faces, north link (5 ground arches, top arcade) | author attribution uncertain |
+| w8.jpg | https://commons.wikimedia.org/wiki/File:Usc_bovard_tower_sculptures_1.jpg | Seauton, 2024 | CC BY 4.0 | redistributable (CC BY 4.0) | tower top close-up: statues, belfry arcade, corbel table, seal | - |
+| w9.jpg | https://commons.wikimedia.org/wiki/File:USC-Bovard-1921.jpg | unknown, c.1921 | Public domain | redistributable (PD) | whole east front composition without trees | 513 px only |
+| front-01.jpg | https://www.flickr.com/photos/75683070@N00/21596175621 | Ken Lund, 2015 | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | sharp straight-on tower front, all stages, portal, plaque | tents in foreground |
+| tower-oblique-01.jpg | https://www.flickr.com/photos/86454451@N00/2980407358 | zaldoe | CC BY-NC-SA 2.0 | reference-only (NC) | tower + adjoining link wall detail from below | black and white |
+| aerial-01.jpg | https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer | USGS / USDA NAIP | Public domain (US Gov) | redistributable (PD) | roof plan: tile-roofed front bar + N and S wings, flat grey auditorium roof behind tower; north up, ~0.115 m/px upsampled | low resolution |
+
+### Ronald Tutor Campus Center (TCC) reference images
+
+All files viewed.
+
+| local file | source page URL | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| w1.jpg | https://commons.wikimedia.org/wiki/File:Ronald_Tutor_Campus_Center_University_of_Southern_California_2019.jpg | Steven Lek, 2019 | CC BY-SA 4.0 | redistributable (CC BY-SA 4.0) | west/rear (street) side, glazed bridge + arched passage to plaza, curved drum wall | exact viewpoint street not confirmed |
+| w2.jpg | https://commons.wikimedia.org/wiki/File:Obama_9_(5122293405).jpg | Neon Tommy, 2010 | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | plaza looking south: Sample Hall 3-arch front, west wing arcade, stair + fountain | crowd in foreground |
+| w3.jpg | https://commons.wikimedia.org/wiki/File:Usc_sample_hall_campus_center_1.jpg | Seauton, 2024 | CC BY-SA 4.0 | redistributable (CC BY-SA 4.0) | Sample Hall / Epstein Alumni Center arched entrance (non-plaza side) | which facade (S or E) not confirmed |
+| plaza-south-01.jpg | https://www.tutorperini.com/projects/education/usc-ronald-tutor-campus-center | Tutor Perini (contractor site) | copyright | reference-only | clean view of Sample Hall front, lantern, west wing, stair | - |
+| plaza-pano-01.jpg | https://www.tutorperini.com/projects/education/usc-ronald-tutor-campus-center | Joel Zink for Tutor Perini | copyright | reference-only | wide plaza panorama looking south | wide-angle distortion |
+| plaza-north-01.jpg | https://www.acmartin.com/portfolio/ronald-tutor-campus-center-usc | AC Martin (architect) | copyright | reference-only | plaza looking north: west wing left, Student Union right, Bovard beyond | - |
+| fountain-01.jpg | https://www.acmartin.com/portfolio/ronald-tutor-campus-center-usc | AC Martin | copyright | reference-only | fountain under the grand stair: limestone wall, mosaic niche, jets | - |
+| tower-ne-01.jpg | https://www.flickr.com/photos/75683070@N00/21561175026 | Ken Lund, 2015 | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | north tower pavilion from NE, hipped tile roof, wing behind, sign wall | - |
+| tower-north-01.jpg | https://www.flickr.com/photos/75683070@N00/21561172566 | Ken Lund, 2015 | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | north tower pavilion from the north | - |
+| wing-east-elevation-01.jpg | https://www.flickr.com/photos/75683070@N00/21596247261 | Ken Lund, 2015 | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | west wing plaza elevation level by level | - |
+| stair-01.jpg | https://www.flickr.com/photos/63942498@N04/8763338052 | afrikantraveler, 2013 | CC BY 2.0 | redistributable (CC BY 2.0) | grand stair, railing, brick blend, tower above | saturated colours |
+| aerial-01.jpg | https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer | USGS / USDA NAIP | Public domain (US Gov) | redistributable (PD) | roof plan: bar, tower roof, rotunda cone, plaza; north up, ~0.115 m/px upsampled | low resolution |
+| aerial-02-campus-context.jpg | same | USGS / USDA NAIP | Public domain (US Gov) | redistributable (PD) | all three buildings in context; north up | low resolution |
+
+### Heritage Hall (HER) reference images
+
+All files are reference-only unless marked redistributable. Never deploy.
+
+| local file | source page | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| front-entrance-night-01.jpg | https://usctrojans.com/facilities/heritage-hall/13 | USC Athletics | (c) USC | reference-only | Main entrance: round-arched colonnade of slender pale piers, 2-storey frameless glass wall behind centre 5 arches, "3501" on fascia, brick behind outer arches | night shot, colours unreliable |
+| front-arches-2012-02.jpg | https://commons.wikimedia.org/wiki/File:Calisthenics_outside_Athletics_Hall_-_Campus_of_University_of_Southern_California_-_Los_Angeles,_CA_-_USA_(6787832760).jpg | Adam Jones | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | Daylight colour/texture of piers and arches (off-white rough concrete), "3501", scale vs people | Feb 2012, before the 2013-14 renovation (banners, dark glazing no longer current) |
+| courtyard-colonnade-day-03.jpg | https://www.bjsce.com/usc-heritage-hall | BJSCE / project photographer (uncredited) | (c) | reference-only | Daylight oblique: flat cream roof slab with thick rounded edge overhanging, colonnade, salmon brick walls, glazing behind arches, lounge courtyard with shallow pool | which side of building not established (believed the main-entrance plaza) |
+| lettering-corner-04.jpg | https://www.waymarking.com/waymarks/WMTWVY_Heritage_Hall_1969_2014_Los_Angeles_CA | bluesnote (Waymarking) | (c) | reference-only | "HERITAGE HALL" metal letters on a brick wall under the roof overhang; flagpoles; planting | 400 px; which corner not established |
+| plaques-05.jpg | same | bluesnote | (c) | reference-only | Two plaques (Erected 1969; Rededicated Feb 1 2014) on curved brick at main entrance | 200 px |
+| wild-bunch-sculpture-06.jpg | https://commons.wikimedia.org/wiki/File:Sporting_Sculpture_-_Campus_of_University_of_Southern_California_-_Los_Angeles,_CA_-_USA_(6933962189).jpg | Adam Jones | CC BY-SA 2.0 | redistributable (CC BY-SA 2.0) | "The Wild Bunch" bronze (5 football players) on concrete plinth against curved brick wall; brick colour/bond | 2012; exact position after renovation unverified (geotag 34.02255,-118.28679) |
+| hall-of-champions-interior-07.jpg | https://today.usc.edu/redefining-the-usc-skyline/ | Chris Shinn / USC | (c) USC | reference-only | Circular 2-storey Hall of Champions, drum-major bronze, Heisman trophies on white/red pedestals, arched glazing | interior |
+| interior-looking-out-arches-08.jpg | https://www.foxsports.com/stories/other/heritage-hall-to-reopen-on-usc-campus-after-year-long-facelift | FOX Sports | (c) | reference-only | What is visible through the glass; white columns and round arches from inside | interior, backlit |
+
+### USC Village central plaza reference images
+
+All files are reference-only unless marked redistributable. Never deploy.
+
+| local file | source page | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| plaza-elevated-from-north-01.jpg | https://village.usc.edu/ | USC | (c) USC | reference-only | Whole plaza from the north side looking south: clock tower/McCarthy on right (W), fountain, south building arcade, paving grid, Hecuba in tree grove at left (E) | orientation inferred from skyline + OSM |
+| plaza-drone-aerial-02.jpg | https://village.usc.edu/about/ | USC | (c) USC | reference-only | Aerial looking west: pavilion, plaza, fountain, tower, roof forms | 509 px |
+| clock-tower-fountain-front-03.jpg | https://educationsnapshots.com/projects/8298/university-of-southern-california-village/ | HED (Harley Ellis Devereaux); photographer per page | (c) | reference-only | McCarthy Honors east facade, tower, fountain basin and jets, paving pattern | - |
+| clock-tower-closeup-04.jpg | https://www.usc.edu/life-usc/campus-life/usc-village/ | USC | (c) USC | reference-only | Tower stages, clock, belfry, spire, roof tile | - |
+| mccarthy-honors-angled-05.jpg | https://commons.wikimedia.org/wiki/File:McCarthy_Honors_College_-_USC.jpg | EEJCC | CC0 | redistributable (CC0) | Tower and facade from below/angled, arcade, colours in daylight (2023) | - |
+| hecuba-overhead-cam-06.jpg | https://village.usc.edu/ (files/2021/04/village.jpeg) | USC Hecuba cam | (c) USC | reference-only | Statue base: bronze drum on 3 circular steps; surrounding paving | 640 px webcam |
+| hecuba-pedestal-tower-07.jpg | https://libguides.usc.edu/trojan-iconography/hecuba | USC Photo | (c) USC | reference-only | Drum pedestal reliefs, pose, tower behind | event staging present |
+| hecuba-front-08.jpg | https://today.usc.edu/hecuba-queen-of-troy-honored-at-usc-village/ | USC Photo | (c) USC | reference-only | Front view, statue:pedestal proportion, stepped base | 400 px |
+| hecuba-closeup-09.jpg | https://libguides.usc.edu/trojan-iconography/hecuba | USC Photo | (c) USC | reference-only | Upper body, patina colour | - |
+| terrace-facades-tower-10.jpg | https://educationsnapshots.com/projects/8298/university-of-southern-california-village/ | HED | (c) | reference-only | Facade vocabulary: cream stair towers with pinnacles, balustrade, traceried arcade fanlights | - |
+| retail-arcade-11.jpg | https://village.usc.edu/ | USC | (c) USC | reference-only | Ground-floor retail frontage, blade signs, brick piers | - |
+| paseo-entry-signs-12.jpg | https://www.usc.edu/life-usc/campus-life/usc-village/ | USC | (c) USC | reference-only | Paseo entrance, monument signs, paving bands, bay windows | which entrance not established |
+
+### McCarthy Quad reference images
+
+All files are reference-only unless marked redistributable. Never deploy.
+
+| local file | source page | creator | license | status | establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| north-edge-leavey-oaks-01.jpg | https://web.archive.org/web/20170725142632/http://celloexpressions.com/photography/2016/12/university-of-southern-california-university-park-campus-fall-2016/ | Nick Halsey (celloexpressions.com) | (c) | reference-only | North edge: oak row, lamp posts, brick walk, planters, Leavey facade and pool, WPH tower | Dec 2016 |
+| east-berm-trees-02.jpg | same | same | (c) | reference-only | East side: double tree row on low berm, concrete walk, parking structure brick | Dec 2016 |
+| leavey-pool-looking-west-03.jpg | https://today.usc.edu/best-usc-study-spots-relax-university-park-campus/ | Ed Carreon / USC | (c) USC | reference-only | Leavey reflecting pool (blue tile, Greek-key border), pergola, VKC arcade, WPH | - |
+| pool-dusk-across-quad-04.jpg | https://today.usc.edu/12-buildings-on-usc-campus-named-historic-monuments-2/ | USC Photo | (c) USC | reference-only | View from pool across lawn to VKC globe tower; lamp posts, tree planters | dusk |
+| west-edge-vkc-wph-05.jpg | https://commons.wikimedia.org/wiki/File:USC_globe_tower_and_Waite_Phillips_Hall.jpg | EEJCC | CC0 | redistributable (CC0) | West edge tree row, lamp piers, lawn, VKC tower and WPH (2021) | exact camera position not established |
+| springfest-night-2005-06.jpg | https://commons.wikimedia.org/wiki/File:USCSpringfest2005.JPG | uncredited uploader | Public domain | redistributable (PD) | Elevated view west over the lawn to VKC and WPH; open lawn used for concerts | night, 2005 |
+| doheny-north-fountain-07.jpg | cello page above | Nick Halsey | (c) | reference-only | Doheny north facade with octagonal gold-tile fountain and fan palms (south end of quad) | relation to lawn edge not shown |
+
+### Tommy Trojan (Trojan Shrine) reference images
+
+| local file | source page URL | creator | license | reuse | what it establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| tommy_2024_lchung.jpg | https://commons.wikimedia.org/wiki/File:Tommy_trojan_statue_on_the_USC_campus_-_September_2024.jpg | Lchung9779 | CC0 | redistributable | Front 3/4 view, pose, sword (right hand) and shield (left arm), Greek-key band, Bovard behind | colour-graded photo; pedestal cropped |
+| tommy_sunset_eejcc.jpg | https://commons.wikimedia.org/wiki/File:Tommy_Trojan_at_sunset.jpg | EEJCC | CC BY-SA 4.0 | redistributable (attribution, share-alike) | Front view, greaves, crest, bronze rock base, pale pedestal top with Greek key | warm sunset light exaggerates gold colour |
+| trojan_shrine_rg998.jpg | https://commons.wikimedia.org/wiki/File:Trojan_shrine.jpg | Rg998 (en.wikipedia) | CC BY-SA 3.0 | redistributable (attribution, share-alike) | Whole monument: 3-step red brick platform, grey rectangular pedestal with plinth, scholars relief on chest-side face, small plaque on statue's right side face; relation to Bovard | 2006 state; pedestal looks greyer than in 2021/2024 photos |
+| tommy_closeup_jpenate.jpg | https://commons.wikimedia.org/wiki/File:Tommy_Trojan_statue_closeup.jpg | Jpenate (en.wikipedia) | Public domain | redistributable | Close front view of figure, sword/shield detail, stepped bronze rock base | 2006 |
+| tommy_ducttape_fans_bobak.jpg | https://commons.wikimedia.org/wiki/File:120107-LA-USC-UCLA01.jpg | Bobak Ha'Eri | CC BY 3.0 | redistributable (attribution) | Statue wrapped in duct tape for rivalry week; people beside pedestal give scale (pedestal ~1.7x adult height) | scale estimate is mine, not a measurement |
+| tommy_1954_twogood_scale.jpg | https://commons.wikimedia.org/wiki/File:Forrest_Twogood_next_to_Tommy_Trojan_1954.jpg | unknown (1954 newspaper) | Public domain (per Commons) | redistributable | Side face under the shield: "THE TROJAN" lettering above a round seal medallion | halftone, low detail; downscaled |
+| tommy_2007_bestweekevr.jpg | https://commons.wikimedia.org/wiki/File:Tommytrojan2007.jpg | Bestweekevr (en.wikipedia) | CC BY 2.5 | redistributable (attribution) | Low-angle front with scholars relief | 333x500 only |
+| pedestal_relief1_seauton.jpg | https://commons.wikimedia.org/wiki/File:Usc_tommy_1_bas_relief.jpg | Seauton | CC BY-SA 4.0 | redistributable (attribution, share-alike) | Bronze bas-relief: 7 robed figures (scholastic fields) around central figure on altar block | usable as texture source under BY-SA |
+| pedestal_relief2_seauton.jpg | https://commons.wikimedia.org/wiki/File:Usc_tommy_2_bas_relief.jpg | Seauton | CC BY-SA 4.0 | redistributable (attribution, share-alike) | Bronze bas-relief: 4 nude athletes (ball, runner, discus etc.), signed Burnham 1930 | which pedestal face it is on not confirmed |
+| pedestal_plaque_seauton.jpg | https://commons.wikimedia.org/wiki/File:Usc_tommy_plaque_1.jpg | Seauton | CC BY-SA 4.0 | redistributable (attribution, share-alike) | Virgil plaque, Latin + English text | which face not confirmed (Wikipedia says "reverse") |
+| sketchfab_zenith3d_2022_preview.jpg | https://sketchfab.com/3d-models/tommy-trojan-1b2abba398e1496ab5a47a905ea0f7be | zenith_3d | model CC BY 4.0; thumbnail = preview | reference-only | Shows model is a digital sculpt of figure + rock base, NO stone pedestal, untextured grey | geometry accuracy vs real statue unverified |
+| sketchfab_zenith3d_old_preview.jpg | https://sketchfab.com/3d-models/tommy-trojan-old-58bc394534294ed3bda591788901b246 | zenith_3d | model CC BY 4.0 | reference-only | Low-poly earlier sculpt (27.5k faces), no pedestal | cruder likeness |
+| sketchfab_cobyp_first_preview.jpg | https://sketchfab.com/3d-models/tommy-trojan-first-attempt-0bff08c226a3466db8a2297be52f7be1 | cobyp | model CC BY 4.0 | reference-only | Phone LiDAR scan incl. pedestal; shows relief face + seal-medallion face | statue melted/blobby |
+| sketchfab_cobyp_second_preview.jpg | https://sketchfab.com/3d-models/tommy-trojan-second-attempt-0d4624436ddc419a9fe7fd5e1697f5f7 | cobyp | model CC BY 4.0 | reference-only | Phone LiDAR scan incl. pedestal and stepped platform | statue has holes/missing head |
+
+No true back view of the statue was found on Wikimedia Commons.
+
+### Hecuba (USC Village) reference images
+
+No freely licensed photos exist on Wikimedia Commons (searched). All images below are from USC pages: reference-only, do not redistribute.
+
+| local file | source page URL | creator | license | reuse | what it establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| hecuba_village_plaza.jpg | https://village.usc.edu/?p=4862 | USC (uncredited; Flickr-style filename) | not stated, assume (c) USC | reference-only | Front-right 3/4 view on site: figure, cylindrical bronze drum with relief women and ribbon, clock tower behind-left | unveiling-day staging hides platform |
+| hecuba_cam_view.jpg | https://village.usc.edu/?p=4862 (Hecuba Cam still) | USC | assume (c) USC | reference-only | Aerial view: drum on circular 3-step dark stone platform, brick paving with pale paver panels, benches | camera position/compass direction unknown |
+| hecuba_evening_usc.jpg | https://www.usc.edu/hecuba-cam/ | USC | assume (c) USC | reference-only | Right-side profile, right arm lowered/outstretched, left hand at chest; tower directly behind | upper body only |
+| hecuba_usc_36469243362.jpg | https://www.usc.edu/hecuba-cam/ | USC | assume (c) USC | reference-only | Low-angle front view of figure and drum relief, lip/moulding at drum top | downscaled to 1400 px |
+| hecuba_usc_36241865330.jpg | https://www.usc.edu/hecuba-cam/ | USC | assume (c) USC | reference-only | Back view from above: long braid/hair, gown, round drum top | only back, crowd context |
+| hecuba_libguide_DSCF4494.jpg | https://libguides.usc.edu/trojan-iconography/hecuba | uncredited on page (likely Gus Ruelas / USC) | assume (c) | reference-only | Close front of upper body: diadem, braids, earrings, bracelet, Greek-key belt, green-brown patina | downscaled to 1400 px |
+| hecuba_libguide_DSCF7053A.png | https://libguides.usc.edu/trojan-iconography/hecuba | uncredited (likely Gus Ruelas) | assume (c) | reference-only | Whole bronze (figure + drum) in foundry with workers for scale; figure:drum height about 4:3 | foundry, not on site |
+| hecuba_ruelas_DSCF5961.png | https://libguides.usc.edu/trojan-iconography/hecuba | Gus Ruelas, courtesy Christopher Slatoff | (c) | reference-only | Drum relief close-up: life-size woman in high relief wrapped by ribbon; inscription text panel at top of drum | - |
+| hecuba_ruelas_DSCF8525.jpg | https://libguides.usc.edu/trojan-iconography/hecuba | Gus Ruelas, courtesy Christopher Slatoff | (c) | reference-only | Installation: circular stepped platform, plaza, clock tower position | statue wrapped |
+
+### Neil Armstrong statue (USC Viterbi) reference images
+
+No photos on Wikimedia Commons (searched). HMDB page https://www.hmdb.org/m.asp?m=234066 has photos (Craig Baker, 2023) but returned HTTP 403 to automated fetch; open it manually in a browser.
+
+| local file | source page URL | creator | license | reuse | what it establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| armstrong_jonhair_1.jpg | https://www.jonhair.com/copy-of-high-point-university-panther | Jon Hair (sculptor's site) | (c) Jon Hair | reference-only | The installed bronze at USC with sculptor for scale: standing, Apollo suit, bare head, helmet cradled in right arm, left hand on helmet, low concrete slab plinth, brick buildings | taken at installation (2013), landscaping since changed |
+| armstrong_jonhair_2.jpg | https://www.jonhair.com/copy-of-high-point-university-panther | Jon Hair | (c) Jon Hair | reference-only | Same sculpture as tan pre-cast pattern (NOT at USC): clearer view of suit details and stance | not the USC site; not bronze colour |
+| epstein_plaza_viterbi_mag_fact108.jpg | https://magazine.viterbi.usc.edu/fact/108_epstein-plaza/ | USC Viterbi | (c) USC | reference-only | Epstein Family Engineering Plaza context: brick paving, fountains, red umbrellas, building with "USC Viterbi School of Engineering" sign | statue not visible in this frame |
+
+### "The Trojan Sword" (John McKay Center) reference images
+
+| local file | source page URL | creator | license | reuse | what it establishes | uncertainties |
+|---|---|---|---|---|---|---|
+| sword_libguide_1.png | https://libguides.usc.edu/trojan-iconography (section "Trojan Sword", 2012) | credited on page to USC Alumni Association Facebook post / TrojanCandy (2012) | (c) | reference-only | Whole setting: white cylindrical column with sword hilt on top, at top of a ramp, in front of a brick-and-stone arch inscribed in Greek "Nous hygies en somati hygiei" | 768 px; exact compass orientation not stated |
+| sword_libguide_closeup.jpg | https://libguides.usc.edu/trojan-iconography | TrojanCandy, Aug 2012 (EXIF: Canon G12, 2012-08-17) | (c) | reference-only | Close-up: plaque headed "THE TROJAN SWORD" (dedication to Mark Jackson), gold pommel + ribbed gold grip, silver guard and blade stub, column base lettering "... FAITHFUL SCHO[LARLY] ..." | small plaque text only partly legible |

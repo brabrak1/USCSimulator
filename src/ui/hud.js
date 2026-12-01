@@ -72,9 +72,13 @@ export function createHud({ onToggleMode }) {
   // Attribution, always visible
   const credits = document.createElement('div');
   credits.className = 'hud-credits';
-  credits.innerHTML = CREDITS.map((c) =>
-    c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.text}</a>` : `<span>${c.text}</span>`
-  ).join(' · ');
+  const shownCredits = [...CREDITS];
+  const showCredits = () => {
+    credits.innerHTML = shownCredits.map((c) =>
+      c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.text}</a>` : `<span>${c.text}</span>`
+    ).join(' · ');
+  };
+  showCredits();
   root.appendChild(credits);
 
   // One-line hint at the bottom
@@ -97,6 +101,11 @@ export function createHud({ onToggleMode }) {
     setHint(text) {
       hint.textContent = text || '';
       hint.hidden = !text;
+    },
+    // Adds an attribution line, e.g. for an outside 3D model once it has loaded
+    addCredit(credit) {
+      shownCredits.push(credit);
+      showCredits();
     },
     toggleHelp() { help.hidden = !help.hidden; },
     hideHelp() { help.hidden = true; },

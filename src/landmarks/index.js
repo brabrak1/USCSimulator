@@ -1,0 +1,23 @@
+// The list of hand-built landmarks. buildings.js asks this file which
+// building records to hand over instead of drawing them automatically.
+import { buildDoheny } from './doheny.js';
+import { buildBovard } from './bovard.js';
+import { buildTutor } from './tutor.js';
+import { buildHeritage } from './heritage.js';
+import { MONUMENTS } from './monuments.js';
+import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
+
+// Buildings rebuilt by hand, keyed by the id of the record they replace.
+// Each builder receives { layers, record, index } and may return
+// { height, collision } to correct the height or the walk-blocking outline.
+export const LANDMARK_BUILDINGS = {
+  'usc/DML': buildDoheny,
+  'usc/ADM': buildBovard,
+  'usc/TCC': buildTutor,
+  'usc/HER': buildHeritage,
+  ...VILLAGE_BUILDINGS,
+};
+
+// Landmarks that are not buildings (statue pedestals, fountains, plaza
+// features): [{ id, name, build({ layers, index }) }]
+export const LANDMARK_SITES = [...MONUMENTS, ...VILLAGE_SITES];

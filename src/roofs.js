@@ -85,10 +85,11 @@ function addRectangleRoof(roof, gableWalls, ring, shape, wallTop, rise, index) {
 
 // Hipped roof for any outline: slopes rise inward from every wall to a
 // smaller flat top. Returns false if the outline is too awkward.
-function addInsetRoof(roof, ring, wallTop, index) {
+// start: the first (largest) inset to try. pitch: rise per meter of inset.
+export function addInsetRoof(roof, ring, wallTop, index, start = ROOF.insetDistance, pitch = ROOF.pitch) {
   const n = ring.length;
   const sign = ringArea(ring) > 0 ? 1 : -1;
-  for (let inset = ROOF.insetDistance; inset >= 0.75; inset /= 2) {
+  for (let inset = start; inset >= 0.75; inset /= 2) {
     const inner = [];
     for (let i = 0; i < n; i++) {
       const prev = ring[(i + n - 1) % n], here = ring[i], next = ring[(i + 1) % n];
@@ -108,7 +109,7 @@ function addInsetRoof(roof, ring, wallTop, index) {
     }
     if (!valid) continue;
 
-    const rise = inset * ROOF.pitch;
+    const rise = inset * pitch;
     const slope = Math.hypot(inset, rise);
     let distance = 0;
     for (let i = 0; i < n; i++) {

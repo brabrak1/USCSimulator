@@ -7,6 +7,7 @@ import { createLighting } from './lighting.js';
 import { createTextures } from './textures.js';
 import { loadTrees } from './trees.js';
 import { loadPlanting } from './vegetation/planting.js';
+import { loadStatues } from './landmarks/statues.js';
 import { createCharacter } from './character.js';
 import { createCollision } from './controls/collision.js';
 import { createMapControls } from './controls/map-controls.js';
@@ -170,6 +171,15 @@ function loadVegetation(outlines) {
     .then(({ mesh }) => scene.add(mesh))
     .catch((error) => console.error('Shrubs and flowers could not be loaded; the campus is shown without them.', error));
 }
+
+// Statue models, for any statue whose .glb file has been added to public/models/
+loadStatues().then((statues) => {
+  for (const { spot, object } of statues) {
+    scene.add(object);
+    lighting.addShadows(object);
+    if (spot.credit) hud.addCredit(spot.credit);
+  }
+});
 
 // Start in map view above the "you are here" spot
 walkControls.enter(START.x, START.z, START.yaw, false);

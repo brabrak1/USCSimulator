@@ -6,6 +6,8 @@ import { loadBuildingRecords } from './building-sources.js';
 import { MeshData } from './mesh-data.js';
 import { addRoof, roofRise } from './roofs.js';
 import { TILE, TRIM, PLAIN_BUILDING_TYPES } from './config.js';
+import { LANDMARK_BUILDINGS, LANDMARK_SITES } from './landmarks/index.js';
+import { createSignMesh } from './landmarks/signs.js';
 
 function ringArea(ring) {
   let sum = 0;
@@ -73,11 +75,26 @@ export async function loadBuildings(textures) {
     stone: new MeshData(),
     concrete: new MeshData(),
     roof: new MeshData(),
+    detail: new MeshData(), // flat-colored landmark details: glass, doors, bronze
+    signs: [], // lettering on landmarks
   };
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
   let pitchedRoofs = 0;
 
   records.forEach((record, index) => {
+    // Towers and parts that belong to a hand-built landmark are not drawn:
+    // the landmark builds its own.
+    if (record.partOf && LANDMARK_BUILDINGS[record.partOf]) return;
+    // A hand-built landmark replaces the automatic walls and roof. The
+    // footprint still blocks walking unless the landmark supplies its own outline.
+    const landmark = LANDMARK_BUILDINGS[record.id];
+    if (landmark) {
+      const built = landmark({ layers, record, index }) ?? {};
+      record.height = built.height ?? record.height;
+      outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat() });
+      return;
+    }
+
     const tags = record.osmTags ?? record.tags ?? {};
     // Stadiums, parking structures, sheds and the like: plain concrete, no windows
     const plain = PLAIN_BUILDING_TYPES.includes(tags.building) || tags.category === 'Parking';
@@ -101,6 +118,13 @@ export async function loadBuildings(textures) {
     if (!record.renderOnly) outlines.push(outline);
   });
 
+  // Landmarks that aren't buildings: statue pedestals, fountains, plaza features
+  const sites = LANDMARK_SITES.map((site, i) => {
+    const built = site.build({ layers, index: records.length + i, records }) ?? {};
+    if (built.collision) outlines.push({ id: site.id, height: built.height ?? 2, rings: built.collision });
+    return { id: site.id, source: 'landmark', name: site.name, height: built.height };
+  });
+
   const material = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
   const group = new THREE.Group();
   group.name = 'buildings';
@@ -109,12 +133,15 @@ export async function loadBuildings(textures) {
     layers.brick.toMesh('brick walls', material(textures.brick)),
     layers.stone.toMesh('stone trim', material(textures.stone)),
     layers.concrete.toMesh('concrete walls', material(textures.concreteWall)),
-    layers.roof.toMesh('roofs', material(textures.roof))
+    layers.roof.toMesh('roofs', material(textures.roof)),
+    layers.detail.toMesh('landmark details', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }))
   );
+  const signs = createSignMesh(layers.signs);
+  if (signs) group.add(signs);
   // Look up a building from a vertex's buildingIndex: id, source, code, name, height
   group.userData.buildings = records.map(({ id, source, code, name, shortName, height, partOf }) => ({
     id, source, code, name, shortName, height, partOf,
-  }));
+  })).concat(sites);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
   return { mesh: group, outlines, count: outlines.length };
 }
