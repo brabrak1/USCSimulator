@@ -45,8 +45,11 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run preview` | Serves the built site locally |
 | `npm run check` | Runs the automated checks (tree data, movement, survey) |
 | `npm run check-movement` | Runs only the movement checks |
+| `npm run nav` | Rebuilds the walking network for future characters (`public/data/nav.json`) |
+| `npm run check-nav` | Runs only the navigation checks and lists the routes walked |
+| `npm run check-appearance` | Runs only the student appearance checks |
 
-Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, and `?aerial` lays an aerial photo over the ground.
+Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, and `?students` opens a preview of twenty generated students instead of the campus.
 
 ### Commands that need extra files
 
@@ -65,8 +68,9 @@ Adding `?stats` to the page address shows frame rate, `?debug` exposes developer
 index.html          loading screen and menu
 src/                the app
   landmarks/        hand-built buildings, statues, and the kit they share
-  character/        the student: shape, look, and animation
+  character/        the student: shape, look, and animation; the catalog and generator for other students' looks
   player/           movement: walking, gravity, jumping, stairs
+  nav/              walking network, doors, and routes for future characters
   controls/         keyboard, cameras, collision
   vegetation/       trees, lawns, and planting beds
   ui/               on-screen controls and the intro
@@ -85,7 +89,7 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, and the walking character with jumping.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, and a tested walking network with surveyed building doors for future campus characters (not visible in normal play).
 
 Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, and most stairs other than Doheny's are solid rather than climbable.
 
@@ -94,7 +98,7 @@ Planned, in order: more walkable stairs, fuller grass, a campus clock with day a
 ## Data and credits
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License.
-- Building footprints, trees, fountains, and landscape areas from USC Facilities Planning & Management's public GIS layers.
+- Building footprints, door locations, trees, fountains, and landscape areas from USC Facilities Planning & Management's public GIS layers.
 - Roof-height reference measurements from the USGS 3D Elevation Program (LiDAR) and a USDA NAIP aerial photo. These are used for checking only and are not drawn by default.
 - Statue figures are derived from a supplied 3D model whose license is not stated. Their provenance is recorded as unknown in [LANDMARKS.md](LANDMARKS.md).
 - Reference photographs were used to model landmarks and are not included in this repository or the published site.

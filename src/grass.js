@@ -1,221 +1,139 @@
-// Short three-dimensional grass on the lawns near the camera, so turf reads
-// as blades with height at walking distance instead of flat paint.
-//   * Where: a coarse map of "real lawn" is filled in once from the finished ground
-//     layers, in the same order the ground itself is painted (grass, then
-//     plazas, USC lawns, planting beds, roads, paths, water), then building,
-//     fountain, and furniture outlines. Whatever is on top wins, so a path
-//     or plaza crossing a lawn has no blades, with a small clear margin.
-//   * What: one shared shape (a tuft of six pointed blades) drawn many
-//     times in a single draw call. Each tuft has its own place, height,
-//     turn, and tint, all derived from its position, so it is the same on
-//     every visit.
-//   * Cost: only tufts within GRASS.far of the camera are drawn, thinning
-//     with distance, and each blade shrinks smoothly to nothing before it is
-//     dropped, so nothing pops. Blades cast no shadows.
+// Three-dimensional grass on the lawns around the player: a soft carpet of
+// broad, curved blades in overlapping clumps, reaching well into the
+// distance and blending into the painted lawn beyond.
+//   * Where: only on real lawn (grass-lawn-map.js), a small step in from
+//     its edge, so paths, plazas, beds, water, and buildings stay clean.
+//   * Stored in fixed squares of ground (grass-patches.js), each worked out
+//     once and skipped when off screen. Nothing is repacked as you move.
+//   * Three distances (grass-shader.js): near, every clump, detailed;
+//     middle, fewer and simpler clumps spread wider; far, the lawn texture
+//     alone, which the last blades have already matched in color.
+//   * Detail is centered on the player, not the camera, so swinging the
+//     camera around changes nothing. Map view uses simple clumps only, and
+//     none from high up.
+//   * Light: lit like the lawn, darker at the base, lighter at the tip, the
+//     same on both faces. Blades receive shadows and cast none.
 // Settings are in config.js (GRASS).
 import * as THREE from 'three';
-import { BOUNDS } from './projection.js';
 import { GRASS } from './config.js';
-import { patchShader } from './shader-patch.js';
+import { lawnMap } from './grass-lawn-map.js';
+import { clumpGeometry } from './grass-blades.js';
+import { createPatchStore } from './grass-patches.js';
+import { patchGrassMaterial, keepAt } from './grass-shader.js';
 
-const CELL = 8; // meters: tufts are generated and kept per square of this size
-const PIXEL = 1; // meters per pixel of the lawn map
-const LAWN_LAYERS = ['grass', 'lawns (USC)'];
-const COVER_LAYERS = ['plazas', 'village plaza', 'planting beds (USC)', 'roads', 'paths', 'water'];
-
-// Paints the lawn map and returns a function (x, z) => true on real lawn.
-// The map is a grid of PIXEL-sized squares; each layer's triangles are
-// filled in turn, later layers painting over earlier ones.
-function lawnMap(ground, outlines) {
-  const width = Math.ceil((BOUNDS.maxX - BOUNDS.minX) / PIXEL), height = Math.ceil((BOUNDS.maxZ - BOUNDS.minZ) / PIXEL);
-  const painted = new Uint8Array(width * height);
-  const px = (x) => (x - BOUNDS.minX) / PIXEL, pz = (z) => (z - BOUNDS.minZ) / PIXEL;
-
-  // Fills every square whose middle lies inside the triangle
-  const fillTriangle = (ax, az, bx, bz, cx, cz, value) => {
-    const c0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), c1 = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx)));
-    const r0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), r1 = Math.min(height - 1, Math.ceil(Math.max(az, bz, cz)));
-    const area = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
-    if (!area) return;
-    for (let row = r0; row <= r1; row++) {
-      const z = row + 0.5;
-      for (let col = c0; col <= c1; col++) {
-        const x = col + 0.5;
-        const w0 = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / area;
-        const w1 = ((cx - bx) * (z - bz) - (cz - bz) * (x - bx)) / area;
-        const w2 = ((ax - cx) * (z - cz) - (az - cz) * (x - cx)) / area;
-        if (w0 >= 0 && w1 >= 0 && w2 >= 0) painted[row * width + col] = value;
-      }
-    }
-  };
-  // valueOf(i): what to paint for the triangle whose first corner is point i
-  const fillLayer = (mesh, valueOf) => {
-    const position = mesh.geometry.attributes.position, index = mesh.geometry.index;
-    if (!position) return;
-    const count = index ? index.count : position.count;
-    for (let i = 0; i < count; i += 3) {
-      const a = index ? index.getX(i) : i, b = index ? index.getX(i + 1) : i + 1, c = index ? index.getX(i + 2) : i + 2;
-      fillTriangle(px(position.getX(a)), pz(position.getZ(a)), px(position.getX(b)), pz(position.getZ(b)), px(position.getX(c)), pz(position.getZ(c)), valueOf(a));
-    }
-  };
-  for (const name of [LAWN_LAYERS[0], COVER_LAYERS[0], COVER_LAYERS[1], LAWN_LAYERS[1], ...COVER_LAYERS.slice(2)]) {
-    const mesh = ground.getObjectByName(name);
-    if (!mesh) continue;
-    // In USC's layer only real turf counts: it is the untinted part (artificial turf is tinted)
-    const color = mesh.geometry.attributes.color;
-    if (LAWN_LAYERS.includes(name)) fillLayer(mesh, color ? (i) => (color.getX(i) > 0.97 && color.getZ(i) > 0.97 ? 1 : 0) : () => 1);
-    else fillLayer(mesh, () => 0);
-  }
-  // Buildings, fountains, furniture: clear every square inside each outline (row by row)
-  for (const { rings } of outlines) {
-    for (const ring of rings) {
-      const zs = ring.map((p) => pz(p.z));
-      const r0 = Math.max(0, Math.floor(Math.min(...zs))), r1 = Math.min(height - 1, Math.ceil(Math.max(...zs)));
-      for (let row = r0; row <= r1; row++) {
-        const z = row + 0.5, crossings = [];
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const az = zs[i], bz = zs[j];
-          if (az > z !== bz > z) crossings.push(px(ring[i].x) + ((z - az) / (bz - az)) * (px(ring[j].x) - px(ring[i].x)));
-        }
-        crossings.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < crossings.length; k += 2) {
-          for (let col = Math.max(0, Math.floor(crossings[k])); col <= Math.min(width - 1, Math.ceil(crossings[k + 1])); col++) painted[row * width + col] = 0;
-        }
-      }
-    }
-  }
-  // Keep a clear margin: a square counts as lawn only if everything within the margin is lawn too
-  const reach = Math.max(1, Math.round(GRASS.margin / PIXEL));
-  const map = new Uint8Array(width * height);
-  for (let row = reach; row < height - reach; row++) {
-    for (let col = reach; col < width - reach; col++) {
-      const i = row * width + col;
-      if (!painted[i]) continue;
-      let clear = 1;
-      for (let dr = -reach; dr <= reach && clear; dr++) for (let dc = -reach; dc <= reach; dc++) if (!painted[i + dr * width + dc]) { clear = 0; break; }
-      map[i] = clear;
-    }
-  }
-  return (x, z) => {
-    const col = Math.floor(px(x)), row = Math.floor(pz(z));
-    return col >= 0 && row >= 0 && col < width && row < height && map[row * width + col] === 1;
-  };
-}
-
-// The shared tuft: six pointed blades leaning slightly outward. y runs 0
-// (ground) to 1 (tip); the shader stretches it to each tuft's height.
-function tuftGeometry() {
-  const positions = [], colors = [], normals = [];
-  const base = new THREE.Color('#6C9E50'), tip = new THREE.Color('#A6D478');
-  for (let i = 0; i < 6; i++) {
-    const turn = (i / 6) * Math.PI * 2 + i * 0.5, reach = 0.05 + (i % 3) * 0.035, cx = Math.cos(turn) * reach, cz = Math.sin(turn) * reach;
-    const wx = -Math.sin(turn) * GRASS.bladeWidth * 0.5, wz = Math.cos(turn) * GRASS.bladeWidth * 0.5;
-    positions.push(cx - wx, 0, cz - wz, cx + wx, 0, cz + wz, cx * 1.5, 0.75 + (i % 2) * 0.25, cz * 1.5);
-    for (const color of [base, base, tip]) colors.push(color.r, color.g, color.b);
-    for (let k = 0; k < 3; k++) normals.push(0, 1, 0); // lit like the flat lawn beneath
-  }
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  return geometry;
-}
-
-// A repeatable random number from a cell and a counter
-function seeded(ix, iz) {
-  let state = (Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663) ^ 0x9e3779b9) >>> 0;
-  return () => {
-    state = (Math.imul(state ^ (state >>> 15), 2246822507) + 0x6d2b79f5) >>> 0;
-    return ((state ^ (state >>> 13)) >>> 0) / 4294967296;
-  };
-}
+const BUILD_BUDGET = 3; // milliseconds a frame may spend working out new patches
+const JUMP = 12; // meters: a move this big in one frame is a teleport, not walking
 
 // ground: the group from ground.js. outlines: everything solid (buildings, fountains, furniture).
 export function createGrass({ ground, outlines }) {
+  const level = GRASS.levels[GRASS.quality] ?? GRASS.levels.medium;
   const started = performance.now();
   const onLawn = lawnMap(ground, outlines);
   console.log(`Grass: lawn map painted in ${Math.round(performance.now() - started)} ms`);
-  const geometry = tuftGeometry();
-  const tufts = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.maxTufts * 4), 4);
-  tufts.setUsage(THREE.DynamicDrawUsage);
-  geometry.setAttribute('aTuft', tufts); // x, z, height in meters, turn
-  geometry.instanceCount = 0;
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'grass blades';
-  mesh.frustumCulled = false; // its tufts are placed in the shader, around the camera
-  const time = { value: 0 };
+  // A clump may stand only where the lawn reaches a little way in every direction
+  const m = GRASS.margin;
+  const roomFor = (x, z) => onLawn(x, z) && onLawn(x + m, z) && onLawn(x - m, z) && onLawn(x, z + m) && onLawn(x, z - m);
 
-  // Call after lighting.addShadows(mesh): places, sizes, sways, and tints each tuft
+  const common = { blades: level.blades, radius: GRASS.clumpRadius, bladeWidth: GRASS.bladeWidth, colors: GRASS.colors };
+  const shapes = {
+    detailed: clumpGeometry(common),
+    simple: clumpGeometry({ ...common, keep: level.simpleBlades, simple: true, widen: GRASS.simpleWiden }),
+  };
+  const material = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+  const materials = { detailed: material(), simple: material() };
+  const group = new THREE.Group();
+  group.name = 'grass blades';
+  // Two stand-ins so the shadow system prepares both materials (see finish)
+  for (const key of ['detailed', 'simple']) { const stand = new THREE.Mesh(new THREE.BufferGeometry(), materials[key]); stand.visible = false; group.add(stand); }
+  const store = createPatchStore({ level, roomFor, shapes, materials, group });
+  const SIZE = store.SIZE;
+  const uniforms = { uGrassTime: { value: 0 }, uGrassCenter: { value: new THREE.Vector3(0, 0, 0) }, uGrassDetail: { value: level.detail } };
+
+  // Call after lighting.addShadows(group)
   function finish() {
-    patchShader(material, 'grass-blades', (shader) => {
-      shader.uniforms.uGrassTime = time;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aTuft;\nuniform float uGrassTime;')
-        .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 0.86 + 0.28 * fract( aTuft.w * 7.31 );')
-        .replace('#include <begin_vertex>', `
-          float turnC = cos( aTuft.w ), turnS = sin( aTuft.w );
-          float away = distance( vec3( aTuft.x, 0.0, aTuft.y ), cameraPosition );
-          float tall = aTuft.z * ( 1.0 - smoothstep( ${(GRASS.far * 0.55).toFixed(1)}, ${GRASS.far.toFixed(1)}, away ) );
-          vec3 transformed = vec3( position.x * turnC - position.z * turnS, position.y * tall, position.x * turnS + position.z * turnC );
-          transformed.xz += position.y * ${GRASS.wind.toFixed(4)} * vec2( sin( uGrassTime * 1.7 + aTuft.x * 0.35 ), cos( uGrassTime * 1.3 + aTuft.y * 0.31 ) );
-          transformed.xz += aTuft.xy;`);
-    });
+    patchGrassMaterial(materials.detailed, { simple: false, level, uniforms });
+    patchGrassMaterial(materials.simple, { simple: true, level, uniforms });
   }
 
-  // Tufts of one square of ground, in random order (so drawing only the first part thins it evenly)
-  const cells = new Map();
-  function cellTufts(ix, iz) {
-    const key = ix * 100003 + iz;
-    let list = cells.get(key);
-    if (list) return list;
-    const random = seeded(ix, iz);
-    const count = Math.round(GRASS.tuftsPerSquareMeter * CELL * CELL);
-    const found = [];
-    for (let i = 0; i < count; i++) {
-      const x = (ix + random()) * CELL, z = (iz + random()) * CELL;
-      const tall = GRASS.height * (1 + (random() * 2 - 1) * GRASS.heightVariation), turn = random() * Math.PI * 2;
-      if (onLawn(x, z)) found.push(x, z, tall, turn);
-    }
-    list = new Float32Array(found);
-    if (cells.size > 600) cells.clear(); // far more than is ever near the camera at once
-    cells.set(key, list);
-    return list;
-  }
+  const reach = level.far; // nothing is drawn beyond this
+  const drawn = { detailed: 0, simple: 0, calls: 0 };
+  let last = null, buildTime = 0, builds = 0;
 
-  const filledAt = new THREE.Vector3(Infinity, 0, 0);
-  function refill(eye) {
-    const reach = GRASS.far + CELL;
-    let used = 0;
-    if (eye.y < reach) {
-      const range = Math.ceil(reach / CELL);
-      const cx = Math.floor(eye.x / CELL), cz = Math.floor(eye.z / CELL);
-      for (let ix = cx - range; ix <= cx + range && used < GRASS.maxTufts; ix++) {
-        for (let iz = cz - range; iz <= cz + range && used < GRASS.maxTufts; iz++) {
-          const distance = Math.hypot((ix + 0.5) * CELL - eye.x, eye.y, (iz + 0.5) * CELL - eye.z);
-          if (distance > reach) continue;
-          const list = cellTufts(ix, iz);
-          if (!list.length) continue;
-          // Everything close by; a shrinking share of each square farther out
-          const share = Math.min(1, (reach - distance) / (reach - GRASS.near));
-          const take = Math.min(Math.ceil((list.length / 4) * share), GRASS.maxTufts - used);
-          tufts.array.set(list.subarray(0, take * 4), used * 4);
-          used += take;
-        }
+  // The squares that could show grass from (x, z), nearest first
+  function squaresAround(x, y, z, radius) {
+    const list = [];
+    for (let ix = Math.floor((x - radius) / SIZE); ix <= Math.floor((x + radius) / SIZE); ix++) {
+      for (let iz = Math.floor((z - radius) / SIZE); iz <= Math.floor((z + radius) / SIZE); iz++) {
+        const dx = Math.max(ix * SIZE - x, 0, x - (ix + 1) * SIZE), dz = Math.max(iz * SIZE - z, 0, z - (iz + 1) * SIZE);
+        const nearest = Math.hypot(dx, y, dz);
+        if (nearest <= radius) list.push({ ix, iz, nearest, farthest: Math.hypot(Math.max(Math.abs(ix * SIZE - x), Math.abs((ix + 1) * SIZE - x)), y, Math.max(Math.abs(iz * SIZE - z), Math.abs((iz + 1) * SIZE - z))) });
       }
     }
-    geometry.instanceCount = used;
-    tufts.clearUpdateRanges?.();
-    tufts.addUpdateRange?.(0, used * 4);
-    tufts.needsUpdate = true;
-    mesh.visible = used > 0;
-    filledAt.copy(eye);
+    return list.sort((a, b) => a.nearest - b.nearest);
   }
 
-  // Every frame: sways the blades; re-picks the tufts once the camera has moved a few meters
-  function update(eye, seconds) {
-    time.value = seconds;
-    if (eye.distanceToSquared(filledAt) > 9) refill(eye);
+  // Works out every patch in reach of a spot right away (used before a place
+  // is first shown: at loading, and after a teleport), so no lawn appears bare
+  function prepare(x, z, y = 0) {
+    for (const square of squaresAround(x, y, z, reach)) if (!store.get(square.ix, square.iz)) { const t = performance.now(); store.build(square.ix, square.iz); buildTime += performance.now() - t; builds++; }
   }
-  return { mesh, finish, update, onLawn, get count() { return geometry.instanceCount; } };
+
+  // Every frame. focus: the player (walk mode) or the camera (map view).
+  // style: 'walk' = detail centered on the player at ground level;
+  //        'map'  = simple clumps only, measured from the camera, none from high up.
+  function update(focus, seconds, style = focus.y < 6 ? 'walk' : 'map') {
+    uniforms.uGrassTime.value = seconds;
+    const walk = style === 'walk', y = walk ? 0 : focus.y;
+    uniforms.uGrassCenter.value.set(focus.x, y, focus.z);
+    uniforms.uGrassDetail.value = walk ? level.detail : -1000;
+    const jumped = !last || last.style !== style || Math.hypot(focus.x - last.x, focus.z - last.z) > JUMP;
+    last = { x: focus.x, z: focus.z, style };
+    drawn.detailed = drawn.simple = drawn.calls = 0;
+    const seen = new Set();
+    if (y < reach) {
+      if (jumped) prepare(focus.x, focus.z, y);
+      const frameStart = performance.now();
+      const switchNear = level.detail - GRASS.blend / 2, switchFar = level.detail + GRASS.blend / 2;
+      // A ring beyond what is drawn is worked out ahead of need, a little each frame
+      for (const square of squaresAround(focus.x, y, focus.z, reach + SIZE)) {
+        let patch = store.get(square.ix, square.iz);
+        if (!patch) {
+          if (performance.now() - frameStart > BUILD_BUDGET) continue;
+          const t = performance.now(); patch = store.build(square.ix, square.iz); buildTime += performance.now() - t; builds++;
+        }
+        seen.add(patch);
+        if (!patch.count) continue;
+        const inReach = square.nearest < reach;
+        // Detailed clumps: only where the patch comes inside the switch distance
+        const showDetailed = walk && inReach && square.nearest < switchFar;
+        patch.detailed.visible = showDetailed;
+        if (showDetailed) { patch.detailed.geometry.instanceCount = store.countWithin(patch, keepAt(square.nearest, level)); drawn.detailed += patch.detailed.geometry.instanceCount; drawn.calls++; }
+        // Simple clumps: where the patch reaches beyond it; thinner the farther its nearest edge is
+        const showSimple = inReach && (!walk || square.farthest > switchNear);
+        patch.simple.visible = showSimple;
+        if (showSimple) { patch.simple.geometry.instanceCount = store.countWithin(patch, keepAt(walk ? Math.max(square.nearest, switchNear) : square.nearest, level)); drawn.simple += patch.simple.geometry.instanceCount; drawn.calls++; }
+      }
+    }
+    // Patches out of range are hidden; the farthest are forgotten once there are too many
+    for (const patch of store.patches.values()) {
+      if (seen.has(patch) || !patch.count) continue;
+      patch.detailed.visible = patch.simple.visible = false;
+    }
+    if (store.patches.size > level.maxPatches) {
+      const far = [...store.patches.values()].filter((p) => !seen.has(p)).sort((a, b) => Math.hypot(b.cx - focus.x, b.cz - focus.z) - Math.hypot(a.cx - focus.x, a.cz - focus.z));
+      for (const patch of far.slice(0, store.patches.size - level.maxPatches)) store.remove(patch);
+    }
+  }
+
+  return {
+    mesh: group, finish, update, prepare, onLawn,
+    get count() { return drawn.detailed + drawn.simple; },
+    // For measuring: what the grass costs right now (before off-screen patches are skipped)
+    info: () => ({
+      quality: GRASS.quality, far: level.far, patches: store.patches.size, withGrass: [...store.patches.values()].filter((p) => p.count).length,
+      detailedClumps: drawn.detailed, simpleClumps: drawn.simple, patchDraws: drawn.calls,
+      triangles: drawn.detailed * shapes.detailed.userData.triangles + drawn.simple * shapes.simple.userData.triangles,
+      megabytes: Math.round(store.bytes / 104857.6) / 10, patchesBuilt: builds, buildMsEach: builds ? Math.round((buildTime / builds) * 10) / 10 : 0,
+    }),
+  };
 }

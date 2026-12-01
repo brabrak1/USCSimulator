@@ -41,6 +41,9 @@ usc-sim/
 │   ├── check-vegetation.js    # checks the tree and planting data rules (npm run check)
 │   ├── build-statues.mjs      # makes the statue files from the supplied model
 │   ├── check-movement.mjs     # movement checks (npm run check)
+│   ├── build-nav.mjs          # makes public/data/nav.json (npm run nav)
+│   ├── check-nav.mjs          # navigation checks (npm run check)
+│   ├── check-appearance.mjs   # student appearance checks (npm run check)
 │   └── fetch-mapillary.js     # planned, never written
 ├── public/
 │   ├── data/                # saved GeoJSON files (OSM + usc-*.geojson), heights.json, building-overrides.geojson
@@ -57,6 +60,7 @@ usc-sim/
     ├── mesh-data.js         # collects triangles into one mesh per material
     ├── textures.js          # generic tiling textures, painted in code
     ├── ground.js
+    ├── grass.js, grass-patches.js, grass-shader.js, grass-blades.js, grass-lawn-map.js   # 3D grass around the player: patches, distance detail, blade shapes, where lawn is
     ├── trees.js             # loads trees, draws them with instancing, near/far detail
     ├── vegetation/
     │   ├── tree-data.js       # which records are trees, sizes, de-duplication (no drawing)
@@ -68,7 +72,8 @@ usc-sim/
     │   ├── planting-points.js # where plants go inside a bed (no drawing)
     │   └── polygon-math.js    # inside/outside and distance tests for outlines
     ├── lighting.js
-    ├── character/          # the 3D student: model.js (shape and look), animator.js (poses), character.js (the two together)
+    ├── character/          # the 3D student: model.js, animator.js, character.js; catalog.js and appearance.js (student looks, Phase 16b); recipes-*.js (hair, clothes, extras); dev/ holds the ?students preview
+    ├── nav/                 # walking network, doors, and routes for future characters (Phase 16a); dev/ holds the ?nav overlay
     ├── player/              # mover.js (walking, gravity, jumping, stairs), walk-surfaces.js (where one can stand above the ground)
     ├── landmarks/
     │   ├── index.js         # which building records are hand-built landmarks
@@ -151,6 +156,7 @@ Tommy Trojan is at $(0, 0, 0)$. 1 scene unit = 1 meter. North is $-z$.
 | usc-trees.geojson | Tree: location, species, height class (feet), trunk class (inches) | Now (Phase 7 trees) |
 | usc-fountains.geojson | Fountain: outline, name | Later |
 | usc-landscape.geojson | LandscapeArea: outline, type | Now (Phase 7 lawns and planting beds) |
+| usc-entrances.geojson | BuildingEntrance: one point per door, building code, floor level, notes | Navigation only (Phase 16a); never drawn |
 
 - The script skips demolished buildings, records USC marks as not shown as a building, and gates.
 - USC's height (`HeightCalc`) is in **feet** and is always floors × 12 ft, so it is an estimate, not a measurement. The script converts it to meters.
@@ -177,7 +183,7 @@ Collision uses whatever footprints are rendered. USC codes and names are attache
 
 Do these in order. Don't start the next phase until the current one meets its acceptance criteria. Commit to Git after each phase.
 
-**Where things stand:** Phases 0 to 8h are implemented, with the exceptions each phase lists (for example the Coliseum, Mudd Hall, and sloping ground). Automated checks (`npm run check`) cover vegetation data, the survey pipeline, and movement. Landmarks and the character were visually verified as recorded in `LANDMARKS.md`. Phase 9 onward is the roadmap near the end of this section.
+**Where things stand:** Phases 0 to 8h are implemented, with the exceptions each phase lists (for example the Coliseum, Mudd Hall, and sloping ground). Automated checks (`npm run check`) cover vegetation data, the survey pipeline, movement, navigation, and student appearance. Landmarks and the character were visually verified as recorded in `LANDMARKS.md`. Phase 9 onward is the roadmap near the end of this section.
 
 ### Phase 0: Setup
 - Install Node.js and Git; create the Vite project; create a GitHub repo
@@ -360,7 +366,7 @@ Evidence and open questions are in `LANDMARKS.md` ("Phase 8e").
 - **Tutor Campus Center outdoor spaces** (`src/landmarks/tutor-plaza.js`): the grand stair (now climbing north, two flights and a landing), the fountain wall with its niche, the entrance porch, banded paving, seating steps and planter by the Student Union, lamp posts, bollards. The building itself is unchanged. The stair and terrace are solid and cannot be climbed.
 - **Furniture** (`src/furniture.js`, was `village-furniture.js`): one instanced set of tables, umbrellas, benches, and bins for the Village, the Tutor plaza, and Fertitta Hall.
 - **Fertitta Hall** (`src/landmarks/fertitta.js`): gabled main hall, corner tower with spire, diagonal wing, stone entrance.
-- **Grass blades** (`src/grass.js`, settings `GRASS` in `config.js`): tufts of six blades, about 13 cm tall, drawn in one instanced draw call within 28 m of the camera. A coarse lawn map (1 m squares, filled from the finished ground layers in painting order, then cleared under buildings, fountains, and furniture, with a 0.7 m margin) decides where they may stand. Density thins with distance and blades shrink to nothing before they are dropped. No blade shadows. The lawn texture is unchanged for distant views.
+- **Grass blades** (`src/grass.js`): first version, tufts of six straight blades. Replaced in Phase 11.
 - **Fountains** (`src/fountains.js`, shapes in `src/fountain-parts.js`): Brunkow, Shumway, and the Leavey reflecting pool added; Fubon's jets now arc inward. Outlines come from OpenStreetMap or USC's fountain layer.
 
 ### Phase 8f: Alumni House, Cinematic Arts, track and football, statues
@@ -402,13 +408,15 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 |---|---|---|---|
 | 9 | Landmark buttons, optional map labels, polish | none | Partial (loading screen only) |
 | 10 | Important stairs and raised areas walkable | 8h movement | Planned (Doheny done) |
-| 11 | Grass overhaul | none | Planned (first version exists, Phase 8e) |
+| 11 | Grass overhaul | none | **Implemented**; night views pending Phase 12 |
 | 12 | Campus clock and day/night | none | Planned |
 | 13 | Night fixtures (lamps) | 12, and an approved lamp-source decision | **Blocked on your decision**; research done (`LAMP-RESEARCH.md`) |
 | 14 | Minimap and discovery titles | none (night readability needs 12) | Planned |
 | 15 | Equippable bicycle | 8h movement; 14 for minimap zoom | Planned |
-| 16 | NPC routing and a small student demonstration | 10 | Planned |
-| 17 | NPC routines driven by the clock | 12, 16 | Planned |
+| 16a | Navigation foundation (network, doors, routes) | 8h movement | **Implemented and tested** |
+| 16b | Student appearance catalog and generator | 8h character | **Implemented and tested** |
+| 16c | Visible students walking routes | 16a, 16b | Planned |
+| 17 | NPC routines driven by the clock | 12, 16c | Planned |
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
@@ -428,18 +436,64 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 - ✅ **Done when:** each listed stair can be climbed and descended on foot without sticking or falling through, a movement check covers each one, and the Tutor stair is confirmed in the browser from bottom to top.
 
 ### Phase 11: Grass overhaul
-**Status: planned.** Implemented today (Phase 8e): tufts of six straight pointed blades, 13 cm tall, 22 tufts per square meter, drawn within 28 m, 0.7 m bare margin at every edge, a light sway, no blade shadows. It reads as sparse and unconvincing. Target: full, lush, **maintained** lawn, not meadow.
-- **Blades:** curved along their length, tapered to a point, with a few shapes (straight, leaning, folded) and widths, so a tuft is not six copies of one blade.
-- **Clumps and density:** clumps of uneven size and spacing that overlap, so no bare ground shows between tufts at walking height; density that holds up when looking along the lawn, not only down at it.
-- **Height and silhouette:** modest height variation with a soft, uneven top line against paths and the sky; no tall stragglers.
-- **Color:** one family of greens matched to the lawn texture underneath; darker at the base, no bright or yellow tips.
-- **Shading:** blades darken toward the ground and where clumps are dense, and take the sun's direction, so the lawn has depth. Shadows from buildings and trees must still fall across it.
-- **Wind:** slow, gentle waves that move across a lawn together rather than each blade jittering alone.
-- **Near to far:** blades fade into the lawn texture with matching color and brightness at the hand-over distance, by day and by night; no visible ring around the player.
-- **Edges:** blades reach the real lawn edge. The bare margin shrinks to what is needed to keep blades off paving (target about 0.2 m), using a finer lawn map near the camera if the 1 m map is the limit.
-- **Kept:** no blades on paths, paving, buildings, water, or planting beds; one shared shape set drawn by instancing; detail by distance; settings in `GRASS`, with a quality level (low, medium, high).
-- **Success is not "the density and height numbers went up."**
-- ✅ **Done when:** matching before/after views from the same camera spots (at least McCarthy Quad at walking height, Alumni Park along a path edge, and one lawn from 40 m) in daylight and, once Phase 12 exists, at night, show full lawn with no bare soil pattern, no margin stripe, and no bright tips; and measured frame rate, draw calls, and triangles for those views are recorded beside the "before" figures and stay inside section 6's budget.
+**Status: implemented; visually verified in daylight from fixed camera spots. Night views wait for Phase 12.** Target: the supplied reference picture (`Additional Source Imagery/Grass references/`, not shipped): a dense, soft carpet of broad, curved, stylized blades in cohesive medium greens. Maintained lawn, not meadow.
+
+**How it works** (`src/grass.js`, `src/grass-blades.js`, `src/grass-lawn-map.js`; settings `GRASS` in `config.js`)
+- **Blades:** each is a strip in three pieces narrowing to a point, a little narrower at the ground, widest a third of the way up, curving over toward its tip. A clump has 7 blades that differ in height, width, lean, curve, and facing and stand at uneven spots, so clumps overlap instead of reading as identical stars. 5 triangles a blade, 35 a clump.
+- **One shared clump** drawn by instancing in a single draw call. Each clump gets its own place, height, turn, width, and tint from its position, so a lawn is the same on every visit. Height also varies gently across a lawn in patches several meters wide.
+- **Size:** about 18 cm for the tallest blade of a clump (plus or minus 28%), 7 cm wide at most: above the shoe, well below the knee.
+- **Where:** a lawn map at 0.5 m (was 1 m) built from the painted ground layers, cleared under paths, plazas, beds, water, artificial turf, buildings, fountains, and furniture. A clump needs lawn 0.3 m to every side, so the bare strip along edges is about 0.3 to 0.5 m instead of 1 m or more. Blades may lean a few centimeters over a path edge.
+- **Color and light:** blades are lit like the lawn under them, darker at the base and lighter at the tip (no bright tips), and the same on both faces (the old blades went dark seen from behind). Each blade's lighting direction is mostly "up", tipped toward its bend, so blades differ slightly from each other. Blades carry the same slow light and dark patches as the lawn texture. They receive shadows and cast none.
+- **Ground:** the lawn color and its texture strokes were deepened from `#7FAF5F` to `#62994E` so ground and blades read as one surface. This also makes lawns a richer green in map view.
+- **Wind:** slow waves cross a lawn together, with each clump slightly out of step; tips sway about 9% of blade height.
+
+**Range and detail (extended 2026-12-01)** (`src/grass-patches.js`, `src/grass-shader.js`)
+- **Fixed patches.** Grass is kept in fixed 32 m squares of ground. A patch's clumps are worked out once from its position (about 1 ms) and handed to the graphics card once; moving around never repacks them, it only changes how many of a patch's clumps are drawn. Off-screen patches are skipped, with bounds that allow for blade height and sway. The lawns around the starting spot are prepared during loading, and around the destination of any teleport or map-to-walk switch before the next frame, so no lawn is shown bare; otherwise a ring one patch beyond the visible range is prepared a little each frame (at most 3 ms).
+- **Three distances, centered on the player** (on the camera only in map view), so swinging the camera changes nothing:
+  - *Near:* every clump, detailed (7 curved blades, 35 triangles).
+  - *Middle:* fewer clumps, each a simple form (the first 3 blades of the same clump, one piece fewer, 45% wider: 9 triangles), spread wider and a little taller as they thin, so the lawn stays covered. Each clump changes from detailed to simple at its own distance within a 7 m band, and exactly one form of a clump is ever drawn, so nothing doubles and nothing swaps all at once.
+  - *Far:* the lawn texture alone. The last clumps have already taken the lawn's color and fade out over the final sixth of the range.
+- **Thinning:** every clump has a fixed rank; clumps leave one at a time as distance grows, each shrinking away over a broad band. There is no instance limit that could leave a bare sector: each patch holds all of its own clumps.
+- **Map view:** simple clumps only, measured from the camera in three dimensions, so none are drawn from above the far distance.
+- **Quality levels** (`GRASS.quality`, `GRASS.levels`):
+
+| | Clumps per m² nearby | All clumps to | Detailed to about | Visible to | Blades (detailed / simple) | Patches remembered |
+|---|---|---|---|---|---|---|
+| low | 13 | 6 m | 11 m | 40 m | 6 / 2 | 36 |
+| **medium (default)** | 20 | 8 m | 16 m | **70 m** | 7 / 3 | 64 |
+| high | 26 | 10 m | 22 m | 90 m | 8 / 3 | 96 |
+
+  At the detailed distance half the clumps remain (55% on high); at the far distance about a tenth.
+
+**Measured** (MacBook Pro, Apple M5, 16 GB, Chrome 158 headless with the frame-rate cap off; McCarthy Quad; only this one machine)
+
+*Range extension, same script before and after (frame time in milliseconds; "before" is the 28 m version, two runs):*
+| | Before (28 m) | After (70 m) |
+|---|---|---|
+| Standing: average / 95th percentile / worst | 7.4 to 8.0 / 9.3 to 10.1 / 10.8 to 15.3 | 7.2 / 8.9 / 11.2 |
+| Walking | 8.3 to 8.6 / 12.4 to 12.9 / 25 to 28 | 7.7 / 9.9 / 16.7 |
+| Sprinting | 8.4 to 8.6 / 12.1 / 28 to 29 | 7.1 / 9.6 / 17.4 |
+| Turning the camera | 8.3 to 8.4 / 11.1 to 12.6 / 29 to 38 | 7.3 / 9.0 / 15.3 |
+| Map view from high up (no blades) | 6.8 to 8.1 | 5.5 |
+| Map view at 30 m | no blades | 5.3 average, 31,600 simple clumps |
+| Triangles sent, standing | 3.03 million | 3.32 million (up to 4.5 million in the heaviest view) |
+| Draw calls, walking | 183 to 187 | 196 to 201 |
+| Clumps drawn, standing | 18,900 | 39,000 detailed + 58,300 simple |
+| Grass memory | one 20,000-clump list, refilled as you move | 7.5 MB for 64 patches |
+| Worst frame after a teleport | not measured | 16.6 ms |
+
+Sustained cost did not rise on this machine, and the movement spikes (which came from refilling the clump list every meter) are gone. Run-to-run variation here is around 10%, so "no slower" is the safe reading, not "faster". Earlier measurements of the first overhaul against the original spikes: triangles 2.47 to 3.03 million walking, frame rate 60 capped both.
+
+**Limits**
+- One clump shape: variety comes from turning, stretching, and tinting it. Very close up, repeated shapes can be picked out.
+- Blades do not bend under the character or cast shadows on each other; depth between blades is suggested by the darker bases only.
+- **Draw calls are at the 200 budget** (196 to 201 walking): each patch in view costs one or two. Larger patches would cut that but send more hidden clumps.
+- **Hidden clumps still cost a little:** a patch near the player sends all its detailed clumps even though those past about 19 m are shrunk to nothing, so the triangle count overstates what is visible. Splitting near patches into quarters would trim this; not done.
+- **Only tested on one fast laptop.** On a slower machine use `low`; that has not been measured.
+- Clumps still shrink in and out one by one in the middle distance as you move. It is spread out and small on screen, but it is there.
+- Colors are a little more saturated than the reference picture, to sit with the campus palette.
+- Night appearance and the before/after views at night are not checked (no night yet). Motion was judged from still frames, not watched live.
+- ✅ **Done when:** matching before/after views (walking on McCarthy Quad, looking down at the character, low across the lawn, a lawn edge, shade in Alumni Park, map view) show full lawn with no bare-soil pattern, no wide margin stripe, and no bright tips; and frame rate, draw calls, and triangles are recorded beside the "before" figures and stay inside section 6's budget. Night views to be added with Phase 12.
 
 ### Phase 12: Campus clock and day/night
 **Status: planned.** Today the sun is fixed at one afternoon position (`SUN` in `config.js`).
@@ -492,7 +546,7 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 **Discovery titles**
 - On approaching a building or entering a recognizable area, a brief title appears on screen, for example "Doheny Memorial Library" with "DML · University Park Campus" beneath. Gentle fade in, short hold, fade out. Tasteful and small enough not to block the view.
 - Names come from the building identities already stored (USC code and name), with a hand-edited table of overrides for better names, areas that are not buildings (McCarthy Quad, Hahn Plaza, Alumni Park, USC Village), and places to skip.
-- **Triggers:** entrances (USC publishes a building-entrance layer; not yet downloaded), footprints with a margin, or hand-drawn discovery zones. Never the building's center point alone.
+- **Triggers:** entrances (USC's building-entrance layer, now saved as `usc-entrances.geojson`), footprints with a margin, or hand-drawn discovery zones. Never the building's center point alone.
 - **Close neighbours:** the zone the player is inside wins; otherwise the nearest entrance ahead of the player; landmarks outrank ordinary buildings; one title at a time.
 - **No repeats:** a larger distance to leave a place than to enter it, and a cooldown before the same place can be announced again.
 - Works the same on foot and by bike (a faster arrival must not skip or stack titles). Arriving from map view announces the place once the drop finishes.
@@ -513,8 +567,103 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 - Simple arcade handling, not a physical bicycle simulation. Does not depend on NPC routing.
 - ✅ **Done when:** the toggle and key mount and dismount, the rider looks right from the side and behind, a lap of Trousdale is faster by bike than on foot, the bike cannot enter a building or climb stairs, and movement checks cover mounting space, stairs, slopes, and speed.
 
-### Phase 16: NPC routing and a small demonstration
-**Status: planned.** A walkable network from the saved paths, plazas, and Phase 10's stairs; route finding between two places; a handful of students walking routes using the existing character and movement code, avoiding walls and each other simply.
+### Phase 16a: Navigation foundation for future characters
+**Status: implemented and tested; a sample of routes visually verified.** This is groundwork only. Normal play looks and behaves exactly as before: no students were added, nothing on the map changed, and none of this loads unless asked for.
+
+**Pieces** (`src/nav/`; none of it draws, reads keys, or knows the time)
+- **Network** (`network.js`, `tags.js`): junctions and connections made from `paths.geojson`, plus the 32 service roads the map tags as open to walkers (`foot=yes` or `designated`). Ordinary vehicle roads are never used. Ways are joined only where they share a map point exactly; paths that run side by side, merely cross, or cross on different levels stay apart. Each connection keeps its map way id and useful tags. Ways tagged private or customers-only are kept but marked restricted and not used by default.
+- **Checked against the game** (`validate.js`, `walk-test.js`): every connection is walked in both directions by the game's own mover against the game's own walls, fountains, furniture, and walkable surfaces. Result per connection: usable, blocked (with what stopped the walker), unsupported (steps, bridges, tunnels, other levels the game has no surface for), or outside the map. Nothing is repaired to make it connect.
+- **Destinations** (`destinations.js`): a building is kept apart from its doors. Each building has categories with their source (residential, academic, library, study, dining); each door ("access point") has a source, a status, and a confidence. Outdoor gathering places arrive at mapped path junctions on or inside their outline.
+- **Doors** come from USC Facilities' surveyed entrance points (`usc-entrances.geojson`, 1,795 doors for 167 buildings, fetched by `npm run fetch-usc-gis`). A door is **verified** only when a short approach from just outside it to a usable path has been walked both ways (`approach.js`). It is **provisional** (shown for inspection, never routed to) when USC records it on another floor level or when it can only be reached across planting. It is **unresolved** when no walkable line to a path was found, and **excluded** when USC marks it emergency exit, exit only, staff only, storage, or utility. No door is invented and none is joined through a wall.
+- **Routes** (`route.js`, `navigation.js`): shortest by distance, from an arrival point to an arrival point, never to a building's middle or nearest wall. Failures carry a reason: unknown destination, no door data, no verified door, door not verified, place unresolved, or disconnected (with what separates the two ends).
+- **Corrections** (`overrides.js`): blocked connections, confirmed missing links, door corrections, curated categories, and the list of outdoor places, kept apart from the map data and each with its reason. Today it holds one curated category (Tutor Campus Center: dining) and six places; no links or blocks were needed.
+- **Generated file:** `npm run nav` (`scripts/build-nav.mjs`) builds the game's real collision world without a browser and writes `public/data/nav.json`. Running it again gives the same file. Re-run it after changing buildings, landmarks, or map data; `npm run check` fails if the saved file is stale.
+
+**Classrooms and dorm rooms.** No saved data has room numbers, floors, or indoor routes, and interiors are not modeled. So a future classroom belongs to its academic building and a future dorm room to its residential building, as a label only: `navigation.room('usc/THH', '101')`. A route to it ends at one of that building's verified doors and says the interior is not modeled. Going inside is a later feature and must not be an unexplained jump. Outdoor routing and indoor navigation are separate; only the first exists.
+
+**Numbers today** (from `npm run nav`)
+| | |
+|---|---|
+| Mapped network | 1,296 junctions, 71.7 km |
+| Usable in the game | 52.1 km; 1,501 connections walkable, 28 blocked, 73 unsupported, 86 outside the map |
+| Doors | 849 verified, 325 provisional, 389 unresolved, 232 excluded |
+| Buildings with a verified door | 146 of 176 listed: 62 of 67 academic, 23 of 41 residential, all 3 libraries, both dining |
+| Places | McCarthy Quad, Alumni Park, Hahn Plaza, Associates Park, Pardee Plaza, USC Village fountain plaza |
+
+**Unresolved** (reported, not patched)
+- **Steps:** the map has 46 flights of steps. The game has a stair surface for none of them (Doheny's modeled steps are not a mapped way; its doors are reached by their own walked approach). 41 are level ground in the game and 5 are blocked; all are left unusable until Phase 10 gives them surfaces or an override confirms one.
+- **Other levels:** 27 bridge, tunnel, and raised or sunken connections have no surface in the game.
+- **Blocked by the game's own shapes:** 28 connections, including three under Dauterive Hall's arcade, three around the Dick Wolf Drama Center, and one through a Tutor plaza table. Listed by `npm run nav -- --report`.
+- **Buildings with a category but no verified door:** 23, among them College Residence Hall, Cardinal 'n' Gold, Regent, Terrace, and Helena Apartments, Hedco Neurosciences, and Stauffer Hall; ten have no surveyed doors at all (for example Hoover Street Residence).
+- **Three buildings** (Bing Theatre, Hebrew Union College, King Stoops Hall) have verified doors on small pieces of network cut off from the main area; routes to them fail as "disconnected".
+- **Categories** are only as good as the map tags and building names. "Academic" means a university building that is not a service building; whether it holds classrooms is not in the data. Dining is known for two buildings only.
+- **Not handled:** open plazas are crossed only along mapped paths; trees are not obstacles (they are not in the game either); routes ignore crowds, bikes, and time of day.
+
+**Development tools** (off by default, absent from normal play)
+- Add **`?nav`** to the page address. An overlay shows junctions, connections colored by status, doors by status, place arrivals, and names with categories; a panel picks two destinations, shows the route or the reason there is none, and can send one blue test character along it with the game's ordinary movement ("Walk it" / "Run it"). From the console: `__nav.route(a, b)`, `__nav.walk(a, b)`.
+- `npm run check-nav` runs the navigation checks and lists the routes it walked.
+
+**Verification**
+- *Tested* (`scripts/check-nav.mjs`, 59 checks, part of `npm run check`): junction rules, levels staying apart, access rules, blocked paths, door approaches, repeatable generation, failure reasons, classroom handling, and 9 real routes walked end to end in both directions: Birnkrant to Taper Hall, Taper Hall to Doheny, Doheny to McCarthy Quad, Elisabeth von KleinSmid Residence Hall (EVK) to Seeley G. Mudd, McCarthy Honors College to Taper Hall, Parkside Apartments to Leavey, Leavey to Alumni Park, Tutor Campus Center to Hahn Plaza, Waite Phillips Hall to Tutor Campus Center.
+- *Visually verified in the browser with the test character:* Doheny to McCarthy Quad and back (ending on the terrace at the door, 1.8 m up), Birnkrant to Taper Hall and back, McCarthy Honors College to Taper Hall, Taper Hall to Doheny. The other routes and the remaining 840-odd doors were checked by the automated walk only, not watched.
+- ✅ **Done when:** routes between a verified residential door, academic door, library door, and gathering place are found, walked by the game's mover in both directions, and every failure names its reason; with `?nav` absent the game is unchanged.
+
+### Phase 16b: Student appearance catalog and generator
+**Status: implemented and tested; a 20-student sample visually verified in the preview.** Appearance only. No students walk the campus yet, and normal play is unchanged: the player looks and moves exactly as before, and nothing here loads unless the preview is opened.
+
+**The mannequin.** Generated students are the player's own figure (`src/character/`): the same skeleton, joints, and animation (idle, walk, run, jump, fall, land). Hair, clothes, shoes, and extras are recipes laid over that skeleton, so every combination animates the same way. The player's default look (cardinal hoodie, gold USC, jeans, white sneakers, charcoal backpack) is the catalog's original recipes and is unchanged.
+
+**Files**
+- `catalog.js`: the versioned catalog (`CATALOG_VERSION` 1), plain data with stable ids. Each entry names the recipe it uses, how common it is, and what it cannot be combined with.
+- `appearance.js`: makes, checks, saves, and reads student records. No drawing.
+- `recipes-hair.js`, `recipes-clothes.js`, `recipes-extras.js`: the shapes. `parts.js`: shared helpers and everything shared between characters. `model.js`: assembles one figure. `student.js`: record in, character out.
+
+**A student record** is plain data, separate from the catalog and from anything about schedules, routes, or identity:
+`{ schema: 1, catalog: 1, id: "student-<seed>", seed, options: { presentation, height, build, skin, hairColor, hairstyle, top, topColors, bottom, bottomColors, shoes, shoeColors, backpack, backpackColors, accessory } }`
+- `generateAppearance(seed, overrides)` makes one; the same seed always gives the same record. Each choice is drawn from the seed and that choice's own name, so a student never depends on how many others were made or in what order. `generateGroup(seed, n)` makes a group; student 7 is the same whether 8 or 80 are made.
+- Overrides fix chosen options (`{ top: 'hoodie', topColors: 'usc-cardinal' }`); the rest stay seeded. Choices that cannot go together are refused with the reason.
+- `exportAppearance` / `importAppearance` save and load. `createStudent(record)` rebuilds the same student. A saved record naming an option that no longer exists falls back to that slot's first catalog entry and reports it; `{ strict: true }` refuses instead.
+
+**What is in the catalog**
+| | Options |
+|---|---|
+| Skin tones | 8, light to deep |
+| Hair colors | 9: black, soft black, dark brown, brown, light brown, auburn, dark blonde, blonde, gray |
+| Hairstyles | 8: short swept, buzz, short curly, full curls, medium wavy, long straight, ponytail, top bun |
+| Tops | 5: USC hoodie, crewneck sweatshirt, T-shirt, light jacket open over a shirt, quilted vest over long sleeves |
+| Top colors | 20 sets: 5 USC merchandise (cardinal, gold, white, black, gray, each with contrasting USC lettering), 9 plain, 6 two-color sets for the jacket and vest |
+| Bottoms | 4: jeans, trousers, shorts with socks, joggers; 12 colors |
+| Shoes | 4: sneaker, high-top, slip-on, ankle boot; 7 colors |
+| Backpacks | none, classic, slim; 6 colors |
+| Accessories | none, glasses, baseball cap (cardinal or black), headphones round the neck |
+| Height | 5 steps, 1.61 to 1.89 m |
+| Build | slim, average, broad |
+| Presentation | masculine, feminine, androgynous |
+
+- **Presentation changes only shoulder and hip width.** It never chooses skin tone, hair, clothes, colors, or accessories, and it says nothing about a student's identity; a check confirms every presentation gets every hairstyle and top.
+- **Outfits are chosen from curated color sets**, never random colors. Lettering appears only on merchandise colors on tops that carry it (hoodie, crewneck, T-shirt); about two students in five wear USC merchandise. Top and bottom are not the same color family (black and gray excepted).
+- **Rules that prevent bad fits:** no cap over full curls, a bun, or the wavy bob; no headphones with a hood or the vest's high collar; no boots with shorts; boots take leather colors only.
+
+**Fit and size**
+- Height is the whole figure scaled uniformly, so joints stay in proportion and feet stay on the ground; the animation is told distances in the figure's own measure so taller and shorter students do not slide. Build widens torso and limbs; presentation moves the shoulders and hips slightly. Joint heights are identical for everyone.
+- **Movement and collision are not changed and are the same for everyone:** radius 0.3 m, height 1.75 m (`PLAYER`). A 1.89 m student is a slightly taller picture on the common body. Future NPC code should use the common size for movement and may need the visual height only for head clearance and camera framing.
+- Under a cap, hair on top of the head is left out so nothing pokes through.
+
+**Cost** (measured in the preview and by the check)
+- One student: 13 to 15 meshes (one per moving part, plus lettering), so about 14 draw calls, doubled when shadows are drawn; 5,400 to 9,500 triangles.
+- Shared by all characters: one body material, one lettering image per lettering color (two in use), and one copy of each distinct part shape. Twenty students used 179 part shapes; 120 used 915, so sharing helps most for shoes, limbs, and popular outfits and less for heads.
+- Twenty students with shadows: 535 draw calls, 299,000 triangles. That is fine for a preview and too much for a crowd inside the 200-draw-call budget: a crowd will need merged or instanced bodies and simpler distant figures. Not built.
+
+**Preview (development only):** open the page with **`?students`** (optionally `&seed=anything`). It replaces the campus with a plain room, uses its own camera and drawing surface, and never starts the game, so it cannot conflict with play or with `?nav`. It shows 20 students from one seed; drag to turn, scroll to zoom, click a student to inspect it alone with its record; Front / Side / Rear views; Idle / Walk / Run in place; Regenerate or New seed; Export selected or all; paste a record and "Load record from box" to recreate a student. From the console: `__students.regenerate(seed)`, `.select(i)`, `.make(i, seed, overrides)`, `.export()`.
+
+**Verification**
+- *Tested* (`scripts/check-appearance.mjs`, 80 checks, part of `npm run check`): catalog references and compatibility, lettering contrast, repeatable generation, independence from creation order, overrides and refusals, saving and loading, unknown saved options, variety across a fixed sample of 20 and a survey of 400, and for 120 built students: full joint set, common joint heights, shoes on the ground, hair on the head.
+- *Visually verified* in the preview: the 20 students of seed `usc-2026` from front and rear, all 8 hairstyles from three sides, glasses, caps, and headphones, walking and running in place, and a save-and-reload that recreated the same student. Pictures: `reference/screenshots/students/` (not published).
+- *Not verified:* every one of the many possible combinations; jumping and landing on generated students (the animation is shared, but it was not watched); long hair against a backpack and the ponytail are stylized and can touch the collar or pack when the head turns.
+- ✅ **Done when:** a seed or a saved record rebuilds the same student, the catalog checks pass, and the preview shows 20 visibly different, well-fitting students animating on the common skeleton, with normal play unchanged.
+
+### Phase 16c: Visible students
+**Status: planned.** A handful of students, generated by Phase 16b, walking routes from Phase 16a with the existing movement code, avoiding each other simply. Needs a cheaper way to draw many figures (see Phase 16b, Cost).
 - ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget.
 
 ### Phase 17: NPC routines on the clock
@@ -528,7 +677,7 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 - Hover/click a building to see its name (building identities are already stored from Phase 2)
 - Street name labels
 - Footstep sounds
-- A menu for changing the character's look
+- A menu for changing the character's look (the Phase 16b catalog could supply its options)
 - Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues
 - Swap the code-built character for an animated model file
 - Clip the map to a polygon that follows the real streets instead of a rectangle
@@ -539,7 +688,7 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 - **Overall feel:** warm, sunny, slightly stylized. Clean, not photorealistic.
 - **Palette:**
   - Brick walls `#B5563C`, stone trim `#E8DCC4`, roofs `#8C4A32`
-  - Grass `#7FAF5F`, asphalt `#4A4A4E`, paths/plazas `#D8CFC0`
+  - Grass `#62994E` (deepened in Phase 11; was `#7FAF5F`), asphalt `#4A4A4E`, paths/plazas `#D8CFC0`
   - Sky `#BFD9F2`, water `#5FA8D3`
   - Accent (signage, UI): cardinal `#990000` and gold `#FFCC00`
 - **Lighting:** the default look is sun from the southwest around 4 p.m. for long, warm shadows. Once the campus clock exists (Phase 12) this is the starting time, and the rest of the day and night keep the same warm, slightly stylized feel.

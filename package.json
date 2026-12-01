@@ -9,10 +9,13 @@
     "preview": "vite preview",
     "fetch-osm": "node scripts/fetch-osm.js",
     "fetch-usc-gis": "node scripts/fetch-usc-gis.js",
-    "check": "node scripts/check-vegetation.js && node scripts/check-movement.mjs && sh survey/check.sh",
+    "check": "node scripts/check-vegetation.js && node scripts/check-movement.mjs && node scripts/check-nav.mjs && node scripts/check-appearance.mjs && sh survey/check.sh",
     "check-movement": "node scripts/check-movement.mjs",
     "survey": "sh survey/run.sh",
-    "statues": "node scripts/build-statues.mjs"
+    "statues": "node scripts/build-statues.mjs",
+    "nav": "node scripts/build-nav.mjs",
+    "check-nav": "node scripts/check-nav.mjs --routes",
+    "check-appearance": "node scripts/check-appearance.mjs --report"
   },
   "dependencies": {
     "three": "^0.187.0"

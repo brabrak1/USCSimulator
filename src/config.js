@@ -92,7 +92,7 @@ export const COLORS = {
   stone: '#E8DCC4', // trim bands and window frames
   roof: '#8C4A32',
   concreteWall: '#CFC8BA', // stadiums, parking structures
-  grass: '#7FAF5F',
+  grass: '#62994E',
   asphalt: '#4A4A4E',
   paving: '#D8CFC0', // paths and plazas
   water: '#5FA8D3',
@@ -177,8 +177,8 @@ export const SEASON_BLOOM = { jacaranda: '#9382C9' };
 
 // Flat planting surfaces from USC's landscape layer
 export const LANDSCAPE_COLORS = {
-  Turf: '#7FAF5F', // same as the palette grass
-  'Artificial Turf': '#6FA868', // a little cooler and more even than real lawn
+  Turf: '#62994E', // same as the palette grass
+  'Artificial Turf': '#5C9A5E', // a little cooler and more even than real lawn
   'Ground Cover': '#5F8F4E', // low leafy planting, darker than mown grass
   Shrubs: '#5A7F48', // the bed under the shrubs
   Flowers: '#6B5A45', // soil showing between flowers
@@ -187,16 +187,31 @@ export const LANDSCAPE_COLORS = {
 };
 export const FLOWER_COLORS = ['#B3262B', '#F2C230', '#F4F1E6']; // cardinal, gold, white
 
-// Grass blades drawn near the camera on real lawns (src/grass.js). The lawn
-// texture underneath is unchanged and is all that shows from far away.
+// Grass blades drawn near the camera on real lawns (src/grass.js): broad,
+// curved blades in overlapping clumps. Farther away only the lawn texture shows.
 export const GRASS = {
-  height: 0.13, // meters: a mown campus lawn seen from walking height, not a meadow
-  heightVariation: 0.4, // each tuft is up to this share shorter or taller
-  bladeWidth: 0.03, // meters, at the base
-  tuftsPerSquareMeter: 22, // six blades per tuft
-  near: 10, // meters from the camera: full density inside this distance
-  far: 28, // blades have shrunk to nothing by this distance
-  margin: 0.7, // meters kept clear along paths, plazas, beds, water, and walls
-  maxTufts: 32000, // hard limit on tufts drawn at once
-  wind: 0.012, // meters of sway at the tip; 0 turns it off
+  quality: 'medium', // 'low', 'medium', or 'high' (see levels below)
+  height: 0.18, // meters, typical tallest blade of a clump: above the shoe, well below the knee
+  heightVariation: 0.28, // each clump is up to this share shorter or taller
+  bladeWidth: 0.068, // meters at the base: broad, stylized blades
+  clumpRadius: 0.13, // meters: blades stand scattered within this distance of the clump's middle
+  margin: 0.3, // meters of lawn a clump needs around it; keeps blades off paths, beds, and walls
+  wind: 0.09, // tip sway as a share of blade height; 0 turns it off
+  farWiden: 1.5, // how much wider the remaining clumps grow where the lawn is thinned most
+  simpleWiden: 1.45, // the simple (middle-distance) clump has fewer blades, each this much wider
+  blend: 7, // meters over which clumps change from detailed to simple, each at its own distance
+  patch: 32, // meters: grass is kept in fixed squares of this size (grass-patches.js)
+  colors: { base: '#3E7A3C', middle: '#52904A', tip: '#70AB60' }, // dark at the ground, lighter at the tip; no bright tips
+  // Quality levels. Distances are meters from the player.
+  //   clumpsPerSquareMeter  density nearby
+  //   full        every clump is drawn inside this distance
+  //   detail      clumps change from detailed to simple around here; by here keepMid of them remain
+  //   far         the last clumps (keepFar of them) fade out here; beyond is lawn texture only
+  //   blades / simpleBlades   blades in the detailed and the simple clump
+  //   maxPatches  how many squares of grass are remembered (memory limit)
+  levels: {
+    low: { clumpsPerSquareMeter: 13, full: 6, detail: 11, far: 40, keepMid: 0.5, keepFar: 0.12, blades: 6, simpleBlades: 2, maxPatches: 36 },
+    medium: { clumpsPerSquareMeter: 20, full: 8, detail: 16, far: 70, keepMid: 0.5, keepFar: 0.1, blades: 7, simpleBlades: 3, maxPatches: 64 },
+    high: { clumpsPerSquareMeter: 26, full: 10, detail: 22, far: 90, keepMid: 0.55, keepFar: 0.12, blades: 8, simpleBlades: 3, maxPatches: 96 },
+  },
 };

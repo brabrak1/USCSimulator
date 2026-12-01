@@ -60,6 +60,22 @@ const LAYERS = [
     fields: ['TYPE', 'PLANT_LEVEL'],
     properties: (a) => ({ type: clean(a.TYPE), plantLevel: clean(a.PLANT_LEVEL) }),
   },
+  {
+    // One point per door, as surveyed by USC. Used by the navigation network
+    // (src/nav/), never drawn. `level` is the floor the door opens onto
+    // ("1" = ground floor); `note` marks doors not meant for arriving
+    // (emergency exits, staff-only, storage, utility).
+    service: 'BuildingEntrance',
+    file: 'usc-entrances.geojson',
+    fields: ['TYPE', 'BLD_CODE', 'ACCESS_LVL', 'WHEEL_CHAIR_ACCESS', 'NOTE'],
+    properties: (a) => ({
+      code: clean(a.BLD_CODE),
+      level: clean(a.ACCESS_LVL),
+      door: clean(a.TYPE), // AUTO or MANUAL
+      wheelchair: clean(a.WHEEL_CHAIR_ACCESS),
+      note: clean(a.NOTE),
+    }),
+  },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -165,7 +181,10 @@ async function fetchLayer(layer) {
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const summary = [];
-  for (const [i, layer] of LAYERS.entries()) {
+  // To refresh only some files, name them: npm run fetch-usc-gis -- usc-entrances.geojson
+  const only = process.argv.slice(2);
+  const wanted = only.length ? LAYERS.filter((layer) => only.includes(layer.file)) : LAYERS;
+  for (const [i, layer] of wanted.entries()) {
     if (i > 0) await sleep(PAUSE_MS);
     console.log(`Fetching ${layer.file}...`);
     const { features, skipped } = await fetchLayer(layer);

@@ -15,7 +15,7 @@ import { createFurniture } from './furniture.js';
 import { createGrass } from './grass.js';
 import { createCollision } from './controls/collision.js';
 import { createWalkSurfaces } from './player/walk-surfaces.js';
-import { PLAYER } from './config.js';
+import { PLAYER, START } from './config.js';
 
 const TIMEOUT = 30000; // ms before a stage that never answers is given up on
 // Share of the loading bar each stage is worth (they add up to 100)
@@ -98,6 +98,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
       grass = createGrass({ ground, outlines });
       add(grass.mesh, { cast: false });
       grass.finish();
+      grass.prepare(START.x, START.z); // the lawns around the starting spot are ready before anything is shown
     } catch (error) {
       console.error('Grass blades could not be prepared; lawns are shown flat.', error);
       grass = null;

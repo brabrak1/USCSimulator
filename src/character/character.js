@@ -13,10 +13,19 @@ export function createCharacter(look = {}) {
   const model = buildModel(look);
   const animator = createAnimator(model.joints);
   animator.update(0, { moved: 0, grounded: true, vy: 0 });
+  // A taller or shorter figure is the same skeleton scaled, so its stride
+  // covers proportionally more or less ground: the animation is told the
+  // distance in the figure's own measure, which keeps feet from sliding.
+  const scale = model.look.scale;
+  const scaled = { moved: 0, grounded: true, vy: 0, landed: false, landingSpeed: 0 };
   return {
     group: model.group,
     look: model.look,
-    update: (dt, motion) => animator.update(dt, motion),
+    update(dt, motion) {
+      if (scale === 1) return animator.update(dt, motion);
+      scaled.moved = motion.moved / scale; scaled.grounded = motion.grounded; scaled.vy = motion.vy; scaled.landed = motion.landed; scaled.landingSpeed = motion.landingSpeed;
+      return animator.update(dt, scaled);
+    },
     get status() { return animator.status; },
     dispose: model.dispose,
   };

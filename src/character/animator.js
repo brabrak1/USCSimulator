@@ -3,7 +3,7 @@
 // Driven only by what the body actually did (meters covered, on the ground
 // or not, vertical speed), never by which keys are held: pushing into a wall
 // covers no ground, so the legs stop.
-import { BODY } from './model.js';
+import { BODY } from './parts.js';
 import { WALK_SPEED, RUN_SPEED } from '../config.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

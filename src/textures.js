@@ -146,7 +146,7 @@ function grassTexture(relief) {
   const random = makeRandom(19);
   ctx.fillStyle = relief ? '#707070' : COLORS.grass;
   ctx.fillRect(0, 0, size, size);
-  const greens = ['#6FA052', '#8FBD6C', '#79A85A', '#86B463', '#74A257', '#93C070'];
+  const greens = ['#568C45', '#72A85C', '#5E9449', '#699F52', '#5A9047', '#78AC60'];
   ctx.lineCap = 'round';
   for (let i = 0; i < 16000; i++) {
     const x = random() * size, y = random() * size;

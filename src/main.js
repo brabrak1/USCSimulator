@@ -285,14 +285,29 @@ renderer.setAnimationLoop(() => {
     }
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
   }
+  navDev?.update(dt); // development only (?nav); null in normal play
   waterTime += dt;
   campus.updateWater(waterTime);
-  campus.grass?.update(camera.position, waterTime);
+  // Grass detail is centered on the player when walking, on the camera otherwise
+  const walking = state === 'exploring' && mode === 'walk';
+  campus.grass?.update(walking ? walkControls.position : camera.position, waterTime, walking ? 'walk' : 'map');
   drawFrame();
   stats?.frame();
 });
 
-load();
+// Development only: ?students opens the student appearance preview instead of
+// the campus (src/character/dev/preview.js). The game itself never starts then.
+if (query.has('students')) import('./character/dev/preview.js').then(({ startPreview }) => startPreview());
+else load();
+
+// Development only: add ?nav to the address to see the walking network that
+// future campus characters will use (src/nav/). Nothing of it loads otherwise.
+let navDev = null;
+if (query.has('nav')) {
+  import('./nav/dev/index.js').then(({ startNavDev }) => {
+    navDev = startNavDev({ scene, camera, mapControls, get campus() { return campus; } });
+  });
+}
 
 // For checking things from the browser console: add ?debug to the address
 if (query.has('debug')) {
