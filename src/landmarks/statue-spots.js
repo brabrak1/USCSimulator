@@ -2,7 +2,8 @@
 // The model files are made by scripts/build-statues.mjs from the scene in
 // source-assets/usc-models.glb. Every file's front points along +z, so
 // `facing` here is the only thing that decides which way a statue (and the
-// pedestal built for it) faces.
+// pedestal built for it) faces. `modelFront` is a separate correction for a
+// file whose front is not +z; it is 0 for all of them.
 // x, z: scene meters. top: height of the base the statue stands on.
 // facing: the direction the statue's front points, as a turn in radians
 // (0 = south, pi/2 = east). height: the statue's own height in meters.
@@ -13,14 +14,22 @@ export const STATUE_SPOTS = {
     file: '/models/tommy-trojan.glb',
     x: 0, z: 0, // OpenStreetMap node 2305853438 (the map's origin)
     top: 3.45,
-    // Faces campus north, up Hahn Plaza, with Bovard on his left and Trousdale
-    // on his right. Evidence (text, not photos I could view): a 1937 photo
-    // caption puts the torch, which USC says is on the back of the pedestal,
-    // on its south side, and usc.edu describes Bovard to his left and
-    // Trousdale to his right. Until Phase 8g this was 1.0814 (campus east).
-    facing: 1.0814 + Math.PI / 2,
+    // The side of the monument under his chest (the long pedestal face with
+    // the scholars relief) faces campus south-east, diagonally across Hahn
+    // Plaza toward the crossing of Trousdale Parkway and Childs Way. He
+    // strides, looks, and points sword and shield to his own left, which is
+    // campus north-east. Bovard's south end is behind him.
+    // Evidence: five photographs in reference/tommy-trojan/ taken from the
+    // south-east show his chest and that pedestal face square-on, with
+    // Bovard's south end wing and tower behind (see LANDMARKS.md, "Tommy
+    // Trojan's facing, corrected"). Earlier values, both wrong: 1.0814
+    // (campus east) and 1.0814 + pi/2 (campus north, which showed his back
+    // to the plaza).
+    // As a turn, 1.0814 is campus east and 1.0814 - pi/2 is campus south;
+    // this is halfway between the two.
+    facing: 1.0814 - Math.PI / 4,
     height: 2.75, // about 8 ft figure plus its bronze rock base
-    modelFront: 0,
+    modelFront: 0, // the file's chest side is +z and its base runs along x (measured: within 1 degree), so no correction
   },
   hecuba: {
     name: 'Hecuba',

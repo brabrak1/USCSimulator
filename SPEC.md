@@ -4,9 +4,13 @@
 
 **Goal:** A browser-based 3D model of USC's University Park campus that is recognizably USC and that you can **walk around at street level**, as well as view from above.
 
-**In scope:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **walking with collision** (third-person, with a first-person option), and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
+**In scope, built:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **walking with collision** (third-person, with a first-person option), jumping and some stairs, and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
 
-**Out of scope for now:** gameplay, NPCs, multiplayer, interiors, mobile/touch support, clickable buildings (see Stretch list).
+**In scope, planned** (see the roadmap in section 4): more walkable stairs, fuller grass, a campus clock with day and night, lamps at their real locations, a minimap, discovery titles, a rideable bicycle, then other people on campus (NPCs) and multiplayer.
+
+**Still out of scope:** building interiors, mobile/touch support, scored gameplay or quests, clickable buildings (see Stretch list).
+
+**Status words used in this document:** *planned* (not built); *partial*; *implemented* (the code exists); *tested* (an automated check covers it); *visually verified* (looked at in the running app and compared with the requirement). A phase's "Done when" line is the requirement, not evidence that it has been met.
 
 **Input devices:** must be fully usable with **a laptop trackpad and keyboard only**. No mouse, right-click, or scroll wheel required.
 
@@ -26,14 +30,18 @@
 ```
 usc-sim/
 ├── SPEC.md
+├── LANDMARKS.md             # evidence and open points for every hand-built landmark
+├── LAMP-RESEARCH.md         # streetlamp data sources compared (Phase 13); no lamps placed yet
 ├── index.html
-├── .env                     # Mapillary API token (git-ignored, NEVER committed)
+├── .env                     # Mapillary API token (git-ignored, NEVER committed); does not exist yet
 ├── reference/               # photos of each landmark, one folder each (git-ignored, NOT deployed)
 ├── scripts/
 │   ├── fetch-osm.js           # one-time download of campus data
 │   ├── fetch-usc-gis.js       # one-time download of USC Facilities GIS layers (buildings, trees, fountains, landscape)
 │   ├── check-vegetation.js    # checks the tree and planting data rules (npm run check)
-│   └── fetch-mapillary.js     # downloads reference photos near each landmark
+│   ├── build-statues.mjs      # makes the statue files from the supplied model
+│   ├── check-movement.mjs     # movement checks (npm run check)
+│   └── fetch-mapillary.js     # planned, never written
 ├── public/
 │   ├── data/                # saved GeoJSON files (OSM + usc-*.geojson), heights.json, building-overrides.geojson
 │   ├── textures/            # brick, stone, grass, asphalt, concrete
@@ -83,10 +91,10 @@ usc-sim/
     │   ├── input.js # keyboard as named actions (forward, sprint, jump...)
     │   ├── follow-camera.js # keeps the camera on a character
     │   ├── collision.js     # 2D collision against building outlines
-    │   └── fly-to.js        # smooth camera moves to landmarks
+    │   └── fly-to.js        # planned (Phase 9), not written
     └── ui/
         ├── hud.js           # landmark buttons, attribution, help overlay
-        └── compass.js
+        └── compass.js       # planned; replaced by the minimap's north mark (Phase 14)
 ```
 
 **Rule:** each file does one job. If a file passes about 300 lines, split it.
@@ -169,6 +177,8 @@ Collision uses whatever footprints are rendered. USC codes and names are attache
 
 Do these in order. Don't start the next phase until the current one meets its acceptance criteria. Commit to Git after each phase.
 
+**Where things stand:** Phases 0 to 8h are implemented, with the exceptions each phase lists (for example the Coliseum, Mudd Hall, and sloping ground). Automated checks (`npm run check`) cover vegetation data, the survey pipeline, and movement. Landmarks and the character were visually verified as recorded in `LANDMARKS.md`. Phase 9 onward is the roadmap near the end of this section.
+
 ### Phase 0: Setup
 - Install Node.js and Git; create the Vite project; create a GitHub repo
 - Blank Three.js scene with sky color, a ground plane, and a few test boxes
@@ -206,7 +216,7 @@ Two modes. Press **Tab** (or click the mode button) to switch.
 - **Third-person camera:** behind and slightly above the character (about 4 m back, 2 m up). If a building would come between the camera and the character, the camera pulls in closer so it never goes inside a wall.
 - **First-person camera:** eye height 1.7 m; the character is hidden
 - **Esc** releases the pointer; **Tab** returns to map view above your current position
-- **Collision:** campus is flat, so this is 2D. The character is a circle (radius 0.3 m) tested against building outline segments. On contact, slide along the wall instead of stopping dead. Use a simple grid so only nearby buildings are checked.
+- **Collision:** the ground is flat, so walls are tested in 2D (heights for stairs and terraces were added in Phase 8h). The character is a circle (radius 0.3 m) tested against building outline segments. On contact, slide along the wall instead of stopping dead. Use a simple grid so only nearby buildings are checked.
 - Can't walk outside the bounding box
 - Walk mode starts at a "you are here" spot on Trousdale Parkway near Tommy Trojan (set in `config.js`), shown as a marker in map view
 
@@ -366,7 +376,7 @@ Details and evidence are in `LANDMARKS.md` ("Phase 8g").
 - **Roofs seen from below:** `hipRoof` in `kit.js` can close its eaves (`soffit`). Fixes the Cinematic Arts pavilion roof that looked detached; also applied to New North and two towers.
 - **Dauterive Hall** (`src/landmarks/dauterive.js`), with its east arcade.
 - **Leavey Library:** the pool stands on two stone steps; the front frame is open beams on piers with planters.
-- **Statue facing:** every statue file faces +z; `facing` in `statue-spots.js` alone decides direction. Tommy Trojan now faces campus north.
+- **Statue facing:** every statue file faces +z; `facing` in `statue-spots.js` alone decides direction. Tommy Trojan's chest side faces campus south-east across Hahn Plaza, and he strides toward campus north-east (corrected from photographs; see LANDMARKS.md).
 - **Not added:** a "Hollywood-style sign" at Cinematic Arts. No reference for it was found.
 
 ### Phase 8h: Bloom Football Performance Center, the student character, jumping and stairs
@@ -384,26 +394,145 @@ Details and evidence are in `LANDMARKS.md` ("Phase 8g").
 - Character reference pictures: `reference/characters/` (not part of the built site). The pictures show another university's lettering; only proportions and style were used.
 - ✅ **Done when:** you can walk up Doheny's steps to its door, jump, and run back down, and the character reads as a USC student from every side
 
-### Future work (planned, not built)
-- Other people on campus (NPCs), other players (multiplayer), and a menu for changing the character's look. The character and movement code were written so these can reuse them.
-- More stairs and raised areas made walkable (each needs its surfaces listed by its landmark).
+### Roadmap after Phase 8 (reconciled 2026-12-01)
+
+Everything from here down is **planned** unless a status line says otherwise. The acceptance lines are requirements to meet, not claims that they are met. Order and dependencies:
+
+| Phase | What | Depends on | Status |
+|---|---|---|---|
+| 9 | Landmark buttons, optional map labels, polish | none | Partial (loading screen only) |
+| 10 | Important stairs and raised areas walkable | 8h movement | Planned (Doheny done) |
+| 11 | Grass overhaul | none | Planned (first version exists, Phase 8e) |
+| 12 | Campus clock and day/night | none | Planned |
+| 13 | Night fixtures (lamps) | 12, and an approved lamp-source decision | **Blocked on your decision**; research done (`LAMP-RESEARCH.md`) |
+| 14 | Minimap and discovery titles | none (night readability needs 12) | Planned |
+| 15 | Equippable bicycle | 8h movement; 14 for minimap zoom | Planned |
+| 16 | NPC routing and a small student demonstration | 10 | Planned |
+| 17 | NPC routines driven by the clock | 12, 16 | Planned |
+| 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
+
+Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
 
 ### Phase 9: Camera and polish
+**Status: partial.** Implemented: loading screen and intro (Phase 8c). Not built: landmark buttons, compass, labels. `fly-to.js` and `compass.js` were never written.
 - Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
-- Compass in a corner
-- Labels float above landmarks and buildings, showing the USC building code and name as "CODE · Name", e.g. "THH · Taper Hall" (codes and names come from the USC Facilities data in section 3)
-- Loading screen while data loads (done in Phase 8c)
+- **North indicator:** provided by the minimap (Phase 14) rather than a separate compass
+- **Optional map labels** ("CODE · Name", e.g. "THH · Taper Hall", from the USC Facilities data): a switchable layer for **map view** only, off by default. This replaces the earlier requirement that labels float above every building at all times. Labels are a reference layer; **discovery titles (Phase 14) are a different thing**: brief, screen-space, and shown once on arrival. The two share one name table.
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
+
+### Phase 10: Walkable stairs and raised areas
+**Status: planned.** Implemented and visually verified so far: Doheny's entrance steps and terrace (Phase 8h).
+- Make walkable, each by having its landmark list its surfaces (`walk` in the builder's result, Phase 8h): the Tutor Campus Center grand stair, landing, and upper terrace; Bovard's entrance steps; Heritage Hall's steps; Dauterive Hall's courtyard stairs; the Leavey pool steps; the track stands.
+- Low walls and planter edges that people really sit or step on may get surfaces too; walls otherwise keep blocking at every height.
+- Lead, not yet used: USC's basemap lists stairs, hand rails, and walls as layers (`LAMP-RESEARCH.md` section 3.1). Check them before hand-measuring more stairs.
+- ✅ **Done when:** each listed stair can be climbed and descended on foot without sticking or falling through, a movement check covers each one, and the Tutor stair is confirmed in the browser from bottom to top.
+
+### Phase 11: Grass overhaul
+**Status: planned.** Implemented today (Phase 8e): tufts of six straight pointed blades, 13 cm tall, 22 tufts per square meter, drawn within 28 m, 0.7 m bare margin at every edge, a light sway, no blade shadows. It reads as sparse and unconvincing. Target: full, lush, **maintained** lawn, not meadow.
+- **Blades:** curved along their length, tapered to a point, with a few shapes (straight, leaning, folded) and widths, so a tuft is not six copies of one blade.
+- **Clumps and density:** clumps of uneven size and spacing that overlap, so no bare ground shows between tufts at walking height; density that holds up when looking along the lawn, not only down at it.
+- **Height and silhouette:** modest height variation with a soft, uneven top line against paths and the sky; no tall stragglers.
+- **Color:** one family of greens matched to the lawn texture underneath; darker at the base, no bright or yellow tips.
+- **Shading:** blades darken toward the ground and where clumps are dense, and take the sun's direction, so the lawn has depth. Shadows from buildings and trees must still fall across it.
+- **Wind:** slow, gentle waves that move across a lawn together rather than each blade jittering alone.
+- **Near to far:** blades fade into the lawn texture with matching color and brightness at the hand-over distance, by day and by night; no visible ring around the player.
+- **Edges:** blades reach the real lawn edge. The bare margin shrinks to what is needed to keep blades off paving (target about 0.2 m), using a finer lawn map near the camera if the 1 m map is the limit.
+- **Kept:** no blades on paths, paving, buildings, water, or planting beds; one shared shape set drawn by instancing; detail by distance; settings in `GRASS`, with a quality level (low, medium, high).
+- **Success is not "the density and height numbers went up."**
+- ✅ **Done when:** matching before/after views from the same camera spots (at least McCarthy Quad at walking height, Alumni Park along a path edge, and one lawn from 40 m) in daylight and, once Phase 12 exists, at night, show full lawn with no bare soil pattern, no margin stripe, and no bright tips; and measured frame rate, draw calls, and triangles for those views are recorded beside the "before" figures and stay inside section 6's budget.
+
+### Phase 12: Campus clock and day/night
+**Status: planned.** Today the sun is fixed at one afternoon position (`SUN` in `config.js`).
+
+**Clock** (one module, no drawing; everything else reads it)
+- **One real second = one campus minute**, so a campus day lasts 24 real minutes. Starting time (default 4:00 p.m., today's look) and multiplier (default 60) are settings in `config.js`.
+- The clock is defined by an anchor (a campus time, the real moment it was set, the multiplier, and whether it is paused), and "now" is computed from that. Nothing accumulates frame by frame, so it cannot drift and a server can later hand every player the same anchor.
+- **Paused** while a blocking screen is open (loading, intro menu, help, error) and while the browser tab is hidden; on return it continues from where it stopped, with no jump.
+- **Separate from movement time:** walking, physics, and animation keep using real frame time. Changing the multiplier never changes how fast anyone walks.
+- Offers: current campus time, day count, a 0-to-1 "how dark is it" value, and notices when the hour or the part of day changes (for lamps now, NPC schedules and multiplayer later; neither is built in this phase).
+- **HUD clock:** small, in a corner, 12-hour campus time; readable by day and night.
+
+**Day and night**
+- Parts of the day blend smoothly: dawn, day, sunset, twilight, night. No visible steps.
+- Driven by the same clock: sun direction (a realistic path for Los Angeles in early summer, the season already fixed in Phase 7), sun color and strength, sky colors, fog color and distance, fill light, exposure, shadow strength, and the "lamps on" signal for Phase 13.
+- **Night stays atmospheric and navigable:** a cool moonlit fill so buildings, paths, and the character are always readable without lamps; never black.
+- Shadows soften and fade as the sun nears the horizon rather than stretching and flickering.
+- ✅ **Done when:** 60 unpaused real seconds advance campus time by one hour (within a second or two of campus time); time does not advance while help is open or the tab is hidden; walking speed measured over 10 m is the same at multiplier 60 and 600; and a full day watched at high speed shows no popping in sky, light, or shadows.
+
+### Phase 13: Night fixtures (lamps)
+**Status: blocked on the lamp-source decision.** Research is done: **`LAMP-RESEARCH.md`**. Nothing has been placed. Night lighting is not complete until a placement strategy has been approved by you and carried out.
+
+**Verified facts** (details in the note): `lit=yes` marks 125 path and 33 road segments as illuminated routes, not pole positions; there is no saved lamp layer; OpenStreetMap has no lamp points here; USC's public layers have none; the City of Los Angeles lists 872 lights on the surrounding public streets and none inside the main campus; the aerial photo and LiDAR cannot locate poles; the Tutor plaza's seven posts are decorative and were spaced by estimate.
+
+**Placement rules** (independent of how lamps are drawn)
+- **Real locations only.** No random scattering, no evenly spaced poles along a route as a stand-in. An area without adequate evidence stays unresolved and unlit by lamps.
+- Fixture families are kept apart: campus pedestrian lamps, municipal streetlights, bollard lights, building-mounted fixtures, athletic floodlights.
+- **Every placed fixture keeps:** its source, the observation date where known, the placement method, and a confidence level. Stored as a data file, not in code.
+- The accuracy decision (which sources, what error is acceptable) is made first and separately from the drawing technique.
+
+**Drawing and lighting** (after the decision)
+- One shared shape per fixture type, drawn by instancing.
+- A visible glow at the lantern, and **real light on the ground, walls, and people nearby**. A glowing lantern that lights nothing does not count.
+- Lamps fade on through dusk and off through dawn, from the Phase 12 clock.
+- Economy: only a limited number of the nearest lamps are real lights at once; few or none cast shadows; distant lamps are shown by cheaper means (glow plus a soft pool of light on the ground) that match the near look.
+- ✅ **Done when:** a placement strategy is approved and recorded; every lamp in the app traces to a source record; unresolved areas are listed; walking Trousdale at night shows pools of light on the paving under lamps that are really there; and frame rate at night meets section 6.
+
+### Phase 14: Minimap and discovery titles
+**Status: planned.**
+
+**Minimap**
+- Compact, in a corner: nearby building footprints, paths and roads, lawn and plaza outlines; the player's position and facing; a clear north mark.
+- North-up by default; optional rotate-with-player mode.
+- Zoom levels suited to walking and to cycling (wider); Phase 15 switches between them.
+- Hide and expand controls (expanded = a larger map of the surroundings).
+- Drawn from the saved map files with the app's own projection; **no outside map service.** Drawn once into an image and moved or redrawn only when the player has moved enough, so it costs little per frame.
+- Readable at night (its own colors, not the scene's light).
+- Built so destination markers, NPC route lines for debugging, and other players' markers can be added later.
+
+**Discovery titles**
+- On approaching a building or entering a recognizable area, a brief title appears on screen, for example "Doheny Memorial Library" with "DML · University Park Campus" beneath. Gentle fade in, short hold, fade out. Tasteful and small enough not to block the view.
+- Names come from the building identities already stored (USC code and name), with a hand-edited table of overrides for better names, areas that are not buildings (McCarthy Quad, Hahn Plaza, Alumni Park, USC Village), and places to skip.
+- **Triggers:** entrances (USC publishes a building-entrance layer; not yet downloaded), footprints with a margin, or hand-drawn discovery zones. Never the building's center point alone.
+- **Close neighbours:** the zone the player is inside wins; otherwise the nearest entrance ahead of the player; landmarks outrank ordinary buildings; one title at a time.
+- **No repeats:** a larger distance to leave a place than to enter it, and a cooldown before the same place can be announced again.
+- Works the same on foot and by bike (a faster arrival must not skip or stack titles). Arriving from map view announces the place once the drop finishes.
+- **None during the intro tour**, loading, or while help is open.
+- Distinct from Phase 9's optional map labels.
+- ✅ **Done when:** walking from Tommy Trojan to Doheny shows each place's title once, standing between two close buildings does not flicker between them, the intro shows none, the minimap matches the scene's layout and heading in both modes, and its cost per frame is measured.
+
+### Phase 15: Equippable bicycle
+**Status: planned.**
+- A visible **Bike** toggle on screen, plus a key: **B** (unused today; current keys are W A S D, arrows, Shift, Space, Q, E, Tab, V, H, Esc). Suggested with it: **M** hide/show minimap, **N** north-up/rotate.
+- **The character visibly rides:** seated posture, hands on the handlebars, feet on turning pedals, wheels turning with distance covered, handlebars and a slight lean following the steering. A speed boost alone does not count.
+- **Equipment state** is a small reusable record on the character ("on foot" or "riding a bike"), which animation, movement, camera, and minimap read. No inventory system. NPCs and other players can use the same record later.
+- Configurable: top speed, acceleration, braking, turning rate (starting values to tune: cruise about 6 m/s, hard pedalling about 11 m/s; running is 8 m/s today).
+- Camera sits further back when riding; the minimap switches to its wider zoom.
+- Collision uses a footprint the bike's length, and movement steps stay small enough at speed that nothing is passed through.
+- **Mounting and dismounting are safe:** only where there is room for the bike's footprint; dismounting places the character beside the bike in free space.
+- **Predictable limits:** no mounting on stairs or in mid-air; riding into stairs or a slope too steep stops the bike (initially stairs always require dismounting); narrow gaps block the bike though a walker fits; no jumping while riding. When mounting is not possible the control is dimmed and says why ("Not on stairs", "Not enough room").
+- Simple arcade handling, not a physical bicycle simulation. Does not depend on NPC routing.
+- ✅ **Done when:** the toggle and key mount and dismount, the rider looks right from the side and behind, a lap of Trousdale is faster by bike than on foot, the bike cannot enter a building or climb stairs, and movement checks cover mounting space, stairs, slopes, and speed.
+
+### Phase 16: NPC routing and a small demonstration
+**Status: planned.** A walkable network from the saved paths, plazas, and Phase 10's stairs; route finding between two places; a handful of students walking routes using the existing character and movement code, avoiding walls and each other simply.
+- ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget.
+
+### Phase 17: NPC routines on the clock
+**Status: planned.** Schedules (class times, meals, evenings) driven by the Phase 12 clock; population by time of day.
+- ✅ **Done when:** the same campus hour always produces the same kind of activity, and pausing the clock pauses routines.
+
+### Phase 18: Multiplayer
+**Status: planned.** Other players shown with the same character, movement, and equipment state; one shared clock anchor; markers on the minimap. Design only until Phases 12 to 15 are done.
 
 ### Stretch list
 - Hover/click a building to see its name (building identities are already stored from Phase 2)
-- Minimap with "you are here" dot
 - Street name labels
 - Footstep sounds
-- Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues, like Hecuba in USC Village
-- Day/night
+- A menu for changing the character's look
+- Try AI image-to-3D tools (e.g. Meshy, Tripo) for other statues
 - Swap the code-built character for an animated model file
 - Clip the map to a polygon that follows the real streets instead of a rectangle
+- Moved into the roadmap: minimap (Phase 14), day/night (Phase 12)
 
 ## 5. Visual style guide
 
@@ -413,8 +542,8 @@ Details and evidence are in `LANDMARKS.md` ("Phase 8g").
   - Grass `#7FAF5F`, asphalt `#4A4A4E`, paths/plazas `#D8CFC0`
   - Sky `#BFD9F2`, water `#5FA8D3`
   - Accent (signage, UI): cardinal `#990000` and gold `#FFCC00`
-- **Lighting:** sun from the southwest around 4 p.m. for long, warm shadows.
-- **UI:** minimal. Landmark buttons along the bottom, mode toggle and compass in a corner, attribution in a corner.
+- **Lighting:** the default look is sun from the southwest around 4 p.m. for long, warm shadows. Once the campus clock exists (Phase 12) this is the starting time, and the rest of the day and night keep the same warm, slightly stylized feel.
+- **UI:** minimal. Landmark buttons along the bottom, mode toggle in a corner, attribution in a corner; planned additions are a small clock, a minimap with a north mark, a Bike toggle, and brief discovery titles.
 
 ## 6. Landmarks and performance
 
@@ -449,6 +578,7 @@ npx @gltf-transform/cli optimize tommy.glb public/models/tommy-trojan.glb --simp
 - Under 200 draw calls (merge buildings by material, instance trees)
 - Total download under 10 MB
 - Initial load under 5 seconds on decent Wi-Fi
+- The same targets apply at night with lamps lit (Phase 13) and with the fuller grass (Phase 11)
 
 ## 7. How to work with your AI coding tool
 
@@ -461,6 +591,9 @@ npx @gltf-transform/cli optimize tommy.glb public/models/tommy-trojan.glb --simp
 
 ## Open questions to decide later
 
-- Should it show day/night?
-- Is the long-term plan gameplay, or pure exploration?
+- Day/night: decided yes (Phase 12).
+- **Which lamp placement strategy to approve** (Phase 13; options in `LAMP-RESEARCH.md`).
+- Whether to ask USC Facilities for lighting records, and whether you can walk campus to map lamps.
+- Bike, minimap, and rotate keys (B, M, N suggested).
+- Is the long-term plan gameplay, or exploration with other people present?
 - Should Exposition Park beyond the Coliseum (museums, rose garden) be included?

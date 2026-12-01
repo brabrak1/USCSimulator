@@ -435,11 +435,64 @@ unknown, and nothing was modeled. A photograph of the installation is needed.
   torch on the south side of the base, and USC Libraries says the torch is
   on the back of the pedestal; usc.edu describes Bovard to Tommy's left and
   Trousdale to his right. Both mean he faces north.
-- **Change:** `facing` is now campus north (2.652). The pedestal turns with
-  him, so its front panel is still under his chest.
-- **Confidence:** moderate. The evidence is text; no photograph could be
-  viewed to confirm it, and "north" in the caption may mean true north or
-  campus north (28 degrees apart). One clear photo would settle it.
+- **Change (superseded, see below):** `facing` was set to campus north
+  (2.652). This was wrong: it turned his back to Hahn Plaza.
+
+#### Tommy Trojan's facing, corrected
+
+The Phase 8g change above read the written sources as "his chest faces
+north". The photographs show otherwise, and they are the stronger evidence.
+
+- **Verified direction.** The side of the monument under his chest (the
+  long pedestal face with the scholars relief) faces **campus south-east**:
+  diagonally across Hahn Plaza toward the crossing of Trousdale Parkway and
+  Childs Way, compass bearing about 163 degrees (close to true south). He
+  strides, looks, and points his sword and shield to his own left, which is
+  **campus north-east** (bearing about 73 degrees, close to true east).
+  Bovard's south end is behind him. His chest and his head point different
+  ways; `facing` describes the chest side.
+- **Evidence (photographs in `reference/tommy-trojan/`).**
+  `tommy_sunset_eejcc.jpg`, `tommy_2024_lchung.jpg`,
+  `tommy_closeup_jpenate.jpg`, `tommy_2007_bestweekevr.jpg`, and
+  `tommy_ducttape_fans_bobak.jpg` all show his chest and the relief face of
+  the pedestal square-on, with Bovard's south end wing, its corner
+  drainpipe, and the tower behind. Lining up the statue against that corner
+  and the tower on the map puts those cameras between 30 and 60 degrees
+  east of campus south, so the face they see square-on points south-east.
+  A pedestal lined up with the buildings would show a second face in at
+  least one of these photos; none does. `tommy_1954_twogood_scale.jpg`
+  shows the narrow "THE TROJAN" end under the shield, which is the
+  north-east end.
+- **How it was checked.** The app was rendered from the photographers'
+  positions with the monument facing campus south, south-east, and east.
+  Only south-east matches both the near photo and the sunset photo (chest
+  and one pedestal face toward the camera, shield on the right).
+- **Model axes (inspected, unchanged).** `tommy-trojan.glb` has one node
+  with no rotation. Its chest side is +z, the shield and stride are +x, and
+  its base runs along x (measured: 0.9 degrees off). The loader's holder is
+  the only turn applied; no parent adds another. So `modelFront` stays 0,
+  and the model was not the fault: the geographic `facing` was.
+- **The one adjustment.** `facing` for Tommy Trojan in
+  `src/landmarks/statue-spots.js`: from `1.0814 + Math.PI / 2` (campus
+  north) to `1.0814 - Math.PI / 4` (campus south-east), a turn of 135
+  degrees. Read back from the running app: the holder's turn is 0.296
+  radians, the chest side points campus south-east, the stride points
+  campus north-east.
+- **Unchanged.** Position (0, 0), scale, height (2.74 m), and contact with
+  the pedestal (lowest point at 3.45 m, the pedestal top). The pedestal and
+  its brick steps take the same `facing`, as before, because the real
+  monument stands diagonally; this was not done to make up for the model.
+- **Confidence and open points.** Good that he faces the plaza from the
+  south-east quadrant; the exact angle is an estimate, good to about 15
+  degrees. The written sources used in Phase 8g (a 1937 caption placing the
+  torch on the south side; usc.edu's "Bovard to his left, Trousdale to his
+  right") do not fit this neatly and are not explained. The 2024 aerial
+  photo is too coarse (0.6 m) to show the pedestal's angle.
+- **Verification views.** From Hahn Plaza south-east of the statue (the
+  view in the reported screenshot): chest and sword toward the camera,
+  shield on the right. From campus east on Trousdale: front three-quarter.
+  From campus north-east: the shield faces the camera. Sheets are in
+  `reference/screenshots/tommy-facing/` (not published).
 - Also corrected from evidence: George Tirebiter now faces campus south
   (USC News: toward Exposition Park) and Douglas Fairbanks faces the north
   pavilion (supplied photos). Traveler already faced Tommy.
