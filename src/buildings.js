@@ -41,6 +41,7 @@ export async function loadBuildings(textures) {
   const roofs = []; // { id, height, ring }
   const walk = []; // places to stand above the ground: terraces, stairs (see player/walk-surfaces.js)
   const ceilings = []; // covered walks: something overhead to bump into
+  const paved = []; // walkable paved areas inside landmarks: no grass grows there
   let pitchedRoofs = 0;
 
   records.forEach((record, index) => {
@@ -59,6 +60,8 @@ export async function loadBuildings(textures) {
       for (const roof of built.roofs ?? []) roofs.push({ id: record.id, ...roof });
       walk.push(...(built.walk ?? []));
       ceilings.push(...(built.ceilings ?? [])); // covered walks inside the landmark: something overhead to bump into
+      // Paved areas you can walk on inside a landmark (the Coliseum's peristyle deck): no grass blades, no trees
+      for (const ring of built.paved ?? []) { paved.push(ring); roofs.push({ id: record.id, height: 0.1, ring }); }
       return;
     }
 
@@ -143,5 +146,5 @@ export async function loadBuildings(textures) {
   })).concat(sites);
   if (survey) console.log(`Survey (opt-in): ${surveyed.roofs} buildings drawn with measured roof levels, ${surveyed.heights} with a measured height only`);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
-  return { mesh: group, outlines, roofs, walk, ceilings, count: outlines.length };
+  return { mesh: group, outlines, roofs, walk, ceilings, paved, count: outlines.length };
 }

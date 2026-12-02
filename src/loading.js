@@ -7,6 +7,7 @@
 // buildings, because nothing may be planted inside a building.
 import { loadBuildings } from './buildings.js';
 import { loadGround, addGrassVariation } from './ground.js';
+import { createColiseumGroundMask } from './coliseum-ground.js';
 import { loadTrees } from './trees.js';
 import { loadPlanting } from './vegetation/planting.js';
 import { loadStatues } from './landmarks/statues.js';
@@ -81,6 +82,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     add(ground, { cast: false });
     addGrassVariation(ground);
     add(buildings.mesh, {});
+    add(createColiseumGroundMask(), null); // the ground round the Coliseum's sunken bowl
     const outlines = [...buildings.outlines];
     if (fountains) {
       // Only the larger solid pieces cast shadows: every shadow caster is drawn again for each shadow map
@@ -96,7 +98,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     // Grass blades near the camera, only on real lawn. Optional: without them the lawns are simply flat.
     let grass = null;
     try {
-      grass = createGrass({ ground, outlines });
+      grass = createGrass({ ground, outlines: [...outlines, ...buildings.paved.map((ring) => ({ id: 'paved', rings: [ring] }))] });
       add(grass.mesh, { cast: false });
       grass.finish();
       grass.prepare(START.x, START.z); // the lawns around the starting spot are ready before anything is shown

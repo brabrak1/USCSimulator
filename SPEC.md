@@ -58,6 +58,7 @@ usc-sim/
     ├── buildings.js         # turns the chosen footprints into walls, trim bands, and roofs
     ├── roofs.js             # flat, hipped, and gabled roof shapes
     ├── landmarks/row-house*.js, moon.js  # the West 28th Street houses and The Moon apartments
+    ├── coliseum-ground.js   # the ground round the Coliseum's sunken bowl (depth only)
     ├── canopies.js          # open-sided roofs (OSM building=roof): a slab on posts, open underneath
     ├── mesh-data.js         # collects triangles into one mesh per material
     ├── textures.js          # generic tiling textures, painted in code
@@ -431,6 +432,13 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
+
+### Phase 8k: The Coliseum, the track stadium, and Rawlinson Stadium
+**Status: implemented; checked in the browser from above, the streets, the peristyle, and across the bowl, by day, at sunset, and at night.** Details, measurements, and approximations in `LANDMARKS.md`.
+- **The Los Angeles Memorial Coliseum** (`src/landmarks/coliseum*.js`, `src/coliseum-ground.js`): the seating bowl built from the 2023-24 LiDAR (`survey/export_coliseum.py` writes `coliseum-shape.js`) with the field at its measured 12.55 m below the street, the outer wall, the Scholarship Tower, the peristyle with its 15 arches, gateway and cauldron, end blocks, video boards and light towers, dimensions from the venue's technical guide. An invisible surface under the street with a hole for the bowl hides the sunken bowl from outside except through its opening. Walkable: the peristyle deck, through the arches, to a railing over the seats; the bowl is not.
+- **Allyson Felix Field**: the oval re-measured from the 2024 aerial (middle, curve radius, straights), the grandstand to its measured height with its lettered front wall, SC tower and light poles, the steeplechase water jump; the **Colich Track & Field Center** built from its photographs at its measured 12.8 m.
+- **Rawlinson Stadium** (opened August 2025): grandstand, press box with winged roof, LED ribbon, the east building with its roof deck, video board, entrance arch, soccer field, all from post-opening photographs on USC's footprint; the pre-construction survey was used only for the surroundings.
+- Navigation regenerated; no surveyed door lost its route.
 
 ### Phase 8j: West 28th Street houses and The Moon
 **Status: implemented; each house checked in the browser against its photographs and street views.** Details, sources and approximations in `LANDMARKS.md`.

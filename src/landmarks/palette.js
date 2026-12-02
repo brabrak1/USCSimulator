@@ -63,4 +63,13 @@ export const PALETTE = {
   tanStucco: color('#C8A98C'), // warm tan plaster
   trimGreen: color('#2E4A3B'), // dark green trim and shutters
   timberBrown: color('#4A3A30'), // dark half-timbering
+  // Los Angeles Memorial Coliseum
+  seatRed: color('#B9262E'), // the red seats (their backs)
+  seatRedDark: color('#8C1D24'), // seat rows seen from above
+  aisleGrey: color('#B7B4AC'), // concrete aisles and walkways
+  colFacade: color('#D8C8A8'), // warm beige concrete outer walls
+  peristyle: color('#E9DEC9'), // the peristyle's pale stone
+  turf: color('#5C9A3B'), // the playing field
+  clay: color('#A86E4C'), // the red-brown apron round the field
+  ringBlue: color('#2F6DB5'), ringYellow: color('#F2B632'), ringBlack: color('#202022'), ringGreen: color('#2E8B57'), ringRed: color('#D6303A'), // Olympic rings
 };
