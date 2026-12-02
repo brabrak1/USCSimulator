@@ -57,6 +57,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     scene.add(object);
     added.push(object);
     if (shadows) lighting.addShadows(object, shadows);
+    lighting.addUnlit(object); // lettering and spray carry their own color: dimmed at night
     return object;
   };
   const finished = (name, text) => {
@@ -114,6 +115,8 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
 
     return {
       collision, surfaces, trees, statues: statues ?? [],
+      // For the minimap and place names: every building's ground outline and identity
+      buildingOutlines: buildings.outlines, buildingList: buildings.mesh.userData.buildings,
       buildingCount: buildings.count,
       updateWater: fountains ? fountains.fountains.update : () => {},
       grass,

@@ -21,8 +21,9 @@
 import { Builder, rectangle } from './kit.js';
 import { wall, banded, row, stripes } from './kit-walls.js';
 import { addRoof } from '../roofs.js';
-import { wallsAround } from './village.js';
 import { CAMPUS_GRID } from './campus-grid.js';
+import { withoutBox } from './outline-cut.js';
+import { signedArea } from './village.js';
 
 const S = -108.5, N = -68.2, W = 199.8, E = 247.8; // the block (x south-north, z west-east)
 const COURT = { south: -78, z0: 218.5, z1: 229.5 }; // open to the north
@@ -94,6 +95,10 @@ export function buildDauterive({ layers, record, index }) {
     for (let i = 0; i < steps; i++) b.box('limestone', N - 0.6 - (i + 1) * run, N - 0.6 - i * run, 0, ((i + 1) * e.top) / steps, z0, z1, { skip: 'left' });
     b.box('limestone', e.x0, e.x0 + 1.2, 0, e.top, z0, z1, { skip: 'left' });
   }
+  // A guard rail along the front of the deck over the entrance (not in the
+  // images, which do not show the deck's edge; a rail is assumed)
+  b.box('darkFrame', e.x1 - 0.12, e.x1 - 0.04, e.top + 0.95, e.top + 1.03, e.z0, e.z1, { bottom: true });
+  for (let z = e.z0; z <= e.z1 + 0.01; z += (e.z1 - e.z0) / 6) b.box('darkFrame', e.x1 - 0.11, e.x1 - 0.05, e.top, e.top + 0.95, z - 0.03, z + 0.03);
 
   // The tower on the south front: pale stone, arched door at its foot, open arched top, tile cap
   const t = TOWER, tw = t.z1 - t.z0;
@@ -106,7 +111,25 @@ export function buildDauterive({ layers, record, index }) {
   });
   b.hipRoof(t.x0, t.x1, t.z0, t.z1, t.shaft, t.top - t.shaft - 0.3, { overhang: 0.8, soffit: 'castStone', fascia: 0.3 });
 
-  return { height: top + (roofed.pitched ? RISE : 0) };
+  // Walking. The courtyard is open: USC's footprint counts it as building, so
+  // it is cut out here. Each stair is a slope touching the front edge of every
+  // step; the stairs meet on the deck over the entrance block. The deck's
+  // front rail blocks, and the block itself cannot be entered from the ground
+  // because its deck stands 5 m above it.
+  const scene = (ring) => ring.map(([x, z]) => b.toScene(x, z));
+  const collision = [
+    ...withoutBox(record.polygons.flat(), b, { x0: COURT.south, z0: COURT.z0, z1: COURT.z1 }),
+    scene(rectangle(e.x1 - 0.25, e.x1, e.z0, e.z1)),
+  ];
+  const foot = N - 0.6, head = foot - steps * run; // where each stair starts and where it reaches the deck
+  const walk = [
+    { ring: scene(rectangle(e.x0, e.x1, e.z0, e.z1)), y: e.top },
+    ...[[COURT.z0, e.z0], [e.z1, COURT.z1]].flatMap(([z0, z1]) => [
+      { ring: scene(rectangle(head, foot + run, z0, z1)), ramp: { from: b.toScene(foot + run, (z0 + z1) / 2), to: b.toScene(head + run, (z0 + z1) / 2), y0: 0, y1: e.top } },
+      { ring: scene(rectangle(e.x0, head + run, z0, z1)), y: e.top },
+    ]),
+  ];
+  return { height: top + (roofed.pitched ? RISE : 0), collision, walk };
 }
 
 // The one-story arcade along the east side. OpenStreetMap maps it as its
@@ -114,13 +137,50 @@ export function buildDauterive({ layers, record, index }) {
 // about 5.3 m, and the photograph shows brick arches under a tile roof.
 export function buildDauteriveArcade({ layers, record, index }) {
   const b = new Builder(layers, { x: 0, z: 0, angle: 0 }, index); // straight in scene meters
+  const THICK = 0.5, ARCH = 3.6, collision = [], ceilings = [];
+  // Where the mapped footpath along the arcade passes through its two end walls (scene meters):
+  // the opening in each is placed there instead of in the wall's middle
+  const GATES = [[170.22, 212.91], [207.2, 143.85]];
   for (const [outer, ...holes] of record.polygons) {
     const roofed = addRoof(layers.roof, layers.brick, outer, holes, 'hipped', ARCADE_TOP, 1.2, index);
-    const zones = [[0, 0.8, 'stone'], [0.8, roofed.wallTop, 'brick']];
-    wallsAround(b, zones, outer, false, (length) => {
+    const zones = [[0, roofed.wallTop, 'brick']]; // the stone base is added between the arches, below
+    const arch = { y: 0, w: ARCH, h: 3.5, arch: 'round', fill: null, reveal: 'brick' };
+    // Open arches: the walk under the roof is a real passage (photograph
+    // "VPD Images/images.jpg"; the map draws a footpath along its length).
+    // Each wall is drawn from outside and from inside, half a meter apart.
+    const clockwise = signedArea(outer) > 0, ring = clockwise ? [...outer].reverse() : outer;
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i], q = ring[(i + 1) % ring.length], from = [p.x, p.z], to = [q.x, q.z];
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      if (length < 0.05) continue;
       const bays = Math.floor(length / 5.2);
-      return bays < 1 ? [] : row(bays, 0.6, length - 0.6, { y: 0, w: 3.6, h: 3.5, arch: 'round', depth: 1.0, fill: 'shadow', reveal: 'brick' });
-    });
+      const ux = (to[0] - from[0]) / length, uz = (to[1] - from[1]) / length;
+      let openings = bays < 1 ? [] : row(bays, 0.6, length - 0.6, { ...arch, depth: THICK });
+      for (const [gx, gz] of GATES) {
+        const along = (gx - from[0]) * ux + (gz - from[1]) * uz, off = Math.abs((gx - from[0]) * uz - (gz - from[1]) * ux);
+        if (off > 0.8 || along < ARCH / 2 + 0.3 || along > length - ARCH / 2 - 0.3) continue;
+        openings = [...openings.filter((o) => Math.abs(o.at - along) >= ARCH + 0.4), { ...arch, depth: THICK, at: along }].sort((p, q) => p.at - q.at);
+      }
+      banded(b, zones, from, to, openings);
+      banded(b, zones, to, from, openings.map((o) => ({ ...o, at: length - o.at, depth: 0.02 })), { inset: -THICK });
+      // Walking: the wall between the arches blocks; the arches are open
+      const inx = uz, inz = -ux; // inward: the left of from -> to
+      const piece = (s0, s1) => { if (s1 - s0 > 0.05) collision.push([[s0, 0], [s1, 0], [s1, THICK], [s0, THICK]].map(([s, t]) => ({ x: from[0] + ux * s + inx * t, z: from[1] + uz * s + inz * t }))); };
+      // ...and carries the stone base, outside and inside
+      const base = (s0, s1) => {
+        if (s1 - s0 < 0.05) return;
+        const p0 = [from[0] + ux * s0, from[1] + uz * s0], p1 = [from[0] + ux * s1, from[1] + uz * s1];
+        wall(b, 'stone', p0, p1, 0, 0.8, [], { inset: -0.03 });
+        wall(b, 'stone', p1, p0, 0, 0.8, [], { inset: -THICK - 0.03 });
+      };
+      let s = 0;
+      for (const o of openings) { piece(s, o.at - ARCH / 2); base(s, o.at - ARCH / 2); s = o.at + ARCH / 2; }
+      piece(s, length); base(s, length);
+    }
+    // The underside of the roof, seen from the walk
+    b.flat('castStone', outer.map((p) => [p.x, p.z]), roofed.wallTop - 0.02, -1);
+    ceilings.push({ ring: outer, height: roofed.wallTop });
   }
-  return { height: ARCADE_TOP + 1.2 };
+  // roofs: so no tree stands under the roof
+  return { height: ARCADE_TOP + 1.2, collision, ceilings, roofs: ceilings };
 }

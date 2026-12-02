@@ -7,10 +7,12 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 ## What you can do
 
 - **Fly over campus** in map view, covering the main campus, USC Village, and the Coliseum area (about 1.1 km by 1.8 km).
-- **Walk around** in third or first person. Buildings block you, you can jump, and you can climb the steps of Doheny Library.
+- **Walk around** in third or first person. Buildings block you and you can jump. You can climb the grand stair of the Tutor Campus Center to its terrace and upper arcade, the courtyard stairs of Dauterive Hall, and the steps of Doheny Library and the Alumni House, and walk under Dauterive's arcade.
 - **See real places.** Buildings stand on their real footprints, and trees stand where USC's tree inventory records them, in the recorded species.
 - **Recognize landmarks.** About twenty buildings are modeled by hand from photographs, including Doheny Library, Bovard, Tutor Campus Center, Heritage Hall, USC Village, Fertitta Hall, Leavey Library, Cinematic Arts, and the Bloom Football Performance Center. Six statues stand on their pedestals, Tommy Trojan among them.
-- **Meet a few students.** Eight generated students walk between buildings and plazas around Hahn Plaza, each with their own look and pace.
+- **Share the campus with students.** Forty generated students walk between buildings, libraries, residence halls, and plazas across the campus and the Village, each with their own look, pace, and favorite kinds of place.
+- **Watch the day go by.** A campus clock runs at one campus minute per real second, starting at 4 p.m. The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again about every 24 minutes.
+- **Keep your bearings.** A corner map shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
 Everything works with a laptop keyboard and trackpad. Phones and tablets are not supported.
@@ -26,7 +28,7 @@ Everything works with a laptop keyboard and trackpad. Phones and tablets are not
 | Zoom | Two-finger scroll or pinch | |
 | Other | Double-click the ground to walk there | V switches third and first person; Esc releases the pointer |
 
-**Tab** switches between map view and walk mode. **H** shows the controls.
+**Tab** switches between map view and walk mode. **M** hides or shows the corner map and **N** makes it larger or smaller. **H** shows the controls; the campus clock stops while they are open.
 
 ## Run it on your computer
 
@@ -49,9 +51,11 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run nav` | Rebuilds the walking network for future characters (`public/data/nav.json`) |
 | `npm run check-nav` | Runs only the navigation checks and lists the routes walked |
 | `npm run check-appearance` | Runs only the student appearance checks |
-| `npm run check-npc` | Runs only the campus student checks, with a summary |
+| `npm run check-npc` | Runs only the campus student checks, with a summary of a 45-minute simulated run |
+| `npm run check-stairs` | Runs only the stair and raised-area checks |
+| `npm run check-time` | Runs only the clock, day/night, and place-name checks |
 
-Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus, and `?npc=0` turns off the students who walk around campus (`?npc=5` sets how many).
+Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus, `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=600` runs it ten times faster, and `?npc=0` turns off the students who walk around campus (`?npc=25` sets how many; `?npc=few`, `some`, and `busy` are presets of 15, 25, and 60).
 
 ### Commands that need extra files
 
@@ -73,7 +77,7 @@ src/                the app
   character/        the student: shape, look, and animation; the catalog and generator for other students' looks
   player/           movement: walking, gravity, jumping, stairs
   nav/              walking network, doors, and routes for campus characters
-  npc/              the students who walk around campus: decisions, route following, personal space
+  npc/              the students who walk around campus: choices, route following, waiting spots, personal space
   controls/         keyboard, cameras, collision
   vegetation/       trees, lawns, and planting beds
   ui/               on-screen controls and the intro
@@ -92,11 +96,11 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, a tested walking network with surveyed building doors, and a first small group of eight students walking around Hahn Plaza.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night, a corner map, and place names shown on arrival.
 
-Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, and most stairs other than Doheny's are solid rather than climbable.
+Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students do not physically bump into each other or follow a daily schedule, and there are no lamps or lit windows at night yet (the night is moonlit).
 
-Planned, in order: more walkable stairs, fuller grass, a campus clock with day and night, lamps at their real locations, a minimap and place-name titles, a rideable bicycle, more students with daily routines, and multiplayer. Details are in [SPEC.md](SPEC.md).
+Planned, in order: lamps at their real locations, a rideable bicycle, more students with daily routines, and multiplayer. Details are in [SPEC.md](SPEC.md).
 
 ## Data and credits
 

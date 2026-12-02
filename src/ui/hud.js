@@ -25,7 +25,8 @@ const HELP_HTML = `
       <p><b>Esc</b> release pointer (click to look again)</p>
     </div>
   </div>
-  <p class="both"><b>Tab</b> switch map / walk &nbsp;·&nbsp; <b>H</b> show or hide this help</p>
+  <p class="both"><b>Tab</b> switch map / walk &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
+  <p class="both">One real second is one campus minute. The clock stops while this help is open.</p>
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 
@@ -33,6 +34,12 @@ const CSS = `
   .hud { font: 14px system-ui, sans-serif; color: #fff; user-select: none; }
   .hud-button { position: fixed; top: 12px; right: 12px; padding: 8px 14px; border: 0; border-radius: 6px;
     background: ${CARDINAL}; color: ${GOLD}; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .hud-clock { position: fixed; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
+    background: rgba(16,18,24,.62); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; font: 600 14px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums; letter-spacing: .02em; pointer-events: none; }
+  .hud-clock.below-stats { top: 40px; }
+  .hud-clock i { width: 10px; height: 10px; border-radius: 50%; background: ${GOLD}; box-shadow: 0 0 6px rgba(255,204,0,.7); transition: background 1s, box-shadow 1s; }
+  .hud-clock.night i { background: #C9D6FF; box-shadow: 0 0 6px rgba(190,205,255,.8); }
   .hud-credits { position: fixed; right: 8px; bottom: 6px; font-size: 11px; background: rgba(255,255,255,.7);
     padding: 2px 6px; border-radius: 3px; }
   .hud-credits a, .hud-credits span { color: #333; text-decoration: none; }
@@ -70,6 +77,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
   });
   root.appendChild(button);
 
+  // Campus clock: small, top left, on its own dark pill so it reads by day and by night
+  const clock = document.createElement('div');
+  clock.className = 'hud-clock';
+  clock.setAttribute('aria-label', 'Campus time');
+  clock.innerHTML = '<i></i><span></span>';
+  root.appendChild(clock);
+  let clockText = '';
+
   // Attribution, always visible
   const credits = document.createElement('div');
   credits.className = 'hud-credits';
@@ -104,6 +119,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
     setMode(mode) {
       button.textContent = mode === 'map' ? 'Walk (Tab)' : 'Map view (Tab)';
     },
+    // text: '4:05 PM'; night: true once it is dark (the dot turns from sun gold to moon blue)
+    setClock(text, night) {
+      if (text !== clockText) { clockText = text; clock.lastChild.textContent = text; }
+      clock.classList.toggle('night', night);
+    },
+    // The development readout (?stats) sits in the same corner
+    clockBelowStats() { clock.classList.add('below-stats'); },
+    root,
     setHint(text) {
       hint.textContent = text || '';
       hint.hidden = !text;

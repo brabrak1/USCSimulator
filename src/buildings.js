@@ -57,6 +57,7 @@ export async function loadBuildings(textures) {
       outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat() });
       for (const roof of built.roofs ?? []) roofs.push({ id: record.id, ...roof });
       walk.push(...(built.walk ?? []));
+      ceilings.push(...(built.ceilings ?? [])); // covered walks inside the landmark: something overhead to bump into
       return;
     }
 

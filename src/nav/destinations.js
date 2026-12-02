@@ -56,8 +56,11 @@ export function buildAccessPoints({ entrances, records, outlines, project, finde
     if (p.level !== '1') { set('provisional', `USC records this door on level "${p.level}"; the game models only the ground level`, 'low'); continue; }
     const rings = ringsOf.get(record.id);
     if (!rings) { set('unresolved', 'the building has no walk-blocking outline in the game', 'none'); continue; }
-    const front = doorFront(rings, at.x, at.z);
+    const front = fix.arrive ? { ok: true, x: fix.arrive[0], z: fix.arrive[1], nx: 0, nz: 0 } : doorFront(rings, at.x, at.z);
     if (!front.ok) { set('unresolved', front.why, 'none'); continue; }
+    // Someone has to be able to stand there: a spot squeezed between two walls is not an arrival point
+    const squeezed = tester.pushedAt(front.x, front.z);
+    if (squeezed > 0.15) { set('unresolved', `the spot outside the door is too tight to stand in (walls push a body ${squeezed.toFixed(2)} m aside)`, 'none'); continue; }
     ap.arrive = [r3(front.x), r3(front.z)];
 
     let found;

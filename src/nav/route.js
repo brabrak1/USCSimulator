@@ -6,7 +6,11 @@
 // or at the nearest wall. When no honest route exists, the answer says why.
 import { usable } from './validate.js';
 
-// The default walker: on foot, public ways only
+// The default walker: on foot, public ways only.
+// A profile may also carry `weight(edge)`: a factor (1 or a little more) that
+// makes this walker like some connections less, so different walkers choose
+// different routes among those of nearly the same length. Distances reported
+// are always true meters.
 export const WALKER = { allowRestricted: false };
 
 // What can be asked for:
@@ -67,7 +71,7 @@ export function createRouter(nav) {
   }
 
   // Shortest path by distance from any start to any goal
-  function search(graph, starts, goals) {
+  function search(graph, starts, goals, weight) {
     const goal = new Map(goals.map((g) => [g.node, g]));
     const best = new Map(), from = new Map(), queue = new Heap();
     for (const s of starts) { best.set(s.node, 0); queue.push(0, s.node); }
@@ -81,7 +85,7 @@ export function createRouter(nav) {
         return { distance, steps, start: starts.find((s) => s.node === first), end: goal.get(id) };
       }
       for (const link of graph.get(id) ?? []) {
-        const next = distance + link.edge.length;
+        const next = distance + (weight ? link.edge.length * weight(link.edge) : link.edge.length);
         if (next < (best.get(link.to) ?? Infinity)) { best.set(link.to, next); from.set(link.to, { prev: id, ...link }); queue.push(next, link.to); }
       }
     }
@@ -95,7 +99,7 @@ export function createRouter(nav) {
     if (!a.ok) return { ok: false, reason: a.reason, detail: `start: ${a.detail}` };
     if (!b.ok) return { ok: false, reason: b.reason, detail: `destination: ${b.detail}` };
     const key = profile.allowRestricted ? 'restricted' : 'public';
-    const found = search(graphFor(key, (edge) => usable(edge, profile)), a.ends, b.ends);
+    const found = search(graphFor(key, (edge) => usable(edge, profile)), a.ends, b.ends, profile.weight);
     if (!found) return { ok: false, reason: 'disconnected', detail: explain(a, b, profile) };
     const points = [];
     const start = nodes.get(found.start.node);
@@ -105,7 +109,7 @@ export function createRouter(nav) {
       for (let i = 1; i < line.length; i++) points.push(line[i]);
     }
     return {
-      ok: true, distance: Math.round(found.distance * 10) / 10, points, edges: found.steps.map((s) => s.edge.id),
+      ok: true, distance: Math.round(found.steps.reduce((sum, s) => sum + s.edge.length, 0) * 10) / 10, points, edges: found.steps.map((s) => s.edge.id),
       from: { name: a.name, ...found.start }, to: { name: b.name, ...found.end },
       // What happens at the end. Outdoor routing stops at the door; going
       // inside (to a classroom or a dorm room) belongs to a later feature.

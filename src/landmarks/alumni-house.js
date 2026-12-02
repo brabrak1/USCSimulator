@@ -75,6 +75,14 @@ export function buildAlumniHouse({ layers, record, index }) {
   dormer(X1 - 2.6, X1 - 1.2, DOOR - 0.8, DOOR + 0.8, 'x');
   dormer(mid - 0.8, mid + 0.8, Z1 - 2.6, Z1 - 1.2, 'z');
   dormer(mid - 0.8, mid + 0.8, Z0 + 1.2, Z0 + 2.6, 'z');
-  const steps = rectangle(X0 - 2.1, X0, DOOR - 1.9, DOOR + 1.9).map(([x, z]) => b.toScene(x, z));
-  return { height: DECK + 0.7, collision: [...record.polygons.flat(), steps] };
+  // Walking: the five brick steps and the doorstep can be climbed (a slope
+  // touching the front edge of every step, then the level doorstep).
+  const ring = (x0, x1) => rectangle(x0, x1, DOOR - 1.9, DOOR + 1.9).map(([x, z]) => b.toScene(x, z));
+  const walk = [
+    { ring: ring(X0 - 2.42, X0 - 0.5), ramp: { from: b.toScene(X0 - 2.42, DOOR), to: b.toScene(X0 - 0.82, DOOR), y0: 0, y1: BASE } },
+    { ring: ring(X0 - 0.82, X0), y: BASE },
+  ];
+  // USC's footprint is recessed at the door; the wall is drawn flush, so the recess is closed to walking
+  const recess = rectangle(X0 + 0.02, X0 + 2.2, DOOR - 1.9, DOOR + 1.9).map(([x, z]) => b.toScene(x, z));
+  return { height: DECK + 0.7, collision: [...record.polygons.flat(), recess], walk };
 }

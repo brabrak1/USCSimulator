@@ -62,11 +62,21 @@ export async function loadTrees({ outlines = [], roofs = [], lighting }) {
   const isNear = new Uint8Array(count);
 
   // Where a shadow falls on flat ground: away from the sun
-  const azimuth = THREE.MathUtils.degToRad(SUN.azimuth);
-  const shadowX = -Math.sin(azimuth);
-  const shadowZ = Math.cos(azimuth);
-  const shadowReach = 1 / Math.tan(THREE.MathUtils.degToRad(SUN.elevation)); // meters of shadow per meter of height
-  const shadowTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-shadowZ, shadowX));
+  let shadowX = 0, shadowZ = 0, shadowReach = 0; // meters of shadow per meter of height
+  const shadowTurn = new THREE.Quaternion();
+  function aimShadows(azimuthDegrees, elevationDegrees) {
+    const azimuth = THREE.MathUtils.degToRad(azimuthDegrees);
+    shadowX = -Math.sin(azimuth);
+    shadowZ = Math.cos(azimuth);
+    shadowReach = 1 / Math.tan(THREE.MathUtils.degToRad(Math.max(10, elevationDegrees))); // a low sun's painted shadows stop growing
+    shadowTurn.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-shadowZ, shadowX));
+  }
+  aimShadows(SUN.azimuth, SUN.elevation);
+  // A soft painted shadow for a far-away tree, where the crown's shadow would land
+  const placeBlob = (tree, i) => {
+    const offset = tree.height * (isPalm(tree) ? 0.95 : 0.7) * shadowReach, radius = tree.crownWidth / 2;
+    place(blobMatrix, i, tree.x + shadowX * offset, 0.09, tree.z + shadowZ * offset, shadowTurn, radius * 1.25, 1, radius);
+  };
 
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
@@ -91,10 +101,7 @@ export async function loadTrees({ outlines = [], roofs = [], lighting }) {
     }
     place(farMatrix, i, tree.x, 0, tree.z, turn, tree.crownWidth, tree.height, tree.crownWidth);
 
-    // A soft painted shadow for far-away trees, where the crown's shadow would land
-    const crownHeight = tree.height * (isPalm(tree) ? 0.95 : 0.7);
-    const offset = crownHeight * shadowReach;
-    place(blobMatrix, i, tree.x + shadowX * offset, 0.09, tree.z + shadowZ * offset, shadowTurn, radius * 1.25, 1, radius);
+    placeBlob(tree, i);
 
     // Leaf color: the species color, a touch lighter/darker and warmer/cooler per tree
     color.set(tree.color).multiplyScalar(tree.shade);
@@ -191,7 +198,7 @@ export async function loadTrees({ outlines = [], roofs = [], lighting }) {
       }
     }
     for (const batch of allBatches) {
-      batch.visible = batch.count > 0; // an empty batch costs nothing
+      batch.visible = batch.count > 0 && (batch !== blobs || shadowStrength > 0.02); // an empty batch costs nothing
       batch.instanceMatrix.needsUpdate = true;
       if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
     }
@@ -228,5 +235,18 @@ export async function loadTrees({ outlines = [], roofs = [], lighting }) {
     split(point);
   }
 
-  return { group, update, regroup, trees, report };
+  // The painted shadows follow the sun through the day (SPEC Phase 12) and
+  // fade out with it. Called only when the sun has moved noticeably.
+  const blobOpacity = blobs.material.opacity;
+  let shadowStrength = 1;
+  function setSun(azimuthDegrees, elevationDegrees, strength) {
+    aimShadows(azimuthDegrees, elevationDegrees);
+    trees.forEach(placeBlob);
+    shadowStrength = strength;
+    blobs.material.opacity = blobOpacity * strength;
+    if (lastSplit.x !== Infinity) split(lastSplit);
+    blobs.visible = blobs.count > 0 && strength > 0.02;
+  }
+
+  return { group, update, regroup, setSun, trees, report };
 }

@@ -18,13 +18,17 @@ export function buildNavigation(data, world, project, overrides) {
   // Confirmed missing connections (overrides): joined to existing junctions, then walked like any other
   const dropped = [];
   for (const link of overrides.LINKS) {
-    const ends = [link.points[0], link.points.at(-1)].map(([x, z]) => network.nodes.reduce((best, n) => (Math.hypot(n.x - x, n.z - z) < Math.hypot(best.x - x, best.z - z) ? n : best)));
-    if (ends.some((n, i) => Math.hypot(n.x - link.points.at(i ? -1 : 0)[0], n.z - link.points.at(i ? -1 : 0)[1]) > 1.5)) { dropped.push({ id: link.id, why: 'an end is not within 1.5 m of a junction' }); continue; }
+    // Each end joins the nearest junction within 1.5 m, or cuts into a mapped
+    // connection that passes within 1.5 m, or (only where the override says
+    // so) stands free: the top of a stair that leads to a door and nowhere else.
+    const ends = [0, 1].map((i) => joinEnd(network, link, i));
+    if (ends.some((n) => !n)) { dropped.push({ id: link.id, why: 'an end is not within 1.5 m of a junction or a mapped connection' }); continue; }
     network.edges.push({ id: `override/${link.id}`, way: `override/${link.id}`, source: 'override', a: ends[0].id, b: ends[1].id, points: link.points, length: round(pathLength(link.points)), kind: 'walk', level: 0, structure: null, foot: 'yes', footWhy: 'override', tags: {}, override: link.why });
   }
 
   const mappedJunctions = network.nodes.length;
-  const validation = validateNetwork(network, world);
+  const validation = validateNetwork(network, world, overrides.RULES);
+  for (const edge of network.edges) if (edge.source === 'override' && edge.world !== 'ok') dropped.push({ id: edge.id, why: `a character cannot walk it: ${edge.worldWhy}` });
   for (const block of overrides.BLOCKED) {
     for (const edge of network.edges) if (edge.id === block.way || edge.way === block.way) { edge.world = 'blocked'; edge.worldWhy = `override: ${block.why}`; }
   }
@@ -67,7 +71,7 @@ export function buildNavigation(data, world, project, overrides) {
     report: {
       source: network.report,
       generated: { junctions: mappedJunctions, connections: mapped.length, meters: lengthOf(mapped) },
-      world: { ok: validation.ok, blocked: validation.blocked, unsupported: validation.unsupported, outside: validation.outside, levelStepsOnMap: validation.flatSteps.length },
+      world: { ok: validation.ok, blocked: validation.blocked, unsupported: validation.unsupported, outside: validation.outside, levelStepsOnMap: validation.flatSteps.length, levelStepsWalkable: overrides.RULES?.levelSteps === 'walkable', stairs: network.edges.filter((e) => e.stairs && e.world === 'ok').map((e) => ({ id: e.id, climbs: e.climbs })) },
       usable: { connections: good.length, meters: lengthOf(good.filter((e) => e.kind !== 'approach')), areas: groups.length, mainAreaJunctions: groups[0]?.length ?? 0 },
       restricted: mapped.filter((e) => e.foot === 'restricted').length,
       doors: { surveyed: accessPoints.length, verified: count('verified'), provisional: count('provisional'), unresolved: count('unresolved'), excluded: count('excluded') },
@@ -75,6 +79,35 @@ export function buildNavigation(data, world, project, overrides) {
       overrides: { blocked: overrides.BLOCKED.length, links: overrides.LINKS.length, linksDropped: dropped, accessPoints: Object.keys(overrides.ACCESS_POINTS).length },
     },
   };
+}
+
+// Where one end of an override link joins the network (see LINKS in overrides.js)
+function joinEnd(network, link, which) {
+  const [x, z] = link.points.at(which ? -1 : 0), REACH = 1.5;
+  const near = network.nodes.reduce((best, n) => (Math.hypot(n.x - x, n.z - z) < Math.hypot(best.x - x, best.z - z) ? n : best));
+  if (Math.hypot(near.x - x, near.z - z) <= REACH) return near;
+  const id = `x:${link.id}:${which ? 'b' : 'a'}`;
+  const add = (px, pz) => { const node = { id, key: id, x: round(px), z: round(pz) }; network.nodes.push(node); return node; };
+  // The nearest spot on a mapped connection
+  let best = null;
+  for (const edge of network.edges) {
+    if (edge.source === 'override') continue;
+    for (let i = 1; i < edge.points.length; i++) {
+      const [ax, az] = edge.points[i - 1], [bx, bz] = edge.points[i], sx = bx - ax, sz = bz - az, len = sx * sx + sz * sz;
+      const t = len ? Math.max(0, Math.min(1, ((x - ax) * sx + (z - az) * sz) / len)) : 0;
+      const px = ax + sx * t, pz = az + sz * t, d = Math.hypot(x - px, z - pz);
+      if (d <= REACH && (!best || d < best.d)) best = { edge, i, px, pz, d };
+    }
+  }
+  if (best) {
+    const node = add(best.px, best.pz), { edge, i } = best, here = [node.x, node.z];
+    const first = [...edge.points.slice(0, i), here], second = [here, ...edge.points.slice(i)];
+    network.edges.splice(network.edges.indexOf(edge), 1,
+      { ...edge, id: `${edge.id}^0`, b: node.id, points: first, length: round(pathLength(first)), splitFrom: edge.id },
+      { ...edge, id: `${edge.id}^1`, a: node.id, points: second, length: round(pathLength(second)), splitFrom: edge.id });
+    return node;
+  }
+  return (link.freeEnd ?? []).includes(which ? 'b' : 'a') ? add(x, z) : null;
 }
 
 // Cuts connections where approaches join them and adds the approach links.

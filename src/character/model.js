@@ -13,6 +13,7 @@ import { BODY, piece, box, ball, shade, bodyMaterial, partShape, letteringMateri
 import { HAIR } from './recipes-hair.js';
 import { TOPS, BOTTOMS, SHOES } from './recipes-clothes.js';
 import { BACKPACKS, ACCESSORIES } from './recipes-extras.js';
+import { mergeFigure } from './merged.js';
 
 export { BODY };
 
@@ -58,7 +59,9 @@ function hairPieces(look, hy) {
   });
 }
 
-export function buildModel(options = {}) {
+// merged: draw the whole figure as one object (see merged.js). The joints,
+// the look, and the animation are the same either way.
+export function buildModel(options = {}, { merged = false } = {}) {
   const look = { ...DEFAULT_LOOK, ...options };
   const B = BODY, material = bodyMaterial();
   const topColors = { main: look.top, second: look.topSecond ?? look.top, trim: look.topTrim ?? shade(look.top, 0.78) };
@@ -77,7 +80,7 @@ export function buildModel(options = {}) {
     return mesh;
   };
   const joint = (name, parent, x, y, z) => {
-    const group = new THREE.Group();
+    const group = merged ? new THREE.Bone() : new THREE.Group();
     group.name = name;
     group.position.set(x, y, z);
     parent.add(group);
@@ -160,8 +163,10 @@ export function buildModel(options = {}) {
   };
   const legL = leg(1, 'L'), legR = leg(-1, 'R');
 
+  const single = merged ? mergeFigure({ group, material }) : null;
+
   return {
-    group, look, material, hipHeight,
+    group, look, material, hipHeight, merged: single,
     joints: {
       pelvis, spine, head,
       shoulderL: armL.shoulder, elbowL: armL.elbow, shoulderR: armR.shoulder, elbowR: armR.elbow,
@@ -170,6 +175,7 @@ export function buildModel(options = {}) {
     // Shapes, the material, and lettering images are shared between
     // characters and kept for the life of the page, so there is nothing of
     // this character's own to free: removing its group from the scene is enough.
-    dispose() { group.removeFromParent(); },
+    // A merged figure also has one shape of its own, which goes with it.
+    dispose() { group.removeFromParent(); single?.dispose(); },
   };
 }

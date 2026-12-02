@@ -1,34 +1,49 @@
 // Personal space: how a walking student reacts to the people around them
-// (other students and the player). It is deliberately simple. Each frame it
-// answers two things for one walker: how much to slow down, and how far to
-// step to one side of their route. It is not a crowd simulation.
+// (other students and the player), and where across a path they walk. It is
+// deliberately simple. Each frame it answers two things for one walker: how
+// much to slow down, and how far to one side of their route to walk. It is
+// not a crowd simulation, and bodies do not physically block each other.
 //
-// A sidestep is only suggested where the game's own collision says the
-// ground there is open and level: never into a wall, a fountain, or over an edge.
+// Nobody is ever sent sideways onto ground that the game's own collision
+// does not show as open and level with the path: not into a wall, a
+// fountain, off a stair, or over an edge.
 
-export function createSpacing(world, { space = 0.8, radius = 0.3, reach = 1.1 } = {}) {
+export function createSpacing(world, { space = 0.9, radius = 0.3, reach = 1.3 } = {}) {
   const level = (x, z) => world.surfaces?.heightAt(x, z) ?? 0;
-  function open(x, z, y) {
-    if (world.collision) { const p = world.collision.resolve(x, z, radius); if (Math.hypot(p.x - x, p.z - z) > 0.01) return false; }
-    return Math.abs(level(x, z) - y) <= 0.06;
-  }
-  // Is the ground open at this sidestep, here and for the next two meters?
+  const unblocked = (x, z, margin = 0) => { if (!world.collision) return true; const p = world.collision.resolve(x, z, radius + margin); return Math.hypot(p.x - x, p.z - z) <= 0.01; };
+  // Free ground at this height (used for waiting spots)
+  const open = (x, z, y) => unblocked(x, z) && Math.abs(level(x, z) - y) <= 0.06;
+  // Is the ground open `offset` meters to the right of the route, here and for
+  // the next few meters, and level with the route beside it (stairs are level across)?
   function clearAt(me, offset) {
-    const rx = -me.dirZ, rz = me.dirX, shift = offset - me.lateral; // right-hand direction; how far from where we are
-    for (const ahead of [0, 1, 2]) {
+    const rx = -me.dirZ, rz = me.dirX; // right-hand direction
+    const lineX = me.x - rx * me.lateral, lineZ = me.z - rz * me.lateral; // the spot on the route beside us
+    for (const ahead of [0, 1, 2, 3.5]) {
+      const bx = lineX + me.dirX * ahead, bz = lineZ + me.dirZ * ahead, onRoute = level(bx, bz);
       for (const share of [0.5, 1]) {
-        if (!open(me.x + me.dirX * ahead + rx * shift * share, me.z + me.dirZ * ahead + rz * shift * share, me.y)) return false;
+        const x = bx + rx * offset * share, z = bz + rz * offset * share;
+        if (!unblocked(x, z, 0.12) || Math.abs(level(x, z) - onRoute) > 0.06) return false; // with a little to spare
       }
     }
     return true;
   }
+  // The student's own side of the path, as far as there is room for it (checked a few times a second)
+  function lane(me, dt) {
+    me.laneCheck = (me.laneCheck ?? 0) - dt;
+    if (me.laneCheck <= 0) {
+      me.laneCheck = 0.3;
+      me.laneNow = [me.lane, me.lane / 2].find((o) => Math.abs(o) > 0.05 && clearAt(me, o)) ?? 0;
+    }
+    return me.laneNow ?? 0;
+  }
 
-  // me: { id, x, y, z, dirX, dirZ, lateral, pace } (kept by the caller between frames); others: [{ id, x, z, vx, vz, yields }]
-  // -> { slow, sidestep, waitingFor }
+  // me: { id, x, y, z, dirX, dirZ, lateral, pace, lane } (kept by the caller between frames);
+  // others: [{ id, x, z, vx, vz, yields }]   ->   { slow, sidestep, waitingFor }
   const lanes = []; // stretches of our route line taken up by people ahead, as [from, to] meters to the right
   function advise(me, others, dt = 0) {
     let slow = 1, waitingFor = null, nearest = null;
     if (me.givingWay > 0) { me.givingWay -= dt; slow = 0.3; } // once begun, giving way lasts a moment (no stop-start shuffle)
+    const own = lane(me, dt);
     lanes.length = 0;
     for (const other of others) {
       if (other.id === me.id) continue;
@@ -47,34 +62,36 @@ export function createSpacing(world, { space = 0.8, radius = 0.3, reach = 1.1 } 
       }
       if (ahead < -0.1) continue; // behind us: theirs to deal with
 
-      if (theirWay > me.pace * 0.6) {
-        // Following someone: hang back rather than push past
+      const onLine = side + me.lateral; // where they are relative to our route line
+      const sameWay = theirWay > me.pace * 0.6, slower = theirWay < me.pace - 0.2;
+      if (sameWay && !slower) {
+        // Following someone at our own pace: hang back rather than push past
         if (Math.abs(side) < space && ahead < 2.8) slow = Math.min(slow, Math.max(0.3, (distance - 0.7) / 1.3));
-      } else if (ahead < (theirSpeed > 0.3 ? 7 : 3.5)) {
-        // Standing ahead or coming toward us: note which part of our line they take up
-        const onLine = side + me.lateral;
-        if (Math.abs(onLine) < space + reach) lanes.push([onLine - space, onLine + space]);
-        if (Math.abs(onLine) < space && (!nearest || distance < nearest.distance)) nearest = { distance, other, mustYield };
+      } else if (ahead < (theirSpeed > 0.3 && !sameWay ? 7 : 3.5)) {
+        // Standing ahead, coming toward us, or walking our way more slowly: note which part of our line they take up
+        if (Math.abs(onLine - own) < space + reach) lanes.push([onLine - space, onLine + space]);
+        if (Math.abs(onLine - own) < space && (!nearest || distance < nearest.distance)) nearest = { distance, other, mustYield, sameWay };
       }
       // Closing on someone just ahead: brake, down to a stop if need be
-      if (mustYield && distance < 1.5 && ahead > 0.1 && Math.abs(side) < space && dx * wx + dz * wz < 0) {
-        slow = Math.min(slow, Math.max(0, (distance - 0.65) / 0.85));
+      // (only someone really in front: a person already being passed, half a pace to one side, is no reason to stop)
+      if (mustYield && distance < 1.5 && ahead > 0.1 && Math.abs(side) < 0.55 && dx * wx + dz * wz < 0) {
+        slow = Math.min(slow, Math.max(sameWay ? 0.3 : 0, (distance - 0.65) / 0.85));
         if (slow < 0.2) waitingFor = other.id;
       }
     }
 
-    // Someone is on our line: take the smallest sidestep that clears everyone and is open ground
-    let sidestep = 0;
+    // Someone is in our way: the smallest move from our own side that clears everyone and is open ground
+    let sidestep = own;
     if (!nearest) me.passing = null;
     else {
       const free = (o) => lanes.every(([from, to]) => o <= from + 0.01 || o >= to - 0.01);
       // People keep to the right unless the left is clearly the shorter way, and
       // once a side is chosen for someone it is kept, so two walkers never dither
-      const cost = (o) => Math.abs(o) - (o > 0 ? 0.5 : 0) - (me.passing?.id === nearest.other.id && Math.sign(o) === me.passing.sign ? 2 : 0);
+      const cost = (o) => Math.abs(o - own) - (o > own ? 0.5 : 0) - (me.passing?.id === nearest.other.id && Math.sign(o - own) === me.passing.sign ? 2 : 0);
       const options = lanes.flat().filter((o) => Math.abs(o) <= reach && free(o)).sort((p, q) => cost(p) - cost(q));
       const usable = options.find((o) => clearAt(me, o));
-      if (usable !== undefined) me.passing = { id: nearest.other.id, sign: Math.sign(usable) };
-      if (usable !== undefined) sidestep = usable;
+      if (usable !== undefined) { sidestep = usable; me.passing = { id: nearest.other.id, sign: Math.sign(usable - own) }; }
+      else if (nearest.sameWay) slow = Math.min(slow, Math.max(0.3, (nearest.distance - 0.7) / 1.3)); // no room to overtake: follow
       else if (nearest.mustYield) { slow = Math.min(slow, Math.max(0, (nearest.distance - 0.75) / 1.2)); waitingFor = nearest.other.id; } // no room: wait
       else slow = Math.min(slow, 0.6); // no room, and the other student is the one waiting: squeeze past
     }

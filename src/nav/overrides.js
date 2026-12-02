@@ -4,19 +4,56 @@
 // Trojan), as shown by the development overlay (?nav).
 // The generator (npm run nav) applies these; nothing here runs in the game.
 
+// Standing rules for reading the map.
+//   levelSteps: 'walkable'. The map marks about forty short flights of steps
+//   in places where the game's ground is level and nothing is drawn (the
+//   whole campus is modeled flat, apart from the stairs listed in SPEC.md).
+//   Each is walked both ways by the generator; where the walker crosses on
+//   level, open ground, the connection counts as an ordinary path. Nothing is
+//   climbed and no stair is claimed. Set to 'unsupported' to leave them out.
+export const RULES = { levelSteps: 'walkable' };
+
 // Connections the map shows that must not be used. { way: 'way/123' or edge 'way/123#0', why, source }
 export const BLOCKED = [];
 
 // Connections the map lacks but that are confirmed to exist. Each is still
 // walked by the generator and dropped (with a report line) if a character cannot.
-// { id, points: [[x, z], ...], why, source }
-export const LINKS = [];
+// { id, points: [[x, z], ...], why, source, freeEnd?: ['a' | 'b'] }
+//   An end joins the junction or mapped connection within 1.5 m of it. An
+//   end listed in freeEnd may stand alone (a stair top that serves one door).
+export const LINKS = [
+  {
+    id: 'tcc-stair-approach',
+    // In the Tutor plaza's own meters (x north along the building, z east): from the plaza walk
+    // at (-5, 8), between two tables, to the paving in front of the stair foot at (-5, -3.6)
+    points: [[-68.83, 40.84], [-79.1, 35.43]],
+    freeEnd: ['b'],
+    why: 'Level paving from the plaza walk to the foot of the grand stair.',
+    source: 'the hand-built plaza (src/landmarks/tutor-plaza.js)',
+  },
+  {
+    id: 'tcc-grand-stair',
+    // From there to the stair foot (0, -3.6), up both flights and the landing to the terrace
+    // (12.6, -3.6), and along the terrace to the arch in front of the upper door (25.2, -3.6).
+    points: [[-79.1, 35.43], [-76.76, 31.01], [-70.89, 19.87], [-65.01, 8.72]],
+    freeEnd: ['b'],
+    why: 'The grand stair of the Tutor Campus Center, as the game models it: two flights and a landing along the building front, then the terrace. The map draws the same stair (way/1061160629) about 9 m further north and on a diagonal, where the game has the stair wall and a table; that mapped line stays blocked.',
+    source: 'the hand-built model (src/landmarks/tutor-plaza.js; photographs in "TCC images", LANDMARKS.md) and OpenStreetMap way/1061160629, which confirms a public stair here',
+  },
+];
 
 // Corrections to surveyed doors, by access point id ('usc/BuildingEntrance/123').
 //   { disable: true, why }              not an arrival door after all
+//   { arrive: [x, z], why }             where someone stands outside the door, when the survey point
+//                                       and the walls as modeled do not give a usable spot
 //   { approach: [[x, z], ...], why }    the route from the door to a path, when a straight line will not do
 //   { primary: true, why }              the door visitors mainly use, when evidence shows which
-export const ACCESS_POINTS = {};
+export const ACCESS_POINTS = {
+  'usc/BuildingEntrance/209': {
+    arrive: [236.83, 124.46],
+    why: "Alumni House front door. USC's footprint has a recess at this door; the game draws the front wall flush with the door on it, so the arrival spot is the doorstep at the top of the brick steps, in front of the drawn door.",
+  },
+};
 
 // What a building is for, where the map data does not say. Sources are named.
 export const CATEGORIES = {

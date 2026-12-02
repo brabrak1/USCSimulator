@@ -3,9 +3,16 @@
 // surfaces. A connection counts as usable only if the walker gets there.
 // No drawing and no keyboard: this runs the same in the browser and in checks.
 import { createMover } from '../player/mover.js';
-import { WALK_SPEED } from '../config.js';
+import { WALK_SPEED, NPC } from '../config.js';
 
 const DT = 0.05; // seconds per step: 0.15 m at walking speed, the mover's own step size
+// A line that hugs a wall can be passable in long strides and not in short
+// ones (or the reverse). So every line is walked three times: at the player's
+// walk, and at the slowest and fastest campus student's pace in the smaller
+// steps they take.
+// A student must also get along the line briskly and close to it: creeping
+// round a corner pressed against a wall is not a usable path for them.
+const GAITS = [{ speed: WALK_SPEED, dt: DT, slack: 3, extra: 4 }, { speed: NPC.speed[0], dt: 1 / 30, slack: 1.6, extra: 3, stray: 1.2 }, { speed: NPC.speed[1], dt: 1 / 30, slack: 1.6, extra: 3, stray: 1.2 }];
 const ARRIVE = 0.3; // meters: close enough to a point to count as reached
 const STALL = 1.5; // seconds without getting closer before giving up
 
@@ -15,8 +22,13 @@ export function createWalkTester(world, { maxDeviation = 2.5, startTolerance = 0
   const state = mover.state;
 
   // Walks through points [[x, z], ...] in order.
-  // -> { ok, why?, at?, maxDeviation, startY, endY }
+  // -> { ok, why?, at?, maxDeviation, startY, endY, highest, lowest }
   function walk(points) {
+    let result = null;
+    for (const gait of GAITS) { result = walkAt(points, gait); if (!result.ok) return result; }
+    return result;
+  }
+  function walkAt(points, { speed, dt, slack, extra, stray = maxDeviation }) {
     const [sx, sz] = points[0];
     if (points.some((p) => outside(world.bounds, p))) return { ok: false, why: 'outside the map', maxDeviation: 0 };
     const inside = world.collision?.buildingAt(sx, sz);
@@ -24,30 +36,36 @@ export function createWalkTester(world, { maxDeviation = 2.5, startTolerance = 0
     mover.teleport(sx, sz);
     if (Math.hypot(state.x - sx, state.z - sz) > startTolerance) return { ok: false, why: 'start is pressed against a wall', at: [sx, sz], maxDeviation: 0 };
     const startY = state.y;
-    let worst = 0;
+    let worst = 0, fell = false, highest = startY, lowest = startY;
     for (let i = 1; i < points.length; i++) {
       const [ax, az] = points[i - 1], [tx, tz] = points[i];
       const length = Math.hypot(tx - ax, tz - az) || 1;
       let best = Infinity, sinceBest = 0;
-      const limit = length / WALK_SPEED * 3 + 4;
-      for (let t = 0; ; t += DT) {
+      const limit = length / speed * slack + extra;
+      for (let t = 0; ; t += dt) {
         const dx = tx - state.x, dz = tz - state.z, distance = Math.hypot(dx, dz);
         if (distance < ARRIVE) break;
-        if (distance < best - 0.02) { best = distance; sinceBest = 0; } else sinceBest += DT;
+        if (distance < best - 0.02 * (speed / WALK_SPEED)) { best = distance; sinceBest = 0; } else sinceBest += dt;
         // how far the walker has been pushed off the line it was meant to follow
         const along = Math.max(0, Math.min(1, ((state.x - ax) * (tx - ax) + (state.z - az) * (tz - az)) / (length * length)));
         const off = Math.hypot(state.x - (ax + (tx - ax) * along), state.z - (az + (tz - az) * along));
         worst = Math.max(worst, off);
-        if (sinceBest > STALL || t > limit || off > maxDeviation) {
+        if (sinceBest > STALL || t > limit || off > Math.min(stray, maxDeviation)) {
           const blocker = nearestBlocker(world, state.x, state.z, dx / distance, dz / distance);
-          return { ok: false, why: off > maxDeviation ? `pushed ${off.toFixed(1)} m off the line` : `stopped${blocker ? ` by ${blocker}` : ''}`, at: [round(state.x), round(state.z)], maxDeviation: round(worst), startY };
+          return { ok: false, why: off > Math.min(stray, maxDeviation) ? `pushed ${off.toFixed(1)} m off the line` : t > limit && sinceBest <= STALL ? `too slow along a wall${blocker ? ` (${blocker})` : ''}` : `stopped${blocker ? ` by ${blocker}` : ''}`, at: [round(state.x), round(state.z)], maxDeviation: round(worst), startY };
         }
-        mover.step(DT, { x: dx, z: dz, speed: WALK_SPEED });
+        mover.step(dt, { x: dx, z: dz, speed });
+        // Walking off an edge is not walking a route: steps and ramps keep the feet down
+        if (!state.grounded || state.landed) fell = true;
+        highest = Math.max(highest, state.y); lowest = Math.min(lowest, state.y);
       }
     }
-    return { ok: true, maxDeviation: round(worst), startY: round(startY), endY: round(state.y) };
+    if (fell) return { ok: false, why: 'drops off an edge on the way', at: [round(state.x), round(state.z)], maxDeviation: round(worst), startY: round(startY) };
+    return { ok: true, maxDeviation: round(worst), startY: round(startY), endY: round(state.y), highest: round(highest), lowest: round(lowest) };
   }
-  return { walk, bothWays: (points) => ({ forward: walk(points), back: walk([...points].reverse()) }) };
+  // How far a body put down at this spot is pushed by the walls round it (0 = it can stand exactly there)
+  function pushedAt(x, z) { mover.teleport(x, z); return Math.hypot(state.x - x, state.z - z); }
+  return { walk, pushedAt, bothWays: (points) => ({ forward: walk(points), back: walk([...points].reverse()) }) };
 }
 
 const round = (value) => Math.round(value * 100) / 100;

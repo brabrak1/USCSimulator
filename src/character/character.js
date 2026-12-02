@@ -9,8 +9,10 @@ import { createAnimator } from './animator.js';
 
 export { DEFAULT_LOOK } from './model.js';
 
-export function createCharacter(look = {}) {
-  const model = buildModel(look);
+// options.merged: one drawn object per figure instead of one per body part
+// (for the many campus students; see merged.js). Nothing else differs.
+export function createCharacter(look = {}, options = {}) {
+  const model = buildModel(look, options);
   const animator = createAnimator(model.joints);
   animator.update(0, { moved: 0, grounded: true, vy: 0 });
   // A taller or shorter figure is the same skeleton scaled, so its stride
@@ -21,6 +23,7 @@ export function createCharacter(look = {}) {
   return {
     group: model.group,
     look: model.look,
+    merged: model.merged,
     update(dt, motion) {
       if (scale === 1) return animator.update(dt, motion);
       scaled.moved = motion.moved / scale; scaled.grounded = motion.grounded; scaled.vy = motion.vy; scaled.landed = motion.landed; scaled.landingSpeed = motion.landingSpeed;

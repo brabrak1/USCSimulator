@@ -71,11 +71,17 @@ usc-sim/
     │   ├── planting.js        # 3D shrubs and flowers
     │   ├── planting-points.js # where plants go inside a bed (no drawing)
     │   └── polygon-math.js    # inside/outside and distance tests for outlines
-    ├── lighting.js
+    ├── lighting.js          # sun, shadows, sky, fog; applies the light of the moment
+    ├── clock.js             # the campus clock (Phase 12): shared, no drawing
+    ├── daylight.js          # what the light is like at a campus time (pure arithmetic)
+    ├── day-night.js         # keeps lighting, tree shadows, and the on-screen clock in step with the clock
+    ├── surroundings.js      # connects the minimap and place names to the game (Phase 14)
+    ├── discovery.js         # when a place's name is announced (rules only); discovery-places.js lists the places
+    ├── minimap-features.js  # what the corner map draws, from the saved map files
     ├── character/          # the 3D student: model.js, animator.js, character.js; catalog.js and appearance.js (student looks, Phase 16b); recipes-*.js (hair, clothes, extras); dev/ holds the ?students preview
     ├── nav/                 # walking network, doors, and routes for campus characters (Phase 16a); dev/ holds the ?nav overlay
     ├── campus-students.js   # starts the campus students once the campus and walking network are ready
-    ├── npc/                 # the campus students (Phase 16c): population.js, agent.js (what one student decides), follower.js (walking a route), spacing.js (personal space), destinations.js (where they may go), random.js
+    ├── npc/                 # the campus students (Phase 16c): population.js, agent.js (what one student decides), choices.js (tastes and memory), destinations.js (where they may go), waiting.js (waiting spots), follower.js (walking a route), spacing.js (personal space), random.js
     ├── player/              # mover.js (walking, gravity, jumping, stairs), walk-surfaces.js (where one can stand above the ground)
     ├── landmarks/
     │   ├── index.js         # which building records are hand-built landmarks
@@ -98,10 +104,10 @@ usc-sim/
     │   ├── input.js # keyboard as named actions (forward, sprint, jump...)
     │   ├── follow-camera.js # keeps the camera on a character
     │   ├── collision.js     # 2D collision against building outlines
-    │   └── fly-to.js        # planned (Phase 9), not written
     └── ui/
-        ├── hud.js           # landmark buttons, attribution, help overlay
-        └── compass.js       # planned; replaced by the minimap's north mark (Phase 14)
+        ├── hud.js           # mode button, campus clock, attribution, help overlay
+        ├── minimap.js       # the corner map (Phase 14)
+        └── place-title.js   # the name of a place just reached (Phase 14)
 ```
 
 **Rule:** each file does one job. If a file passes about 300 lines, split it.
@@ -408,34 +414,58 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 
 | Phase | What | Depends on | Status |
 |---|---|---|---|
-| 9 | Landmark buttons, optional map labels, polish | none | Partial (loading screen only) |
-| 10 | Important stairs and raised areas walkable | 8h movement | Planned (Doheny done) |
-| 11 | Grass overhaul | none | **Implemented**; night views pending Phase 12 |
-| 12 | Campus clock and day/night | none | Planned |
+| 9 | Optional map labels, polish | none | Partial (loading screen only). Landmark fast-travel buttons were dropped at your request |
+| 10 | Important stairs and raised areas walkable | 8h movement | **Implemented and tested** for the stairs the game draws (Tutor, Dauterive, Alumni House, Doheny) |
+| 11 | Grass overhaul | none | **Implemented** |
+| 12 | Campus clock and day/night | none | **Implemented and tested**; lamps are Phase 13 |
 | 13 | Night fixtures (lamps) | 12, and an approved lamp-source decision | **Blocked on your decision**; research done (`LAMP-RESEARCH.md`) |
-| 14 | Minimap and discovery titles | none (night readability needs 12) | Planned |
+| 14 | Minimap and discovery titles | none (night readability needs 12) | **Implemented and tested** |
 | 15 | Equippable bicycle | 8h movement; 14 for minimap zoom | Planned |
 | 16a | Navigation foundation (network, doors, routes) | 8h movement | **Implemented and tested** |
 | 16b | Student appearance catalog and generator | 8h character | **Implemented and tested** |
-| 16c | Visible students walking routes | 16a, 16b | **Implemented and tested** (first small group: 8 students around Hahn Plaza) |
+| 16c | Visible students walking routes | 16a, 16b | **Implemented and tested**: 40 students across the campus and the Village |
 | 17 | NPC routines driven by the clock | 12, 16c | Planned |
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
 
 ### Phase 9: Camera and polish
-**Status: partial.** Implemented: loading screen and intro (Phase 8c). Not built: landmark buttons, compass, labels. `fly-to.js` and `compass.js` were never written.
-- Landmark buttons along the bottom: in map view they fly the camera to a preset viewpoint over about 1.5 s with an ease-in-out curve (e.g. $t^2(3-2t)$); in walk mode they move you to stand in front of the landmark
-- **North indicator:** provided by the minimap (Phase 14) rather than a separate compass
-- **Optional map labels** ("CODE · Name", e.g. "THH · Taper Hall", from the USC Facilities data): a switchable layer for **map view** only, off by default. This replaces the earlier requirement that labels float above every building at all times. Labels are a reference layer; **discovery titles (Phase 14) are a different thing**: brief, screen-space, and shown once on arrival. The two share one name table.
+**Status: partial.** Implemented: loading screen and intro (Phase 8c). Not built: optional map labels.
+- **Landmark fast travel is no longer wanted and has been removed from the requirements** (the buttons that flew the camera to a landmark or moved the walker in front of it). `fly-to.js` was never written and will not be.
+- **North indicator:** provided by the minimap (Phase 14).
+- **Optional map labels** ("CODE · Name", e.g. "THH · Taper Hall", from the USC Facilities data): a switchable layer for **map view** only, off by default. Labels are a reference layer; **discovery titles (Phase 14) are a different thing**: brief, screen-space, and shown on arrival. The two would share one name table (`discovery-places.js`). Not requested at present.
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
 
 ### Phase 10: Walkable stairs and raised areas
-**Status: planned.** Implemented and visually verified so far: Doheny's entrance steps and terrace (Phase 8h).
-- Make walkable, each by having its landmark list its surfaces (`walk` in the builder's result, Phase 8h): the Tutor Campus Center grand stair, landing, and upper terrace; Bovard's entrance steps; Heritage Hall's steps; Dauterive Hall's courtyard stairs; the Leavey pool steps; the track stands.
-- Low walls and planter edges that people really sit or step on may get surfaces too; walls otherwise keep blocking at every height.
-- Lead, not yet used: USC's basemap lists stairs, hand rails, and walls as layers (`LAMP-RESEARCH.md` section 3.1). Check them before hand-measuring more stairs.
-- ✅ **Done when:** each listed stair can be climbed and descended on foot without sticking or falling through, a movement check covers each one, and the Tutor stair is confirmed in the browser from bottom to top.
+**Status: implemented and tested for every pedestrian stair the game draws; each walked up and down in the browser.**
+
+**How a stair works.** A landmark lists where a character can stand (`walk` in its builder's result; `player/walk-surfaces.js`). A flight of steps is one slope touching the front edge of every step, so a body rises smoothly (the camera follows without bobbing) and feet never sink into a step. Landings and terraces are level platforms that meet the slopes without a gap. Walls stay walls: a wall blocks at every height, so nobody enters a stair through its side, and a ledge too tall to step onto (0.4 m) acts as a wall from below. Nothing new was added to the movement code itself.
+
+**Inventory of stepped and raised things** (what the game draws, the map's stair lines, and what was decided)
+
+| Place | What it is | Decision |
+|---|---|---|
+| **Tutor Campus Center grand stair** (`tutor-plaza.js`, `tutor.js`) | Two flights of 13 steps with a landing, 4.2 m up to a terrace, and the arcade walkway behind the arches on the same level | **Walkable.** Flights, landing, terrace, and the whole arcade walkway. The stair's plaza-side wall, the building, and the piers between arches block. Arches that look out over the plaza or the stair are closed by their rail; the three that open onto the terrace are open (their rails were removed). USC's footprint counts the arcade as indoors, so that strip is cut out of the blocking outline (`landmarks/outline-cut.js`). The surveyed upper door (BuildingEntrance 2183) is in the arcade and is now reached. |
+| **Dauterive Hall courtyard** (`dauterive.js`) | A stair of 28 steps up each side of the entrance block to a deck 5 m up | **Walkable:** both stairs and the deck. The courtyard, which USC's footprint counts as building, is cut out; its walls still block. A guard rail was added along the deck's front edge and blocks (the images do not show that edge; a rail is assumed). The deck leads to no surveyed door. |
+| **Dauterive Hall east arcade** (`way/442277392`) | One-story brick arcade with a tile roof; the map draws a footpath along its length | **Corrected:** it was a solid block. The arches are now real openings, the inside is drawn (inner wall faces, ceiling), and only the wall between arches blocks. The opening in each end wall stands where the mapped path passes through. No tree stands under the roof any more. |
+| **Alumni House front steps** (`alumni-house.js`) | Five brick steps to a doorstep 0.9 m up | **Walkable.** The recess USC's footprint has at the door is closed, because the wall is drawn flush. |
+| **Doheny Library steps and terrace** | 11 steps, 1.8 m | Unchanged (Phase 8h); now a regression check. |
+| Tutor plaza seating steps (by the Student Union) | Three broad tiers for sitting | **Stay solid:** seating, not a way up to anything. |
+| Fountain copings, Leavey's pool edge, statue pedestals and drums | Rims and bases | **Stay solid:** not pedestrian routes. |
+| Track stands | Seating | **Stay solid.** |
+| Bovard, Heritage Hall | No steps are drawn on either (their ground-floor arcades were already open to walk through) | Nothing to make walkable. |
+| Glass bridge from the Campus Center to Sample Hall; other bridges and tunnels on the map | Upper-level crossings over open passages | **Unsupported, on purpose:** the game's surfaces are solid down to the ground, and making a bridge walkable would close the passage under it. |
+| About 40 short flights the map marks where the game's ground is level | Nothing is drawn; the whole campus is flat | Treated as ordinary level paths (see Phase 16a). No stair is claimed. |
+
+**What still blocks, deliberately**
+- From a stair's lower steps a body can step off the open side where the drop is under 0.45 m, and falls (as the player always could) from higher open edges such as the lower part of Dauterive's stairs, where no rail is drawn. No landing, terrace, or deck has an unguarded drop.
+- The space under the Tutor terrace and stair is solid; the fountain niche in its wall cannot be entered.
+
+**Verification**
+- *Tested* (`scripts/check-stairs.mjs`, 99 checks, part of `npm run check`): each stair climbed and descended at a walk and at a sprint with the game's mover at 60 frames a second, feet on a surface throughout (never airborne), height changing by no more than 12 cm in a frame; landings level; flights rising steadily and level across; 17 ways that must stay shut (through the stair wall, onto the landing from the plaza, off the terrace, out of a railed arch, through a pier, into the building under the arcade, into the space under the terrace, off the deck's front, into the entrance block, through an arcade wall, into the Alumni House); ceilings over both arcades with room to jump; the passage under the bridge still open ground.
+- *Walked in the browser* (headless Chrome, the real game, third person): the Tutor stair up both flights, across the terrace, through an arch, along the arcade and back down (heights 0, 1.09, 2.1, 3.21, 4.2 and back to 0); both Dauterive stairs and the deck; the Alumni House steps; into the Dauterive arcade by its south arch and along it. Pictures: `reference/screenshots/stairs/` (not published).
+- *Not checked by eye:* every arch of the Dauterive arcade from outside; the stairs in first person.
+- ✅ **Done when:** each listed stair can be climbed and descended on foot without sticking or falling through, a movement check covers each one, and the Tutor stair is confirmed in the browser from bottom to top. Met.
 
 ### Phase 11: Grass overhaul
 **Status: implemented; visually verified in daylight from fixed camera spots. Night views wait for Phase 12.** Target: the supplied reference picture (`Additional Source Imagery/Grass references/`, not shipped): a dense, soft carpet of broad, curved, stylized blades in cohesive medium greens. Maintained lawn, not meadow.
@@ -498,22 +528,35 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** matching before/after views (walking on McCarthy Quad, looking down at the character, low across the lawn, a lawn edge, shade in Alumni Park, map view) show full lawn with no bare-soil pattern, no wide margin stripe, and no bright tips; and frame rate, draw calls, and triangles are recorded beside the "before" figures and stay inside section 6's budget. Night views to be added with Phase 12.
 
 ### Phase 12: Campus clock and day/night
-**Status: planned.** Today the sun is fixed at one afternoon position (`SUN` in `config.js`).
+**Status: implemented and tested; a full day watched in the browser.** Lamps are not part of this phase (Phase 13).
 
-**Clock** (one module, no drawing; everything else reads it)
-- **One real second = one campus minute**, so a campus day lasts 24 real minutes. Starting time (default 4:00 p.m., today's look) and multiplier (default 60) are settings in `config.js`.
-- The clock is defined by an anchor (a campus time, the real moment it was set, the multiplier, and whether it is paused), and "now" is computed from that. Nothing accumulates frame by frame, so it cannot drift and a server can later hand every player the same anchor.
-- **Paused** while a blocking screen is open (loading, intro menu, help, error) and while the browser tab is hidden; on return it continues from where it stopped, with no jump.
-- **Separate from movement time:** walking, physics, and animation keep using real frame time. Changing the multiplier never changes how fast anyone walks.
-- Offers: current campus time, day count, a 0-to-1 "how dark is it" value, and notices when the hour or the part of day changes (for lamps now, NPC schedules and multiplayer later; neither is built in this phase).
-- **HUD clock:** small, in a corner, 12-hour campus time; readable by day and night.
+**Clock** (`src/clock.js`: one module, no drawing; everything else reads it)
+- **One real second is one campus minute**, so a campus day lasts 24 real minutes. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
+- The time is worked out from an anchor (a campus time, the real moment it was set, and the speed), never added up frame by frame. It cannot drift, and a second clock given the same anchor tells the same time, which is what a server will later hand to every player.
+- **It runs only while the visitor is exploring.** It is stopped behind the loading screen, the intro and its menu, and an error screen; while help is open; and while the browser tab is hidden. Each is a separate reason, and time resumes exactly where it stopped once every reason has gone.
+- **Separate from movement time.** Walking, jumping, animation, students, water, and grass use real frame time. Changing the clock's speed changes none of them.
+- It offers: the campus time, the day count, how dark it is (0 to 1), the part of the day (dawn, day, sunset, twilight, night), whether lamps should be lit, and notices when the hour, the part of the day, or the lamps signal changes. The lamps signal turns on at 0.4 dark and off at 0.3, so it cannot flicker at the boundary. Nothing listens to it yet: it is there for Phase 13, and the hour notices for Phase 17.
+- **On-screen clock:** a small pill in the top left with 12-hour campus time and a dot that is sun-gold by day and moon-blue at night, on its own dark background so it reads at any hour.
+- Development: `?time=21.5` starts at 9:30 p.m.; `?timescale=600` runs ten times faster; with `?debug`, `__debug.clock.setHour(6.5)` and `.setRate(900)`.
 
-**Day and night**
-- Parts of the day blend smoothly: dawn, day, sunset, twilight, night. No visible steps.
-- Driven by the same clock: sun direction (a realistic path for Los Angeles in early summer, the season already fixed in Phase 7), sun color and strength, sky colors, fog color and distance, fill light, exposure, shadow strength, and the "lamps on" signal for Phase 13.
-- **Night stays atmospheric and navigable:** a cool moonlit fill so buildings, paths, and the character are always readable without lamps; never black.
-- Shadows soften and fade as the sun nears the horizon rather than stretching and flickering.
-- ✅ **Done when:** 60 unpaused real seconds advance campus time by one hour (within a second or two of campus time); time does not advance while help is open or the tab is hidden; walking speed measured over 10 m is the same at multiplier 60 and 600; and a full day watched at high speed shows no popping in sky, light, or shadows.
+**Day and night** (`src/daylight.js` works out the light for a campus time; `src/lighting.js` applies it; `src/day-night.js` connects them to the clock)
+- Everything is a smooth function of how high the sun is, so dawn, day, sunset, twilight, and night run into each other without steps: sun direction, color, and strength; sky colors; fog color; fill light from sky and ground; exposure; stars; and the moon.
+- **The starting afternoon is unchanged.** At 4:00 p.m. the sun is exactly where it always was (southwest, 35 degrees up) and every color and strength is the original value; the same look holds whenever the sun is more than 22 degrees up. A check compares each value.
+- **The sun's path** is a true one for the campus's latitude, set so that 4:00 p.m. gives that sun. That makes it the path of late March or September: sunrise about 6:45 a.m., sunset about 6:50 p.m., the sun 58 degrees up at noon. **This departs from the "early summer" season of the trees** (Phase 7), where the sun would set after 8 p.m. and stand higher at 4 p.m.; keeping the look you approved at the starting time was put first. The numbers are in `TIME` and can be changed.
+- **Sunset and dawn:** the sky warms at the horizon, the sun reddens and weakens, and its light is never allowed lower than 8 degrees, so shadows fade out instead of stretching across the campus and flickering. The sun's light is gone by the time it is 2.5 degrees under the horizon.
+- **Twilight:** no moving light at all, only the sky's fill, turning from mauve to deep blue.
+- **Night:** a full moon opposite the sun gives cool light and soft shadows (never from lower than 28 degrees), with a blue fill from the sky, slightly raised exposure, about 650 stars, and a moon disc. The moon takes over only after the sun's light is completely gone, so the one moving light never jumps while lit. Night is clearly darker than day (less than a third of the light) and never black: buildings, paths, and people stay readable without lamps.
+- **Things that carry their own color** (lettering on buildings, fountain spray) are dimmed to a fifth at night so they do not glow.
+- **Painted shadows of far-off trees** now follow the sun, are re-aimed when it has moved more than about a degree (at most four times a second), fade out before sunset, and are off by moonlight.
+- Windows do not light up at night and there are no lamps: both belong to Phase 13.
+
+**Verification**
+- *Tested* (`scripts/check-time.mjs`, 52 checks with the place-name rules of Phase 14; part of `npm run check`): one real second is one campus minute; pausing for several reasons at once and resuming with no jump; a change of speed keeps the present time; a second clock on the same anchor agrees; midnight roll-over; hour, part-of-day, and lamps notices, each once and in order over a day; no lamp flicker when the light hovers at the boundary; the 4:00 p.m. sun and every starting color and strength; sunrise, noon, and sunset; **a whole day stepped a campus minute at a time with nothing about the light changing by more than 5% in a minute and the lit sun or moon never turning more than a degree**; night moonlit, readable, and under 35% of day.
+- *Measured in the browser* (headless Chrome, the real game): 30.00 real seconds advanced campus time by 30.00 minutes; with help open for 4 s it advanced 0; with the page reporting itself hidden for 5 s it advanced 0 and resumed without a jump; the player walked 2.86 m/s at clock speed 60 and 2.85 m/s at 600 (10 m in 3.5 s either way), and students kept their own pace.
+- *Watched:* a full day at 900 times real speed in walking view, 196 pictures 7.5 campus minutes apart. The largest change between two pictures was 19 of 255 in the sky at twilight and 17 on the ground where a building's shadow crossed it; no step or flash. Six times of day in map view. Pictures: `reference/screenshots/day-night/` (not published).
+- *Cost:* walking view in Hahn Plaza 4.38 ms a frame by day and 4.47 ms at night; map view 4.79 ms and 4.66 ms; with the clock at 900 times (light re-applied every frame, tree shadows re-aimed four times a second) 4.15 ms. No measurable cost. Same machine and method as Phase 16c.
+- *Not checked:* a real backgrounded tab (the page was told it was hidden, which is the same signal); the look from every part of campus at every hour; night with first-person view.
+- ✅ **Done when:** 60 unpaused real seconds advance campus time by one hour; time does not advance while help is open or the tab is hidden; walking speed over 10 m is the same at multiplier 60 and 600; and a full day watched at high speed shows no popping in sky, light, or shadows. Met.
 
 ### Phase 13: Night fixtures (lamps)
 **Status: blocked on the lamp-source decision.** Research is done: **`LAMP-RESEARCH.md`**. Nothing has been placed. Night lighting is not complete until a placement strategy has been approved by you and carried out.
@@ -534,27 +577,42 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** a placement strategy is approved and recorded; every lamp in the app traces to a source record; unresolved areas are listed; walking Trousdale at night shows pools of light on the paving under lamps that are really there; and frame rate at night meets section 6.
 
 ### Phase 14: Minimap and discovery titles
-**Status: planned.**
+**Status: implemented and tested; both checked in the browser.**
 
-**Minimap**
-- Compact, in a corner: nearby building footprints, paths and roads, lawn and plaza outlines; the player's position and facing; a clear north mark.
-- North-up by default; optional rotate-with-player mode.
-- Zoom levels suited to walking and to cycling (wider); Phase 15 switches between them.
-- Hide and expand controls (expanded = a larger map of the surroundings).
-- Drawn from the saved map files with the app's own projection; **no outside map service.** Drawn once into an image and moved or redrawn only when the player has moved enough, so it costs little per frame.
-- Readable at night (its own colors, not the scene's light).
-- Built so destination markers, NPC route lines for debugging, and other players' markers can be added later.
+**Minimap** (`src/ui/minimap.js`, `src/minimap-features.js`)
+- Bottom left, 176 pixels square, showing 150 m across: building outlines, paths, roads, lawns, plazas, and water; a gold arrow for the player's position and facing; an N mark.
+- **North-up by default.** A button turns it to "the way you face is up" (the N mark then moves round the edge).
+- **Controls:** buttons on the map to turn it, enlarge it, and hide it; **M** hides or shows it and **N** makes it larger or smaller. Enlarged, it is 344 pixels and shows twice as far at the same scale. Hidden, a small "Map (M)" button stays in the corner.
+- In map view it is centered on the camera, the arrow shows the way the camera faces, and a gold dot marks where the player stands.
+- **Drawn from the saved map files with the app's own projection; no outside map service.** Building outlines are the same ones that block walking.
+- **Its own colors**, on a dark panel, so it reads the same by day and by night.
+- **Cost:** the map round the player is drawn once into an image 2.2 times the size of the window that shows it; each frame only slides that image and turns the arrow (two style changes, none when nothing moved). It is redrawn only when the player has moved more than a third of the window's width from where it was drawn.
+- **Ready for later:** `setZoom('bike')` gives a wider view (320 m) for Phase 15; `setMarkers([...])` places dots for other players or a destination.
 
-**Discovery titles**
-- On approaching a building or entering a recognizable area, a brief title appears on screen, for example "Doheny Memorial Library" with "DML · University Park Campus" beneath. Gentle fade in, short hold, fade out. Tasteful and small enough not to block the view.
-- Names come from the building identities already stored (USC code and name), with a hand-edited table of overrides for better names, areas that are not buildings (McCarthy Quad, Hahn Plaza, Alumni Park, USC Village), and places to skip.
-- **Triggers:** entrances (USC's building-entrance layer, now saved as `usc-entrances.geojson`), footprints with a margin, or hand-drawn discovery zones. Never the building's center point alone.
-- **Close neighbours:** the zone the player is inside wins; otherwise the nearest entrance ahead of the player; landmarks outrank ordinary buildings; one title at a time.
-- **No repeats:** a larger distance to leave a place than to enter it, and a cooldown before the same place can be announced again.
-- Works the same on foot and by bike (a faster arrival must not skip or stack titles). Arriving from map view announces the place once the drop finishes.
-- **None during the intro tour**, loading, or while help is open.
-- Distinct from Phase 9's optional map labels.
-- ✅ **Done when:** walking from Tommy Trojan to Doheny shows each place's title once, standing between two close buildings does not flicker between them, the intro shows none, the minimap matches the scene's layout and heading in both modes, and its cost per frame is measured.
+**Discovery titles** (`src/discovery.js` holds the rules; `src/discovery-places.js` the places; `src/ui/place-title.js` the display)
+- On reaching a place its name appears near the top of the screen in a serif face, with a short gold rule and the USC code beneath when it has one ("Doheny Memorial Library" over "DML"). It fades in over half a second, holds, and fades out; 4.2 seconds in all. It never takes the pointer. Persistent floating labels are not part of this.
+- **Places:** 252 buildings with names (from the building identities already loaded: USC code and name) and 14 outdoor areas. The hand-edited table holds better names for about twenty buildings (for example "Doheny Memorial Library" for "Edward L Doheny Junior Memorial Library"), three sheds and trailers to skip, and the areas: McCarthy Quad, Alumni Park, Associates Park, Hahn Plaza, Pardee Plaza, the Great Lawn, Hutton Park, Brewer Park, the Rose Garden, Dedeaux Field, Queen's Courtyard, Herbert Plaza, Bogardus Courtyard (all from their outlines on the saved map), and USC Village (55 m round its fountain, because the plaza has no outline on the map).
+- **A building is reached** within 14 m of one of its surveyed doors (`usc-entrances.geojson`) or of its walls. Never by its center point.
+- **An area is reached** by walking into its outline. Inside an area the area is named first; a building is then named only within 8 m.
+- **Between buildings** the nearest wins, with 3 m in favor of one ahead of the player and 4 m in favor of a landmark.
+- **One title at a time:** the next is allowed 5.2 seconds after the last began.
+- **No repeats and no flicker:** a place that has been named is not named again until the player has gone 30 m from it (12 m outside an area) **and** 90 seconds have passed. Standing or pacing between two close buildings names each once.
+- **Only on foot.** Nothing is named in map view; dropping into walk mode names the place arrived at. Nothing is named during loading, the intro, or while help is open, and opening help puts away a title that is showing.
+- The player's position is looked at five times a second, which is enough for a later bicycle (9 m/s was tested: the first building is named at once, the second is not stacked on it, and an arrival is not missed).
+
+**Verification**
+- *Tested* (`scripts/check-time.mjs`): a building named once at its door; two buildings 16 m apart, standing between them for five minutes and pacing between them for five minutes (each named once); stepping back and returning; leaving and returning too soon and after the wait; never repeating while staying put; areas by outline and by circle; buildings inside and outside an area; ahead before behind; landmark before ordinary; arrival at 9 m/s.
+- *In the browser:* walking the network's own route from Tommy Trojan to Doheny showed "Hahn Plaza", "Alumni Park", and "Doheny Memorial Library / DML", each once. Standing in the Tutor plaza between the Campus Center, Sample Hall, and the Student Union for 75 seconds showed one title, and pacing there showed one more. A title on screen was put away when help opened; nothing appeared in map view; dropping into Alumni Park named it. The intro showed no clock, map, or title.
+- *Minimap:* compared by eye with a straight-down view of the same ground (same layout: Hahn Plaza, Alumni Park and its fountain, the buildings round them). Of 3,000 random spots, 96.8% were drawn the same as the game has them (building or not); most of the rest are building edges. The arrow turned to north, west, south, and east as the player did. Large, hidden, turned, and night views checked. Pictures: `reference/screenshots/minimap-titles/` (not published).
+- *Cost:* walking and turning with the map shown 4.30 ms a frame, hidden 4.31 ms. No measurable cost.
+- *Not checked:* every building's name by eye (the names come from USC's records with about twenty corrections; odd ones may remain); the minimap on a small or very large window.
+
+**Limitations**
+- Courtyards and passages inside a building's outline are drawn as building. Hand-built landmarks are drawn from their walk-blocking outlines, so Dauterive's arcade shows as a row of piers.
+- The enlarged map covers the bottom left quarter of a small window.
+- Names shown come from the data: a building recorded under an old or a formal name is announced that way unless corrected in `discovery-places.js`.
+- An area is announced before the buildings in it, so walking through Hahn Plaza does not name Bovard unless the player goes within 8 m of it.
+- ✅ **Done when:** walking from Tommy Trojan to Doheny shows each place's title once, standing between two close buildings does not flicker between them, the intro shows none, the minimap matches the scene's layout and heading in both modes, and its cost per frame is measured. Met.
 
 ### Phase 15: Equippable bicycle
 **Status: planned.**
@@ -578,7 +636,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - **Destinations** (`destinations.js`): a building is kept apart from its doors. Each building has categories with their source (residential, academic, library, study, dining); each door ("access point") has a source, a status, and a confidence. Outdoor gathering places arrive at mapped path junctions on or inside their outline.
 - **Doors** come from USC Facilities' surveyed entrance points (`usc-entrances.geojson`, 1,795 doors for 167 buildings, fetched by `npm run fetch-usc-gis`). A door is **verified** only when a short approach from just outside it to a usable path has been walked both ways (`approach.js`). It is **provisional** (shown for inspection, never routed to) when USC records it on another floor level or when it can only be reached across planting. It is **unresolved** when no walkable line to a path was found, and **excluded** when USC marks it emergency exit, exit only, staff only, storage, or utility. No door is invented and none is joined through a wall.
 - **Routes** (`route.js`, `navigation.js`): shortest by distance, from an arrival point to an arrival point, never to a building's middle or nearest wall. Failures carry a reason: unknown destination, no door data, no verified door, door not verified, place unresolved, or disconnected (with what separates the two ends).
-- **Corrections** (`overrides.js`): blocked connections, confirmed missing links, door corrections, curated categories, and the list of outdoor places, kept apart from the map data and each with its reason. Today it holds one curated category (Tutor Campus Center: dining) and six places; no links or blocks were needed.
+- **Corrections** (`overrides.js`): blocked connections, confirmed missing links, door corrections, curated categories, and the list of outdoor places, kept apart from the map data and each with its reason. Today it holds one rule, two links, one door correction, one curated category (Tutor Campus Center: dining), and six places.
 - **Generated file:** `npm run nav` (`scripts/build-nav.mjs`) builds the game's real collision world without a browser and writes `public/data/nav.json`. Running it again gives the same file. Re-run it after changing buildings, landmarks, or map data; `npm run check` fails if the saved file is stale.
 
 **Classrooms and dorm rooms.** No saved data has room numbers, floors, or indoor routes, and interiors are not modeled. So a future classroom belongs to its academic building and a future dorm room to its residential building, as a label only: `navigation.room('usc/THH', '101')`. A route to it ends at one of that building's verified doors and says the interior is not modeled. Going inside is a later feature and must not be an unexplained jump. Outdoor routing and indoor navigation are separate; only the first exists.
@@ -586,16 +644,29 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 **Numbers today** (from `npm run nav`)
 | | |
 |---|---|
-| Mapped network | 1,296 junctions, 71.7 km |
-| Usable in the game | 52.1 km; 1,501 connections walkable, 28 blocked, 73 unsupported, 86 outside the map |
-| Doors | 849 verified, 325 provisional, 389 unresolved, 232 excluded |
+| Mapped network | 1,298 junctions, 71.7 km |
+| Usable in the game | 52.6 km; 1,548 connections walkable, 26 blocked, 31 unsupported, 86 outside the map |
+| Doors | 843 verified, 323 provisional, 397 unresolved, 232 excluded |
 | Buildings with a verified door | 146 of 176 listed: 62 of 67 academic, 23 of 41 residential, all 3 libraries, both dining |
 | Places | McCarthy Quad, Alumni Park, Hahn Plaza, Associates Park, Pardee Plaza, USC Village fountain plaza |
 
+**Changed with the stairs (Phase 10) and the larger student population (Phase 16c)**
+- **A stair counts only when walked.** A connection is a stair if the game's mover walks all of it, both ways, with its feet on a surface throughout; the walk test now fails any line on which the body drops off an edge. One raised point proves nothing. Four connections are stairs today: the Tutor grand stair (4.2 m), the Alumni House steps (0.9 m), and Doheny's steps (1.8 m, two connections).
+- **Every line is walked at three gaits:** the player's walk, and the slowest and fastest student's pace in the smaller steps students take. For the student gaits the walker must also keep within 1.2 m of the line and not take much longer than the distance needs, so a line that can only be crept along pressed against a wall is not usable. The spot outside a door must be one a body can stand on (not squeezed between walls). These rules removed 10 doors that had been counted verified.
+- **Level steps are paths** (`RULES.levelSteps` in `overrides.js`): 40 short flights the map marks where the game's ground is level and open are walked like any connection and counted as ordinary paths. Nothing is climbed. Setting the rule to `'unsupported'` leaves them out again.
+- **Overrides in use** (`overrides.js`, each with its reason): two links for the Tutor grand stair as the game models it (the map draws the same stair about 9 m north on a diagonal, through the stair wall and a table; that mapped line stays blocked), and the arrival spot of the Alumni House front door (the doorstep at the top of its steps). A link's end may now join a mapped connection part-way, or stand free where the override says so (a stair top serving one door).
+- **Route variety:** a route request may carry a per-walker weight so that different walkers choose different routes among those of nearly the same length (Phase 16c). Reported distances are always true meters.
+- **Newly reachable:** the Tutor Campus Center's upper door (by the grand stair), the Alumni House (its first verified door), and two doors on the Dauterive arcade (Dauterive Hall 1518, Lewis Hall 1526).
+
+**Reviewed and kept blocked**
+- **Dauterive arcade, the cross path at its middle:** the mapped path meets the arcade's east wall exactly at a corner of its outline, where the game has a pier. Kept blocked: nothing shows an opening there.
+- **Dick Wolf Drama Center:** three mapped paths run 1 to 4 m inside USC's footprint of the building (the map's paths and USC's outline disagree; the outline is the newer survey). Nothing shows a passage through the building, so the footprint stands and the paths stay blocked.
+- **Tutor plaza table:** the blocked stub is the map's approach to its own line for the grand stair, which the game models elsewhere. The table is a real obstacle in the game; the stair is reached by the override link instead.
+
 **Unresolved** (reported, not patched)
-- **Steps:** the map has 46 flights of steps. The game has a stair surface for none of them (Doheny's modeled steps are not a mapped way; its doors are reached by their own walked approach). 41 are level ground in the game and 5 are blocked; all are left unusable until Phase 10 gives them surfaces or an override confirms one.
+- **Steps:** of the map's 46 flights, 40 are level paths (above), 2 are stairs the game models, and 4 stay unusable (two blocked by a building, one by another outline, one on a lower level).
 - **Other levels:** 27 bridge, tunnel, and raised or sunken connections have no surface in the game.
-- **Blocked by the game's own shapes:** 28 connections, including three under Dauterive Hall's arcade, three around the Dick Wolf Drama Center, and one through a Tutor plaza table. Listed by `npm run nav -- --report`.
+- **Blocked by the game's own shapes:** 26 connections. Listed by `npm run nav -- --report`.
 - **Buildings with a category but no verified door:** 23, among them College Residence Hall, Cardinal 'n' Gold, Regent, Terrace, and Helena Apartments, Hedco Neurosciences, and Stauffer Hall; ten have no surveyed doors at all (for example Hoover Street Residence).
 - **Three buildings** (Bing Theatre, Hebrew Union College, King Stoops Hall) have verified doors on small pieces of network cut off from the main area; routes to them fail as "disconnected".
 - **Categories** are only as good as the map tags and building names. "Academic" means a university building that is not a service building; whether it holds classrooms is not in the data. Dining is known for two buildings only.
@@ -665,95 +736,134 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** a seed or a saved record rebuilds the same student, the catalog checks pass, and the preview shows 20 visibly different, well-fitting students animating on the common skeleton, with normal play unchanged.
 
 ### Phase 16c: Visible students
-**Status: implemented and tested** for a first small group. Eight generated students walk between verified places and building doors around Hahn Plaza and Trousdale Parkway in normal exploration. This is a demonstration of the pieces working together, not a campus population.
+**Status: implemented and tested.** Forty generated students walk between verified places and building doors across the University Park campus and the USC Village in normal exploration. They are a sparse population on a large campus (a few in sight at a time), not a crowd.
 
 **What is there**
-- **Who:** 8 students by default (`NPC.count` in `src/config.js`), named `student-01` to `student-08`. Each has an appearance record from Phase 16b, made from the seed `trojans-2026/look/N`; the record and the built figure are kept for as long as the student exists, through every trip and while hidden. The same seed always gives the same students, and fewer students are the first few of the same list.
-- **Where:** the 28 destinations within 190 m of Hahn Plaza that the walking network joins to each other: 3 outdoor places (Hahn Plaza, Alumni Park, Associates Park) and 25 buildings with at least one verified door (among them Bovard, Tutor Campus Center, Student Union, Bookstore, Doheny Library, Taper Hall, Annenberg, Leventhal). Every pair of them has a route; a check confirms it.
-- **What they do:** stand a moment, choose somewhere else, walk there, wait 6 to 24 seconds, choose again. A trip is between 45 and 420 m. They walk at their own pace, 1.45 to 1.95 m/s (the player walks at 3), turn smoothly, and animate from the ground actually covered.
-- **At a building** a student stops outside, at the door-front the survey verified (or a waiting spot just short of it), waits, and leaves. Nobody goes inside or vanishes: interiors are not modeled.
-- **They are only there while exploring.** They are placed behind the menu, at least 12 m from the starting spot and 6 m from each other, and first appear behind the fade into exploration. If the walking network arrives late, nobody is placed where the visitor is looking from within 80 m.
+- **Who:** 40 students by default (`NPC.count`), `student-01` to `student-40`. Each keeps one appearance record (Phase 16b, seed `trojans-2026/look/N`) and one built figure for as long as they exist. The same seed gives the same students; fewer students are the first few of the same list.
+- **Where:** 148 destinations: every verified outdoor place and every building with a verified door that the walking network joins to Hahn Plaza, within 760 m of the campus middle (Exposition Park to the south is left out). By kind: 62 academic, 23 residential, 3 libraries, 2 dining, 6 outdoor gathering places, 52 other. Buildings without a verified door are not in the list. A classroom or dorm room is still only a label on its building; every trip ends outside a door.
+- **Starting places** are spread over the whole area: each student starts on a verified arrival point at least 110 m from the others where the campus has room (never less than 6 m), and 12 m from the player.
+- **What they do:** stand a moment, choose somewhere, walk there at their own pace (1.45 to 1.95 m/s), wait 6 to 24 seconds, choose again. Trips are 45 to 950 m.
+- **Everyone is simulated all the time**, wherever the player is. Nobody is created, removed, or moved to follow the player; there is no streaming or recycling. Only drawing is saved on students who are far away (below).
+- **They are only shown while exploring**, first appearing behind the fade into exploration.
 
 **How it is built** (`src/npc/`; each part has one job)
 
 | File | Job |
 |---|---|
-| `population.js` | Makes the students, places them, runs them each frame, hands out route searches one at a time, removes them |
+| `population.js` | Makes the students, spreads them out, runs them each frame, hands out route searches one at a time, draws far ones more cheaply, removes them |
 | `agent.js` | One student's decisions: idle, choosing, walking, waiting, blocked, resting |
+| `choices.js` | One student's lasting tastes and short memory, and how they rank places to go |
+| `destinations.js` | The pool of places and doors, how busy each is, and route checks |
+| `waiting.js` | Waiting spots round each arrival point |
 | `follower.js` | Walks a route with the game's mover (`player/mover.js`), so walls, steps, and ramps behave as for the player |
-| `spacing.js` | Personal space: slow down, give way, or step aside |
-| `destinations.js` | The pool of places and doors, route checks, and waiting spots |
+| `spacing.js` | Personal space and which side of a path to walk |
 | `random.js` | Repeatable random numbers from a text seed |
 
-- The figure and its animation come from `character/student.js`, unchanged. None of the files above reads the keyboard, the pointer, the camera, or the page; a check confirms it. The game passes in only two plain positions: the player's (for personal space) and the viewpoint's (for drawing cost).
-- **Randomness is kept apart:** looks use `seed/look/N`, pace and pauses `seed/behavior/N`, destination choices `seed/trips/student-NN`, starting places `seed/places`. Changing behavior settings never changes anyone's look.
-- **Routes** always come from the navigation service and are checked before use: only verified doors and verified places, public ways, no steps or levels the game does not support. A destination is skipped if it is where the student already is, the trip is too short or too long, or all its waiting spots are taken. Up to three candidates are tried per request, and the whole population makes at most one request every 0.25 s.
-- **Following a route:** progress is measured in meters along the line rather than by touching each point. The body aims at a spot 0.9 m ahead on the line, eases down over the last stretch, and stops within 0.12 m of its stopping point, so it cannot overshoot or circle a point.
-- **Waiting spots:** each arrival point has 4: the point itself, then 1, 2, and 3 m back along the route the student walked in on, which the network has already walk-tested. No untested spot beside a door is used. A student holds the spot they left until they arrive somewhere else, so there is always somewhere to turn back to.
+- `src/campus-students.js` connects them to the game. None of the files in `src/npc/` reads the keyboard, the pointer, the camera, or the page; a check confirms it. The game passes in two plain positions: the player's (for personal space) and the viewpoint's (for drawing cost).
+- **Randomness is kept apart:** looks use `seed/look/N`, pace and pauses `seed/behavior/N`, tastes `seed/student/N/taste`, destination choices `seed/trips/student-NN`, starting places `seed/places`. Changing behavior settings never changes anyone's look.
 
-**When something is in the way**
-1. No progress for 4 seconds: the student stops and records why ("waiting for student-03, who is in the way", or "no progress at (x, z): something solid is in the way").
-2. After 2 to 4 seconds they carry on once.
-3. On a second failure they walk back the way they came, to where the trip began, and that destination is avoided for the next choices.
-4. If that fails too, one more try; then they stand still for 30 seconds before starting over.
-- If no destination can be routed, the student stays put, reports "no route (reason)", and asks again after 5 to 9 seconds, then less and less often (up to four times as long).
-- A student is never moved except by walking: no teleporting, no switching collision off. Checks confirm no student ever moves faster than their own pace in one frame.
-- Each student's state and latest reason can be read with `__debug.students.info()` (address `?debug`).
+**Choosing where to go** (no clock and no timetable; this only makes choices personal and varied)
+- **Tastes, fixed per student:** a weight for each kind of place (libraries, dining, and gathering places are favored a little over academic and residential buildings, and "other" least, each scaled by the student's own factor), the share of their trips that go far (8 to 32%), and the side of a path they keep to.
+- **Each request** scores every destination: the student's weight for its kind, times how well its distance suits the trip (most trips are local, up to about 210 m; the rest go as far as 950 m), then reduced for: the place they just came from (almost never), places in their memory of the last 6 (less the more recent), the same kind of place as last time, places several students are already at or heading for, and places the whole population has visited more than average. Up to 4 are drawn by weight and tried in turn.
+- **Doors:** a building with several verified doors is usually entered by the nearest, about a third of the time by another door that is not much farther, and by another door when the nearest one's waiting spots are full.
+- **Routes:** each student has a small lasting like or dislike for each connection (up to 22% of its length), so students going between the same two buildings take different routes among those of nearly the same length, and the same student takes the same one each time. No extra searches are made, and no route is more than 22% longer than the shortest.
+- Routes come only from the navigation service: verified doors and places, public ways, stairs only where the mover walked them (Phase 10).
+- The whole population makes at most one route request every 0.25 s; first departures are spread over 25 seconds.
 
-**Personal space** (simple on purpose; not a crowd simulation)
-- Meeting someone coming the other way, or someone standing on the line: step aside by the smallest amount that leaves 0.9 m between body centers, up to 1.1 m off the line, keeping right by preference and keeping to the side once chosen.
-- A sidestep is only taken where the game's collision says the ground is open and level here and for the next 2 m: never into a wall, a fountain, a planter, or over an edge.
-- Following someone going the same way: hang back. Paths about to cross: one of the two slows to let the other go first. Between two students it is always the same one who gives way, so two never both freeze. Students always give way to the player.
-- No room to step aside: the one who gives way waits; the other passes slowly. With the player in a gap too narrow to pass, the student waits short of them, then turns back.
+**Following a route** (`follower.js`)
+- Progress is meters covered along the line. The body aims at a spot 0.9 m ahead on the line, eases down at the end, and stops within 0.12 m of its waiting spot.
+- Where the line runs within a body's width of a wall, or the body comes to rest against something, it heads straight for the next point of the route and slides along the wall, which is how the network's own walk test proved that stretch. If it stops dead it steps back onto the line and tries again, twice at most; after that it counts as blocked.
+- Every usable connection in the students' area is walked by a follower in both directions as a check (6,104 walks, none failing).
 
-**Changes to existing systems** (small, and documented here)
-- `nav/route.js` accepts `{ node: 'j592' }` as a starting point, so a route can begin at the exact junction or door-front where an earlier route ended. Nothing else in navigation changed, and no map, building, or collision data was changed.
-- `character/animator.js` takes the pace at which a character strides fully (`setWalkSpeed`), because students walk more slowly than the player and would otherwise shuffle. The player's animation is unchanged. No wardrobe or appearance change was needed.
-- Normal play now downloads `nav.json` (2.1 MB, about 270 KB compressed) after the campus has loaded.
+**When something is in the way** (unchanged from the first version)
+1. No progress for 4 seconds: stop and record why ("waiting for student-03, who is in the way", or "no progress at (x, z): something solid is in the way").
+2. After 2 to 4 seconds, carry on once.
+3. On a second failure, walk back the way they came to where the trip began; that destination is avoided for the next choices.
+4. If that fails too, one more try; then stand still for 30 seconds before starting over.
+- No usable destination: stay put, report "no route (reason)", ask again after 5 to 9 seconds, then less often.
+- A student is never moved except by walking. Checks confirm nobody ever moves faster than their own pace in one frame.
+- `__debug.students.info()` (address `?debug`) shows every student's state, latest reason, and counts.
+
+**Personal space and where across a path people walk** (simple on purpose; not a crowd simulation)
+- **Own side:** each student walks up to 0.75 m to one side of the path's middle, most of them to the right, so people going opposite ways mostly miss each other without doing anything, and students on the same route are not in single file. The side is used only where the game's collision shows the ground open and level with the path for the next 3.5 m, with a little to spare; otherwise the student moves back to the line. It fades to nothing over the first and last 5 m of every route, at doors and waiting spots.
+- **Meeting someone** coming the other way or standing in the way: move over by the smallest amount that leaves 0.9 m between body centers (up to 1.3 m from the line), keeping right by preference and keeping to the side once chosen.
+- **A slower student ahead** is overtaken where there is room, and followed where there is not. Someone at the same pace is followed.
+- **Crossing paths:** one of the two slows to let the other go first. Between two students it is always the same one who gives way, so two never both freeze. Students always give way to the player.
+- **No room:** the one who gives way waits; the other passes slowly. With the player in a gap too narrow to pass, the student waits short of them, then turns back.
+- **Waiting spots** (`waiting.js`): an arrival point has up to 6: the point itself and spots 1.3 and 2.6 m along each path that leaves it, in the middle and 0.85 m to either side. Each is at least a meter from the others and from anyone standing at a neighboring door, on the same level as the arrival point (never on a stair), and the straight line to it from the arrival point is checked against the game's collision. Spots fill from the outside in, so the doorway is the last place stood on. Waiting students turn to face roughly toward the others there, each a little differently, instead of standing in a row facing the door.
+
+**Drawing cost** (`character/merged.js`)
+- **One object per student.** A student's body parts are merged into a single shape with a 13-joint skeleton. Every part still turns rigidly with its own joint, so the figure looks and animates exactly as before (a check compares every joint angle with the separate-parts figure). A student is 1 draw call instead of about 14. The player's figure is untouched and still made of separate parts.
+- **Shadows:** within 12 m of the viewpoint a student casts their own shadow; from 12 to 45 m a stand-in of one plain box per body part on the same skeleton casts it; beyond 45 m none. A shadow is drawn once for each shadow range, so a full figure's shadow cost almost four times the figure itself.
+- **Far away:** beyond 70 m joints are posed every other frame (time and ground covered are carried over, so strides still match); beyond 320 m a student is not drawn.
+- Each student's merged shape is their own (about 1 MB) and is freed when they are removed. Looks are never rebuilt during play.
 
 **Settings and switches**
-- `NPC` in `src/config.js`: count, seed, area, trip lengths, pace, pauses, waiting spots, personal space, patience and recovery times, shadow and drawing distances.
-- `src/campus-students.js` connects them to the game (when to place, show, and update them).
-- **`?npc=0`** in the page address turns the students off; **`?npc=5`** sets how many (0 to 12).
-- They hold still while help is open, like everything else, and carry on from the same place afterward. A frame never advances more than 0.05 s, so returning from a hidden tab causes no jump.
-- If the walking network cannot be loaded, the campus is explored as before without students and the browser console says so.
-- `?nav` and `?students` work as before. The `?nav` test character (blue top) is separate from the students.
+- `NPC` in `src/config.js`: count, presets, seed, area, trip lengths, tastes, pace, pauses, waiting spots, personal space, recovery, and drawing distances. `mergedFigures: false` brings back the separate-parts figures for comparison.
+- **`?npc=0`** turns students off. **`?npc=25`** sets how many (up to 80). **`?npc=few`**, **`some`**, **`default`**, **`busy`** are presets of 15, 25, 40, and 60.
+- With `?debug`: `__debug.restartStudents(25)` replaces the population, and `__debug.students.send('student-01', 'usc/BuildingEntrance/2183')` gives a standing student one particular trip (found and checked like any other route).
+- They hold still while help is open and carry on afterward. A frame never advances more than 0.05 s, so returning from a hidden tab causes no jump.
+- If the walking network cannot be loaded, the campus is explored without students and the console says so. `?nav` and `?students` work as before.
 
-**Cost** (MacBook Pro M5, Chrome 158 headless, 1280 by 800, frame rate uncapped; one machine only)
+**Measured cost** (MacBook Pro M5, Chrome 158 headless, 1280 by 800, frame rate uncapped; one machine only)
 
-| | No students | 5 | 10 |
+*Staged worst case:* every student standing in view within 45 m of the camera in Hahn Plaza, all casting shadows. Students were switched between shown and hidden four times in one session and the frame times compared, because separate runs differed by more than the students cost.
+
+| Students in view | Old figures (separate parts) | Merged, own shadows | Merged, stand-in shadows (as shipped) |
 |---|---|---|---|
-| Standing in Hahn Plaza, ordinary play: average frame | 4.8 ms | 4.9 ms | 4.8 ms |
-| ... slowest 1% of frames | 6.4 ms | 8.8 ms | 6.1 ms |
-| ... draw calls / triangles | 201 / 3.05 M | 227 / 3.06 M | 254 / 3.08 M |
-| All students gathered in front of the camera (staged for measuring): average frame | 4.9 ms | 5.3 ms | 4.9 ms |
-| ... draw calls / triangles | 201 / 3.05 M | 513 / 3.22 M | 625 / 3.28 M |
-| Map view from 150 m: average frame / draw calls | 4.8 ms / 173 | 4.9 ms / 238 | 4.8 ms / 306 |
+| 8 | +0.9 ms, 723 draw calls | +0.3 ms, 243 | |
+| 12 | +0.7 ms, 987 | +0.8 ms, 267 | |
+| 15 | | +1.0 ms, 282 | +0.45 ms, 297 |
+| 25 | +1.8 ms, 1,834 | +1.5 ms, 334 | **+0.7 ms, 359** |
+| 40 | | +2.4 ms, 415; 4.34 M triangles | **+1.3 ms, 455; 3.22 M triangles** |
+| 60 | | | +2.35 ms, 579 |
 
-- Frame time did not measurably change on this machine. The differences between columns are within run-to-run noise, and no slow frames could be tied to students setting off or arriving (the slowest single frames, 11 to 28 ms, also occur with no students).
-- **Draw calls are the real cost.** A student is 13 to 15 draw calls, and about 50 with a shadow, because the shadow is drawn once for each of three shadow ranges. At first all ten students cast shadows wherever they were: 677 draw calls in ordinary play. Now only students within 45 m of the viewpoint cast shadows, and none is drawn beyond 320 m: 254. The player's own shadow and drawing are untouched.
-- Deciding and steering for ten students takes about 0.02 ms a frame. Figures are built once and never rebuilt.
-- The gathered case shows what a crowd would cost: 625 draw calls against a budget of 200. **This does not show readiness for larger numbers.** More students need merged or instanced bodies and simpler distant figures first (see Phase 16b, Cost).
-- The default is 8, the middle of the range asked for; ten measured the same here, but slower computers were not tested.
+With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms a frame. The small differences at 8 and 12 are within the noise of the method (about 0.3 ms).
+
+*Ordinary play with 40* (students wherever they are, after a minute of walking): map view over Hahn Plaza 4.44 ms with students and 4.35 ms with them hidden (180 and 174 draw calls); walking view in Hahn Plaza with 4 students within 100 m, 4.53 ms and 4.39 ms (215 and 201 draw calls). No slow frames could be tied to students: the slowest frames (10 to 22 ms) occur as often with students hidden.
+
+*Thinking and steering* (measured without drawing): 0.03, 0.05, 0.09, and 0.15 ms a frame for 15, 25, 40, and 60 students. The slowest single frame, when a route is searched, was 3.7 ms at 40 and 12.5 ms at 60. About 13 route searches a minute at 40.
+
+*Memory:* about 1 MB per student. Replacing the population of 40 six times left the page at 168 to 170 MB after collection each time, with the same number of shapes and images on the graphics card; with no students, 127 MB. Four minutes of travel grew nothing.
+
+- **Default 40:** the largest of the three sizes tried that keeps the staged worst case near one millisecond on this machine and ordinary play unmeasurably different. Sixty works here but doubles the worst case. Slower computers, integrated graphics, and other browsers were not tested, and 40 students over this area is sparse: 1 to 4 were within 150 m of each part of campus when looked at.
+- This is not a crowd renderer. Hundreds of students would need instanced bodies and simpler distant figures.
 
 **Verification**
-- *Tested* (`scripts/check-npc.mjs`, 65 checks, part of `npm run check`; `npm run check-npc` adds a summary). On small made-up maps: the order of states, arrival within 0.15 m, no drift while waiting, pause lengths, no trip to the present place, smooth turning at a right-angle corner, standing still with a reason when no route exists and asking less often, a wall across the path (stop, carry on, turn back on foot to the start, avoid that place, never cross the wall), being shut in (rest instead of pushing), pausing and resuming, two students head-on, a player in the open and in a gap too narrow to pass, waiting-spot limits, stable and repeatable appearances, and removal that frees nothing shared with other characters. On the real campus, ten generated students for twenty simulated minutes: 85 trips begun and 76 completed, each student at least 3; every arrival at a verified door of the right building or a mapped arrival point of the right place; nobody inside a building, below the ground, or on a roof (heights walked: 0 to 1.8 m, the Doheny Library steps); nobody faster than their pace; pairs closer than 0.5 m in 25 of 36,001 frames; 1 blockage, recovered.
-- *Observed in the browser* (headless Chrome, the real game): 8 students for about three minutes, 6 arrivals and 6 second departures, none inside a building in 12,976 position samples, closest pair 0.74 m; walking gait and feet on the ground from the side; a shadow on open ground; three students each walking round the player standing on their route (closest 0.86 m) and carrying on; one waiting outside the Bookstore; students frozen while help was open and resuming without a jump; students keeping their own pace while the player sprinted and the view swung; `?npc=0`, `?npc=5`, `?npc=10`, `?nav` with its test character, `?students`, and a blocked `nav.json` (campus explorable, warning shown). Pictures: `reference/screenshots/students-walking/` (not published).
-- *Not observed in the browser:* two students passing each other, crossing paths, sharing a destination, and a blocked student turning back. These are covered by the checks only. Returning from a hidden browser tab was not tried; it relies on the frame cap.
+- *Tested* (`scripts/check-npc.mjs`, 116 checks, part of `npm run check`; `npm run check-npc` prints the summary). On small made-up maps: the order of states, arrival, no drift while waiting, pauses, smooth turning, no-route handling, a wall across the path (stop, carry on, turn back, avoid, never cross; spots and head counts given back), being shut in, pausing, head-on passing, a player in the open and in a narrow gap, walking sides and their fading at each end, never taking a side into a wall, waiting spots (number, spacing, not in a line, not behind a wall, doorway last), tastes from seeds, 400 consecutive choices by one student (straight back at most 6 times, every kind of place, a mix of near and far), balancing away from a busy place, route variety between Taper Hall and Tutor Hall (at least 3 distinct routes among 12 students, none more than 22% longer), merged figures (one drawn object, same corners, same joints, identical animation, bounds, stand-in shadow), stable appearances, and removal (own shapes freed, shared ones kept, nothing left after five rounds of making and removing).
+- *Extended run on the real campus:* 40 students, 45 simulated minutes, player standing at the start.
+
+| | |
+|---|---|
+| Trips | 533 begun; 494 completed; 38 still under way at the end; 1 turned back and ended where it began |
+| Trouble | 3 blockages, all recovered; no long rests; no student stalled for 20 seconds; no request without a usable destination |
+| Close passes | two students within 0.5 m 5 times (0.5% of frames) |
+| Route requests | 533, never closer than 0.27 s apart; queue 0.01 on average, 3 at most |
+| Trip lengths | median 296 m, longest 928 m; 18% chosen as long trips; nobody went straight back to the place they had just left |
+| Arrivals by kind | academic 237, other 132, residential 68, gathering 35, library 14, dining 9 |
+| Coverage | 147 of 148 destinations visited; the busiest took 7 arrivals |
+| By part of campus | Hahn Plaza and Trousdale 60, McCarthy Quad and Leavey 44, USC Village 31, Engineering 29, Cinematic Arts 21, Parkside 8 |
+| Heights | 0 to 1.8 m; 8 arrivals above ground level (Doheny Library, Alumni House) |
+| Always true | every arrival at a verified door of the right building or a mapped arrival point; nobody inside a building; nobody faster than their pace |
+
+- *Stairs with students (tested):* a student sent to the Campus Center's upper door climbs the grand stair with feet on the steps throughout, waits on the terrace level, leaves on their own, and walks back down.
+- *Observed in the browser* (headless Chrome, the real game): three students sent to the upper door climbing the Tutor stair, waiting at the top, and coming down by themselves (three blockages among them on the stair and terrace, each recovered); merged and separate-parts figures side by side, indistinguishable; 40 students staged in one view; ordinary play for about four minutes with nobody inside a building in 68,240 position samples, the closest two walking students 0.90 m apart, four encounters within 2.5 m; students present in the Village, McCarthy Quad and Leavey, Cinematic Arts, Engineering, Parkside, and Trousdale; `?npc=0`, `few`, `busy`, `17`, `?nav`, `?students`, and a blocked `nav.json`. Pictures: `reference/screenshots/students-walking/` (not published).
+- *Not observed in the browser:* students crossing paths or overtaking; two or more waiting at one arrival point (none coincided while watching); a student turning back; students on the Alumni House or Doheny steps; returning from a hidden tab. These rest on the checks.
 
 **Limitations**
-- **Bodies do not physically block each other.** Students steer round people; where there is no room, one waits and the other passes through the same space briefly. The player can walk through a student.
-- Everyone follows the middle of the mapped path, so students on the same route walk the same line, one behind another. No walking side by side, no groups.
-- Waiting students stand in a line back from the door, facing the way they came. They do not turn to face anything, sit, talk, or use the benches and tables.
+- **Bodies do not physically block each other.** Students steer round people; where there is no room one waits and the other passes through the same space briefly. In the extended run two students came within half a meter five times. The player can walk through a student.
+- On stairs and the Tutor terrace there is little room: students meeting there sometimes stop, and recover by the blocked-state rules.
+- Students walk beside the line of a mapped path, not across open plazas, and never side by side as a group.
+- Waiting students stand near the arrival point and turn a little; they do not sit, talk, or use benches and tables.
 - A student who cannot pass and cannot turn back stands for 30 seconds at a time until the way clears.
-- Some routes cross the Tutor Campus Center seating; students slide round the tables rather than choosing a clear line.
-- Doors reached only by steps the game has no stair surface for are never chosen (a Phase 16a limit).
-- No schedules: destinations are picked at random from the pool, whatever the building is for.
-- Not shown during the intro tour. Not drawn from more than 320 m away.
+- Choices have no time of day: a student may go from a residence hall to a library to another residence hall at any hour.
+- Only two buildings are known as dining and three as libraries, so those few take a larger share of arrivals each.
+- The Tutor Campus Center's upper door is one of ten verified doors there and is used only now and then; the Dauterive deck has no surveyed door and no student goes up to it.
+- Forty students over this area is sparse. Not shown during the intro tour; not drawn from more than 320 m away.
 - Measured on one computer only.
 
-**Next bounded step:** a cheaper way to draw a student (one merged body per figure, or instanced parts), measured against the same three views, before raising the count or widening the area. After that: Phase 17 routines.
-- ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget. Met for 8 to 10 students on the test machine; the draw-call budget is exceeded only when most of them are close to the camera.
+**Next bounded step:** instanced bodies for distant students (one draw call for all figures beyond about 45 m), then a larger default measured the same way. After that: Phase 17 routines.
+- ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget. Met, and extended to 40 across the campus.
 
 ### Phase 17: NPC routines on the clock
 **Status: planned.** Schedules (class times, meals, evenings) driven by the Phase 12 clock; population by time of day.
@@ -780,8 +890,8 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
   - Grass `#62994E` (deepened in Phase 11; was `#7FAF5F`), asphalt `#4A4A4E`, paths/plazas `#D8CFC0`
   - Sky `#BFD9F2`, water `#5FA8D3`
   - Accent (signage, UI): cardinal `#990000` and gold `#FFCC00`
-- **Lighting:** the default look is sun from the southwest around 4 p.m. for long, warm shadows. Once the campus clock exists (Phase 12) this is the starting time, and the rest of the day and night keep the same warm, slightly stylized feel.
-- **UI:** minimal. Landmark buttons along the bottom, mode toggle in a corner, attribution in a corner; planned additions are a small clock, a minimap with a north mark, a Bike toggle, and brief discovery titles.
+- **Lighting:** the default look is sun from the southwest around 4 p.m. for long, warm shadows. This is the starting time of the campus clock (Phase 12); the rest of the day and night keep the same warm, slightly stylized feel.
+- **UI:** minimal. Mode toggle top right, a small campus clock top left, the minimap with its north mark bottom left, attribution bottom right, and brief place names near the top as places are reached. Planned: a Bike toggle. Landmark buttons were dropped.
 
 ## 6. Landmarks and performance
 

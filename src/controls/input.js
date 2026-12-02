@@ -13,6 +13,8 @@ export const KEYS = {
   toggleMode: ['Tab'],
   toggleView: ['KeyV'],
   help: ['KeyH'],
+  minimap: ['KeyM'], // show or hide the corner map
+  minimapSize: ['KeyN'], // larger or smaller corner map
 };
 const ACTION_OF = new Map(Object.entries(KEYS).flatMap(([action, codes]) => codes.map((code) => [code, action])));
 

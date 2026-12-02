@@ -68,7 +68,27 @@ function stair(b) {
   // Inside the niche: a small basin on a pedestal
   b.cylinder('limestone', NICHE, EDGE - 0.55, 0.22, 0.5, 1.5, { sides: 8 });
   b.cylinder('limestone', NICHE, EDGE - 0.55, 0.25, 1.5, 1.75, { sides: 12, r1: 0.6 });
-  return rectangle(STAIR.foot - 0.5, TERRACE_END, FRONT, EDGE);
+  // Walking: only the wall on the plaza side blocks. The flights, the
+  // landing, and the terrace are walked on (see stairSurfaces below).
+  return rectangle(STAIR.foot - 0.5, TERRACE_END, EDGE - WALL, EDGE);
+}
+
+// Where a character can stand on the grand stair: two flights treated as
+// slopes touching the front edge of every step, the landing between them, and
+// the terrace. rings are in the plaza's own meters.
+export const TUTOR_TERRACE = { level: TERRACE, from: top, to: TERRACE_END, front: FRONT, edge: EDGE - WALL };
+export function stairSurfaces() {
+  const z = [FRONT, EDGE - WALL], mid = (FRONT + EDGE - WALL) / 2, half = TERRACE / 2;
+  const flight = (start, y0) => ({
+    ring: rectangle(start - STAIR.run, start + flightLength, ...z),
+    ramp: { from: [start - STAIR.run, mid], to: [start + flightLength - STAIR.run, mid], y0, y1: y0 + half },
+  });
+  return [
+    flight(STAIR.foot, 0),
+    { ring: rectangle(landing0, landing1, ...z), y: half },
+    flight(landing1, half),
+    { ring: rectangle(top, TERRACE_END, ...z), y: TERRACE },
+  ];
 }
 
 // Brick pier striped with pale stone
@@ -127,7 +147,9 @@ function posts(b) {
   return blocks;
 }
 
-// Returns the outlines (local [x, z] rings) of everything that blocks walking
+// Returns the outlines (local [x, z] rings) of everything that blocks walking.
+// The seating steps along the Student Union are for sitting on, not a way
+// up to anything, and stay solid.
 export function buildTutorPlaza(b) {
   paving(b);
   return [stair(b), ...porch(b), ...unionEdge(b), ...posts(b)];

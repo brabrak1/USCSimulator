@@ -1,7 +1,8 @@
 // Decides, for every connection in the network, whether a character in the
 // game can really use it. Mapped paths are not automatically walkable: the
 // game has walls, fountains, furniture, solid stairs, and no bridges.
-//   world: 'ok'          walked in both directions against the real collision
+//   world: 'ok'          walked in both directions against the real collision,
+//                        feet on a surface the whole way (no drop off an edge)
 //          'blocked'     the walker could not get through (worldWhy says what stopped it)
 //          'outside'     beyond the edge of the playable map
 //          'unsupported' the map shows steps, a bridge, a tunnel, or another
@@ -9,7 +10,9 @@
 // Nothing is repaired here. Disagreements between map and game are reported.
 import { createWalkTester } from './walk-test.js';
 
-export function validateNetwork(network, world) {
+// rules.levelSteps: 'walkable' lets mapped steps count where the game's ground
+// is level and open (see RULES in overrides.js); the default leaves them unsupported.
+export function validateNetwork(network, world, rules = {}) {
   const tester = createWalkTester(world);
   const report = { ok: 0, blocked: 0, unsupported: 0, outside: 0, okLength: 0, blockedList: [], unsupportedList: [], flatSteps: [] };
   const heightAt = (p) => world.surfaces?.heightAt(p[0], p[1]) ?? 0;
@@ -33,22 +36,29 @@ export function validateNetwork(network, world) {
     }
     if (edge.kind === 'steps') {
       // Steps count only where the game has a walkable surface for them
-      const modeled = edge.points.some((p) => heightAt(p) > 0.05);
+      // A stair counts only if the game's mover walks all of it, both ways,
+      // feet on a surface throughout. One raised point proves nothing.
+      const modeled = edge.points.some((p) => heightAt(p) > 0.005);
       const walked = tester.bothWays(edge.points);
       if (!modeled) {
-        const level = walked.forward.ok && walked.back.ok;
+        const level = walked.forward.ok && walked.back.ok && walked.forward.highest < 0.05 && walked.back.highest < 0.05;
         if (level) report.flatSteps.push(edge.id);
+        if (level && rules.levelSteps === 'walkable') { mark('ok', null, { levelSteps: true }); continue; }
         mark('unsupported', level ? 'steps on the map; the game has level ground here and no stair surface' : `steps on the map; in the game ${walked.forward.why ?? walked.back.why}`, { flatInGame: level });
         continue;
       }
-      if (walked.forward.ok && walked.back.ok) mark('ok', null, { climbs: Math.abs((walked.forward.endY ?? 0) - (walked.forward.startY ?? 0)) });
+      if (walked.forward.ok && walked.back.ok) {
+        const climbs = Math.round(Math.max(walked.forward.highest - walked.forward.lowest, walked.back.highest - walked.back.lowest) * 100) / 100;
+        mark('ok', null, climbs > 0.3 ? { stairs: true, climbs } : { touchesStair: true });
+      }
       else mark('blocked', walked.forward.why ?? walked.back.why, { worldAt: walked.forward.at ?? walked.back.at });
       continue;
     }
     const walked = tester.bothWays(edge.points);
     if (walked.forward.ok && walked.back.ok) {
       const deviation = Math.max(walked.forward.maxDeviation, walked.back.maxDeviation);
-      mark('ok', null, deviation > 0.5 ? { detour: deviation } : {});
+      const climbs = Math.round(Math.max(walked.forward.highest - walked.forward.lowest, walked.back.highest - walked.back.lowest) * 100) / 100;
+      mark('ok', null, { ...(deviation > 0.5 ? { detour: deviation } : {}), ...(climbs > 0.3 ? { stairs: true, climbs } : {}) });
     } else {
       const failed = walked.forward.ok ? walked.back : walked.forward;
       mark('blocked', failed.why, { worldAt: failed.at });

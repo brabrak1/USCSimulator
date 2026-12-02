@@ -4,7 +4,7 @@ import { TOUR_SHOTS } from './tour-shots.js';
 
 export function createDebug(app) {
   return {
-    scene: app.scene, camera: app.camera, mapControls: app.mapControls, walkControls: app.walkControls, character: app.character, tour: app.tour,
+    scene: app.scene, camera: app.camera, renderer: app.renderer, mapControls: app.mapControls, walkControls: app.walkControls, character: app.character, tour: app.tour,
     startExploring: app.startExploring, freeze: app.freeze,
     get state() { return app.state; },
     get mode() { return app.mode; },
@@ -12,6 +12,8 @@ export function createDebug(app) {
     get collision() { return app.campus?.collision; },
     get grass() { return app.campus?.grass; },
     get students() { return app.students; }, // the campus students (src/npc/): __debug.students.info()
+    clock: app.clock, dayNight: app.dayNight, surroundings: app.surroundings, // campus time, the light, the corner map and place names
+    restartStudents: app.restartStudents, // __debug.restartStudents(25) or ('busy'): a new population of that size
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown
     checkTour(steps = 60) {

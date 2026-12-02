@@ -77,17 +77,27 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 // The first campus students (src/npc/, SPEC Phase 16c). Development switches:
 // add ?npc=0 to the address for none, or ?npc=5 for another number (0 to 12).
 export const NPC = {
-  count: 8,
+  count: 40,
+  // ?npc=few (or some, default, busy) picks one of these; ?npc=17 gives exactly that many
+  presets: { off: 0, few: 15, some: 25, default: 40, busy: 60 },
+  maxCount: 80, // the most ?npc= will make
   seed: 'trojans-2026', // the same seed always gives the same students
-  // Where they live for now: destinations within `radius` meters of `center`
-  // (around Hahn Plaza and Trousdale Parkway) that a route from `hub` reaches
-  center: { x: 20, z: 20 }, radius: 190, hub: 'place/hahn-plaza',
-  minTrip: 45, maxTrip: 420, // meters; shorter or longer trips are not chosen
+  // Where they go: every verified place and building door joined to `hub` by the
+  // walking network, within `radius` meters of `center` (the University Park campus and
+  // the Village; Exposition Park to the south is left out)
+  center: { x: 0, z: -120 }, radius: 760, hub: 'place/hahn-plaza',
+  minTrip: 45, maxTrip: 950, // meters; shorter or longer trips are not chosen
+  localTrip: 210, // most trips are up to about this long; the rest go farther (each student has their own share)
+  memory: 6, // destinations a student remembers having just visited
+  routeVariety: 0.22, // how much students differ over routes of nearly the same length (0 = everyone takes the shortest)
+  tries: 4, // candidate destinations checked per request
+  otherDoor: 0.35, // how often a student heads for a door of the building other than the nearest one
+  spawnSpread: 110, // meters apart students start, where the campus has room
   speed: [1.45, 1.95], // walking pace, meters per second; each student has their own
   pause: [6, 24], // seconds spent at a destination
-  firstPause: [0.5, 10], // seconds before the first trip, so nobody sets off together
+  firstPause: [0.5, 25], // seconds before the first trip, so nobody sets off together
   routeInterval: 0.25, // seconds between route searches across the whole population
-  slots: 4, slotSpacing: 1.0, // waiting spots per arrival point, set back along the route walked in on
+  slots: 6, // the most waiting spots at one arrival point (see src/npc/waiting.js)
   space: 0.9, // meters kept from other people when passing (between body centers)
   patience: 4, // seconds without progress before a student counts as blocked
   cooldown: [2, 4], // seconds stood still before each recovery attempt
@@ -95,8 +105,12 @@ export const NPC = {
   rest: 30, // seconds stood still after those are used up, before starting over
   noRouteCooldown: [5, 9], // seconds before asking again after no destination could be routed
   spawnClearance: { player: 12, student: 6 }, // meters
-  // Drawing cost: a student is about 14 draw calls, and three times that again with a shadow
+  // Drawing cost. mergedFigures: each student is one drawn object with a skeleton (1 draw call, plus
+  // 1 per shadow range when near) instead of about 14 separate parts. false = the old way, for comparison.
+  mergedFigures: true,
   shadowRange: 45, // meters from the viewpoint within which a student casts a shadow
+  fullShadowRange: 12, // nearer than this the shadow is the figure's own; farther, a plain stand-in of one box per body part
+  fullAnimationRange: 70, // beyond this, joints are posed every other frame
   drawRange: 320, // meters from the viewpoint beyond which a student is not drawn at all (a pixel or two tall)
 };
 
@@ -128,7 +142,20 @@ export const COLORS = {
 export const CARDINAL = '#990000';
 export const GOLD = '#FFCC00';
 
-// Sky and sun (SPEC Phase 5): a sunny LA afternoon around 4 p.m.
+// Campus time (SPEC Phase 12; src/clock.js, src/daylight.js).
+// Development switches: ?time=21.5 starts at 9:30 p.m.; ?timescale=600 runs ten times faster.
+export const TIME = {
+  startHour: 16, // campus time when exploring begins: 4:00 p.m., the afternoon the campus was first lit for
+  rate: 60, // campus seconds per real second: one real second is one campus minute, a day is 24 real minutes
+  // The sun's path: true for the campus's latitude, set so that 4:00 p.m. is exactly the
+  // sun of SUN below (southwest, 35 degrees up). That makes it the sun of late March or
+  // September (sunrise about 6:45 a.m., sunset about 6:50 p.m.), not of midsummer.
+  latitude: 34.0206, declination: 1.95, solarNoon: 12.8,
+  lampsOn: 0.4, lampsOff: 0.3, // how dark (0 to 1) before lamps should come on, and how light before they go off
+};
+
+// Sky and sun (SPEC Phase 5): a sunny LA afternoon around 4 p.m. These are
+// the daytime values; daylight.js blends from them through sunset to night.
 export const SKY = {
   horizon: '#DCEAF7', // hazy near the horizon; also the fog color
   zenith: '#86B7EB', // deeper blue overhead (palette sky #BFD9F2 sits in between)

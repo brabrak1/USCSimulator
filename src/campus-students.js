@@ -8,15 +8,17 @@ import { BOUNDS } from './projection.js';
 import { loadNavigation } from './nav/navigation.js';
 import { createPopulation } from './npc/population.js';
 
+// count: a number, a preset name from NPC.presets, or nothing for the default
 export function createCampusStudents({ scene, camera, lighting, count = NPC.count }) {
-  const wanted = THREE.MathUtils.clamp(Math.floor(Number(count)) || 0, 0, 12);
-  let population = null, shown = false, latest = null;
+  const number = (value) => THREE.MathUtils.clamp(Math.floor(Number(NPC.presets[value] ?? value)) || 0, 0, NPC.maxCount);
+  let wanted = number(count);
+  let population = null, shown = false, latest = null, positionOf = null;
 
   // Called each time the campus has loaded. playerPosition() gives { x, z }.
   async function start(campus, playerPosition) {
     population?.dispose();
     population = null;
-    latest = campus;
+    latest = campus; positionOf = playerPosition;
     if (wanted <= 0) return;
     try {
       const navigation = await loadNavigation();
@@ -50,5 +52,7 @@ export function createCampusStudents({ scene, camera, lighting, count = NPC.coun
     // One frame of exploring. player: { x, z }
     update(dt, player) { population?.update(dt, { player, viewpoint: camera.position }); },
     get population() { return population; },
+    // Development: take everyone away and make a new population of this size (a number or a preset name)
+    restart(value) { wanted = number(value); return latest ? start(latest, positionOf) : null; },
   };
 }

@@ -21,10 +21,26 @@ import { createTour } from './tour.js';
 import { TOUR_SHOTS } from './tour-shots.js';
 import { createStats } from './ui/stats.js';
 import { createCampusStudents } from './campus-students.js';
+import { createClock } from './clock.js';
+import { createDayNight } from './day-night.js';
+import { createSurroundings } from './surroundings.js';
+import { TIME } from './config.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let state = 'loading';
+
+// ---------- campus time (clock.js) ----------
+// One clock for the whole campus. It runs only while the visitor is exploring:
+// not behind the loading screen or the menu, not while help is open, and not
+// while the browser tab is hidden. Development: ?time=21.5 and ?timescale=600.
+const clock = createClock({
+  startHour: query.has('time') ? Number(query.get('time')) || 0 : TIME.startHour,
+  rate: query.has('timescale') ? Number(query.get('timescale')) || TIME.rate : TIME.rate,
+});
+clock.pause('screen');
+if (document.hidden) clock.pause('hidden');
+document.addEventListener('visibilitychange', () => (document.hidden ? clock.pause('hidden') : clock.resume('hidden')));
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -67,6 +83,7 @@ const hud = createHud({
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
+    if (open) clock.pause('help'); else clock.resume('help');
     suspendInput(open);
     if (open && document.pointerLockElement === canvas) document.exitPointerLock();
     updateHint();
@@ -75,10 +92,16 @@ const hud = createHud({
 hud.setVisible(false);
 hud.hideHelp();
 const stats = query.has('stats') ? createStats(renderer) : null; // development readout: add ?stats to the address
+if (stats) hud.clockBelowStats();
 if (query.has('aerial')) { // inspection aid: lay the 2024 aerial photo over the ground
   addAerialOverlay(scene);
   hud.addCredit({ text: 'Aerial photo: USDA NAIP 2024' });
 }
+
+// ---------- the light of the day, the corner map, place names ----------
+const dayNight = createDayNight({ clock, lighting, hud });
+// The corner map and the names of places reached (surroundings.js)
+const surroundings = createSurroundings({ hud });
 
 // ---------- intro ----------
 const intro = createIntro({ onExplore: startExploring, onRetry: load, onPauseChange: (paused) => (tour.paused = paused) });
@@ -126,6 +149,8 @@ async function load() {
     return;
   }
   walkControls.setWorld(campus.collision, campus.surfaces);
+  dayNight.setTrees(campus.trees);
+  surroundings.start(campus); // not waited for: the campus is explorable without the map and the names
   students.start(campus, () => walkControls.position); // not waited for: the campus is explorable with or without them
   for (const { spot } of campus.statues) if (spot.credit) hud.addCredit(spot.credit);
   await renderer.compileAsync(scene, camera).catch(() => {}); // build the shaders without freezing the page
@@ -143,8 +168,8 @@ async function load() {
 }
 
 // A few generated students walking between places near Hahn Plaza (campus-students.js).
-// Development switches: ?npc=0 turns them off, ?npc=5 sets how many (0 to 12).
-const students = createCampusStudents({ scene, camera, lighting, count: query.has('npc') ? Number(query.get('npc')) : undefined });
+// Development switches: ?npc=0 turns them off, ?npc=25 sets how many, ?npc=few / some / busy use a preset.
+const students = createCampusStudents({ scene, camera, lighting, count: query.has('npc') ? query.get('npc') : undefined });
 
 // ---------- exploring ----------
 function enterMap() {
@@ -211,6 +236,7 @@ async function startExploring() {
   mapControls.enabled = true;
   lastFrame = performance.now(); // no time jump on the first exploring frame
   state = 'exploring';
+  clock.resume('screen'); // campus time starts now
   updateHint();
   canvas.tabIndex = -1;
   canvas.focus({ preventScroll: true }); // keys now go to the campus, not a hidden button
@@ -256,6 +282,10 @@ window.addEventListener('keydown', (event) => {
     toggleMode();
   } else if (action === 'toggleView' && mode === 'walk') {
     walkControls.toggleFirstPerson();
+  } else if (action === 'minimap') {
+    surroundings.minimap?.toggleHidden();
+  } else if (action === 'minimapSize') {
+    surroundings.minimap?.toggleSize();
   }
 });
 
@@ -293,7 +323,9 @@ renderer.setAnimationLoop(() => {
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
     // Students carry on by themselves; like everything else they hold still while help is open
     if (!hud.helpOpen) students.update(dt, walkControls.position);
+    surroundings.update(dt, { walking: mode === 'walk', player: walkControls.position, heading: walkControls.yaw, view: camera.position, viewHeading: mapControls.yaw, quiet: hud.helpOpen });
   }
+  dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
   navDev?.update(dt); // development only (?nav); null in normal play
   waterTime += dt;
   campus.updateWater(waterTime);
@@ -323,7 +355,7 @@ if (query.has('debug')) {
   import('./debug.js').then(({ createDebug }) => {
     window.__debug = createDebug({
       scene, camera, renderer, mapControls, walkControls, character, tour, startExploring,
-      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; },
+      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
       freeze() { tour.stop(); mapControls.enabled = false; state = 'frozen'; },
     });
   });

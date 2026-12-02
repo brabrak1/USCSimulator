@@ -1,54 +1,46 @@
-// Where campus students may go: the verified outdoor places and building
-// doors of one area, all joined to each other by the walking network, plus
-// who is waiting at each arrival point. It asks the navigation service
-// (src/nav/) for every route and never invents a point of its own.
-//
-// A trip ends at a door-front or a place's path junction. So that students
-// do not stand on top of each other there, each arrival point has a few
-// waiting spots: the point itself, then spots set back along the route the
-// student walked in on, which is a line the network has already walk-tested.
+// Where campus students may go: every verified outdoor place and building
+// door in the connected walking network (within reach of the campus), what
+// kind of place each is, and how busy each is right now. It asks the
+// navigation service (src/nav/) for every route and never invents a point.
+// Buildings without a verified door are simply not here.
+import { createWaiting } from './waiting.js';
 
-export function createDestinations(service, settings) {
-  const { center, radius, hub, minTrip, maxTrip, slots, slotSpacing } = settings;
+const KINDS = ['residential', 'library', 'dining', 'academic']; // a building counts as the first of these it is listed as
+
+export function createDestinations(service, world, open, settings) {
+  const { center, radius, hub, minTrip, maxTrip } = settings;
   const nodes = new Map(service.data.nodes.map((n) => [n.id, n]));
   const doors = new Map(service.data.accessPoints.map((ap) => [ap.id, ap]));
-  const near = (p) => Math.hypot(p.x - center.x, p.z - center.z) <= radius;
+  const waiting = createWaiting(service, world, open, settings);
+  const hubEnds = service.resolve(hub);
+  const mainArea = hubEnds.ok ? nodes.get(hubEnds.ends[0].node)?.area : 0; // only places joined to the hub by usable connections
+  const near = (p) => radius == null || Math.hypot(p.x - center.x, p.z - center.z) <= radius;
 
-  // The pool: every candidate must be verified, inside the area, and reachable from the hub
-  const pool = [], rejected = [];
+  const pool = [];
   const consider = (entry, arrivalNodes) => {
-    const points = arrivalNodes.map((id) => nodes.get(id)).filter((n) => n && near(n));
+    const points = arrivalNodes.map((id) => nodes.get(id)).filter((n) => n && n.area === mainArea && near(n));
     if (!points.length) return;
-    const found = entry.id === hub ? { ok: true } : service.route(hub, entry.id);
-    if (!found.ok) { rejected.push({ id: entry.id, reason: found.reason }); return; }
-    pool.push({ ...entry, arrivals: points.map((n) => n.id) });
+    pool.push({ ...entry, arrivals: points.map((n) => n.id), x: points.reduce((s, n) => s + n.x, 0) / points.length, z: points.reduce((s, n) => s + n.z, 0) / points.length });
   };
   for (const place of service.places) {
-    if (place.status === 'verified') consider({ id: place.id, name: place.name, kind: 'place' }, place.arrivals);
+    if (place.status === 'verified') consider({ id: place.id, name: place.name, kind: 'place', category: 'gathering' }, place.arrivals);
   }
   for (const building of service.buildings) {
     // Only verified doors count; provisional and unresolved ones are never used
     const verified = building.accessPoints.map((id) => doors.get(id)).filter((ap) => ap?.status === 'verified');
-    if (verified.length) consider({ id: building.id, name: building.name ?? building.code, kind: 'building' }, verified.map((ap) => ap.node));
+    if (!verified.length) continue;
+    const category = KINDS.find((kind) => building.categories.some((c) => c.category === kind)) ?? 'other';
+    consider({ id: building.id, code: building.code, name: building.name ?? building.code, kind: 'building', category, doors: verified.map((ap) => ap.id) }, verified.map((ap) => ap.node));
   }
-  const byId = new Map(pool.map((d) => [d.id, d]));
+  pool.byId = new Map(pool.map((d) => [d.id, d]));
 
-  // ----- waiting spots -----
-  const waiting = new Map(); // node id -> Map(spot number -> owner)
-  function claim(node, owner, wanted) {
-    if (!waiting.has(node)) waiting.set(node, new Map());
-    const taken = waiting.get(node);
-    for (let spot = wanted ?? 0; spot < (wanted === undefined ? slots : wanted + 1); spot++) {
-      if (!taken.has(spot)) { taken.set(spot, owner); return spot; }
-    }
-    return -1;
-  }
-  function release(node, owner) {
-    const taken = waiting.get(node);
-    if (!taken) return;
-    for (const [spot, who] of taken) if (who === owner) taken.delete(spot);
-  }
-  const occupied = (node) => waiting.get(node)?.size ?? 0;
+  // How busy each destination is: students there or on their way, and arrivals so far
+  const busy = new Map(), visits = new Map();
+  let arrivals = 0;
+  const context = () => ({ busy: (id) => busy.get(id) ?? 0, visits: (id) => visits.get(id) ?? 0, typical: arrivals / Math.max(1, pool.length) });
+  const head = (id) => busy.set(id, (busy.get(id) ?? 0) + 1);
+  const depart = (id) => busy.set(id, Math.max(0, (busy.get(id) ?? 0) - 1));
+  const arrived = (id) => { visits.set(id, (visits.get(id) ?? 0) + 1); arrivals++; };
 
   // Points a student may be placed on at the very start: arrival points of the pool
   function startingPoints() {
@@ -58,23 +50,40 @@ export function createDestinations(service, settings) {
   }
 
   // Chooses the next trip for a student standing at `from` ({ id, node }).
-  // Tries a few candidates; each route is checked before it is handed over.
-  // -> { ok: true, destination, route, node, spot, stopShort } | { ok: false, reason, detail }
-  function plan(from, random, owner, { avoid = [], tries = 3 } = {}) {
-    const candidates = random.shuffle(pool.filter((d) => d.id !== from.id && !avoid.includes(d.id))).slice(0, tries);
-    if (!candidates.length) return { ok: false, reason: 'no-candidates', detail: 'no other destination is available in this area' };
+  // The student's chooser ranks a few candidates; each route is checked before it is handed over.
+  // -> { ok: true, destination, route, node, spot, long } | { ok: false, reason, detail, destination? }
+  function plan(from, chooser, random, owner, { avoid = [] } = {}) {
+    const here = nodes.get(from.node);
+    const { order, long } = chooser.rank(pool, { id: from.id, x: here.x, z: here.z }, random, { ...context(), avoid, count: settings.tries });
+    if (!order.length) return { ok: false, reason: 'no-candidates', detail: 'no other destination is in reach from here' };
+    const profile = { ...service.WALKER, weight: chooser.weight };
+    const start = { node: from.node, name: 'where the student stands' };
     let last = null;
-    for (const destination of candidates) {
-      const route = service.route({ node: from.node, name: 'where the student stands' }, destination.id);
+    for (const destination of order) {
+      let route = service.route(start, destination.id, profile);
       if (!route.ok) { last = { ok: false, reason: route.reason, detail: route.detail, destination: destination.id }; continue; }
       if (route.distance < minTrip || route.distance > maxTrip) { last = { ok: false, reason: 'trip-length', detail: `${destination.name} is ${route.distance} m away; trips are kept between ${minTrip} and ${maxTrip} m`, destination: destination.id }; continue; }
-      const node = route.to.node;
-      const spot = claim(node, owner);
-      if (spot < 0) { last = { ok: false, reason: 'destination-full', detail: `every waiting spot at ${destination.name} is taken`, destination: destination.id }; continue; }
-      return { ok: true, destination, route, node, spot, stopShort: spot * slotSpacing };
+      // People do not all use the nearest door: sometimes another verified door of the building, if it is not much farther
+      if (destination.doors?.length > 1 && random.next() < settings.otherDoor) {
+        const door = destination.doors[Math.floor(random.next() * destination.doors.length)];
+        const other = doors.get(door).node === route.to.node ? null : service.route(start, door, profile);
+        if (other?.ok && other.distance <= route.distance * 1.3 + 25 && other.distance <= maxTrip) route = other;
+      }
+      let spot = waiting.claim(route.to.node, owner);
+      // The nearest door is full: another verified door of the same building, if it is not much farther
+      for (const door of spot ? [] : destination.doors ?? []) {
+        if (doors.get(door).node === route.to.node) continue;
+        const other = service.route(start, door, profile);
+        if (!other.ok || other.distance > route.distance * 1.5 + 30 || other.distance > maxTrip) continue;
+        spot = waiting.claim(other.to.node, owner);
+        if (spot) { route = other; break; }
+      }
+      if (!spot) { last = { ok: false, reason: 'destination-full', detail: `every waiting spot at ${destination.name} is taken`, destination: destination.id }; continue; }
+      head(destination.id);
+      return { ok: true, destination, route, node: route.to.node, spot, long };
     }
     return last;
   }
 
-  return { pool, rejected, byId, plan, claim, release, occupied, startingPoints, node: (id) => nodes.get(id) };
+  return { pool, plan, waiting, startingPoints, depart, arrived, head, busy: (id) => busy.get(id) ?? 0, visits: (id) => visits.get(id) ?? 0, node: (id) => nodes.get(id) };
 }
