@@ -57,6 +57,7 @@ usc-sim/
     ├── building-sources.js  # picks footprints and heights: overrides > USC > OSM
     ├── buildings.js         # turns the chosen footprints into walls, trim bands, and roofs
     ├── roofs.js             # flat, hipped, and gabled roof shapes
+    ├── landmarks/row-house*.js, moon.js  # the West 28th Street houses and The Moon apartments
     ├── canopies.js          # open-sided roofs (OSM building=roof): a slab on posts, open underneath
     ├── mesh-data.js         # collects triangles into one mesh per material
     ├── textures.js          # generic tiling textures, painted in code
@@ -430,6 +431,12 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
+
+### Phase 8j: West 28th Street houses and The Moon
+**Status: implemented; each house checked in the browser against its photographs and street views.** Details, sources and approximations in `LANDMARKS.md`.
+- The 17 houses on both sides of West 28th Street inside the map, and The Moon apartments (738 W 27th St), are hand-built (`src/landmarks/row-house.js`, `row-house-parts.js`, `row-houses.js`, `moon.js`). Shapes and heights come from the footprints and the 2023-24 LiDAR (`survey/export_row_houses.py` writes `row-house-blocks.js`); each house's porch, columns, balconies, windows, materials, roof, fence and lettering come from its photographs and the supplied Street View reference pack.
+- Occupants were checked against the county assessor and the chapters' council pages before any letters were drawn; three houses whose occupants could not be confirmed carry no letters, and their arrival titles give the address.
+- Map boundaries unchanged. Collision follows the visible structures; navigation regenerated (no door changed). `scripts/check-exteriors.mjs` covers every house.
 
 ### Phase 9: Camera and polish
 **Status: partial.** Implemented: loading screen and intro (Phase 8c). Not built: optional map labels.

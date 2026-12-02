@@ -14,6 +14,18 @@ const NAMES = {
   EVK: 'Elisabeth von KleinSmid Residence Hall', BSR: 'Birnkrant Residence Hall', GFS: 'Grace Ford Salvatori Hall',
   ACC: 'Leventhal School of Accounting', SKS: 'Sample Hall', CLS: 'Los Angeles Memorial Coliseum',
 };
+// Names by building record, for buildings whose record names are out of date.
+// The 28th Street houses: the chapter living there now (LA County Assessor
+// address and USC / University Park council pages, see LANDMARKS.md); where
+// that could not be confirmed, the address instead of a guess.
+const NAMES_BY_ID = {
+  'way/426628705': 'Phi Sigma Kappa', 'way/426628698': 'Kappa Sigma', 'usc/DCF': '920 West 28th Street',
+  'usc/AEP': 'Sigma Alpha Mu', 'way/426628684': 'Delta Delta Delta', 'way/426628675': 'Alpha Delta Pi',
+  'way/408307246': 'Zeta Beta Tau', 'way/408307258': '728 West 28th Street', 'usc/LCA': 'Lambda Chi Alpha',
+  'way/408307244': 'Beta Theta Pi', 'way/426628697': 'Kappa Kappa Gamma', 'usc/SCF': 'Sigma Chi',
+  'way/426628691': 'Sigma Alpha Epsilon', 'way/426628674': 'Alpha Chi Omega', 'usc/SAM': '801 West 28th Street',
+  'way/426628692': 'Gamma Phi Beta', 'way/426628676': 'Tusk Villas', 'way/426628802': 'The Moon', 'way/1146410861': 'The Moon',
+};
 // Not announced: sheds, trailers, and utility buildings nobody goes to see
 const SKIP = new Set(['FTO', 'HAS', 'TRF']);
 // Named outdoor areas. Parks and plazas come from the saved map by their id;
@@ -57,7 +69,8 @@ export function buildPlaces({ buildingList, outlines, entrances, mapFiles }) {
   }
   const rings = new Map(outlines.map((o) => [o.id, o.rings]));
   for (const b of buildingList) {
-    if (!b.name || b.partOf || (b.code && SKIP.has(b.code)) || !rings.has(b.id)) continue;
+    const name = NAMES_BY_ID[b.id] ?? (b.name ? NAMES[b.code] ?? tidy(b.name) : null);
+    if (!name || b.partOf || (b.code && SKIP.has(b.code)) || !rings.has(b.id)) continue;
     const points = [...(doors.get(b.code) ?? [])];
     for (const ring of rings.get(b.id)) {
       for (let i = 0; i < ring.length; i++) {
@@ -65,7 +78,7 @@ export function buildPlaces({ buildingList, outlines, entrances, mapFiles }) {
         for (let k = 0; k < n; k++) points.push({ x: p.x + ((q.x - p.x) * k) / n, z: p.z + ((q.z - p.z) * k) / n });
       }
     }
-    places.push({ id: b.id, name: NAMES[b.code] ?? tidy(b.name), code: b.code ?? null, landmark: !!LANDMARK_BUILDINGS[b.id], points });
+    places.push({ id: b.id, name, code: NAMES_BY_ID[b.id] ? null : b.code ?? null, landmark: !!LANDMARK_BUILDINGS[b.id], points });
   }
   for (const area of AREAS) {
     const feature = (mapFiles[area.file] ?? []).find((f) => String(f.id) === (area.around ?? area.id));

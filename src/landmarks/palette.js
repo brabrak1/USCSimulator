@@ -45,4 +45,22 @@ export const PALETTE = {
   palmTrunk: color('#8B6B4A'),
   palmGreen: color('#5C8442'),
   bleacher: color('#B9BDC1'), // aluminium seating
+  // West 28th Street and the Moon apartments
+  moonBlue: color('#3A72CF'), // blue ribbed metal cladding (The Moon)
+  moonBlueDeep: color('#2A55B0'), // its darker vertical panels
+  stuccoGrey: color('#8D9094'), // mid-grey painted plaster
+  stuccoPale: color('#D2CFC7'), // pale grey-beige plaster
+  courtGrey: color('#C8CCCE'), // light grey courtyard walls
+  moonGrey: color('#BDBCB6'), // the grey moon sculpture
+  shingleDark: color('#45474C'), // charcoal asphalt shingles
+  shingleBrown: color('#5C4A3E'), // brown shingles
+  shingleGrey: color('#6E7278'), // mid-grey shingles
+  sage: color('#A8AD95'), // grey-green plaster
+  cream: color('#EEE6D3'), // cream plaster
+  offWhite: color('#E8E5DE'),
+  navyGrey: color('#454C5A'), // dark slate-grey paint
+  cedar: color('#9C6B47'), // natural cedar boards
+  tanStucco: color('#C8A98C'), // warm tan plaster
+  trimGreen: color('#2E4A3B'), // dark green trim and shutters
+  timberBrown: color('#4A3A30'), // dark half-timbering
 };

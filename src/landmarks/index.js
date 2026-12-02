@@ -19,6 +19,7 @@ import { buildBloom } from './bloom.js';
 import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
 import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
+import { ROW_HOUSES } from './row-houses.js';
 
 // Buildings rebuilt by hand, keyed by the id of the record they replace.
 // Each builder receives { layers, record, index } and may return
@@ -43,6 +44,7 @@ export const LANDMARK_BUILDINGS = {
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
   ...ATHLETICS_BUILDINGS,
+  ...ROW_HOUSES,
 };
 
 // Hand-built landmarks whose towers are still drawn from their own records,

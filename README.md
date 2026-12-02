@@ -97,7 +97,7 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night and drifting clouds, a corner map, and place names shown on arrival.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, a corner map, and place names shown on arrival.
 
 Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students do not physically bump into each other or follow a daily schedule, and there are no lamps or lit windows at night yet (the night is moonlit).
 

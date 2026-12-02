@@ -35,6 +35,7 @@ function trianglesOf(index) {
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()); // front faces only, as drawn
 }
 const raycaster = new THREE.Raycaster();
+const meshes = new Map();
 // Places where the building stands over open ground: a viewpoint there above the ceiling is inside it
 const toGrid = (x, z) => [x * Math.cos(1.0814) - z * Math.sin(1.0814), x * Math.sin(1.0814) + z * Math.cos(1.0814)];
 const covered = (id, x, z, y) => {
@@ -44,11 +45,15 @@ const covered = (id, x, z, y) => {
   return false;
 };
 // How far behind the outline the first surface may be: window recesses; at Michelson, the open porch
-const DEPTH = { 'usc/ASC': 1.0, 'usc/ANN': 1.2, 'usc/MCB': 12 };
-for (const [id, heights] of [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 20]], ['usc/MCB', [1.6, 7, 12]]]) {
+const DEPTH = { 'usc/ASC': 1.0, 'usc/ANN': 1.2, 'usc/MCB': 12, 'way/426628802': 4.7 }; // the row houses: 1.0; the Moon's west building: its carport
+const { ROW_HOUSES } = await import('../src/landmarks/row-houses.js');
+const targets = [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 20]], ['usc/MCB', [1.6, 7, 12]]];
+// The 28th Street houses and the Moon apartments: every box of each, from all round
+for (const id of Object.keys(ROW_HOUSES)) for (const [k, ring] of outline(id).rings.entries()) if (area(ring) > 8) targets.push([id, [1.6, 4.4], k]);
+for (const [id, heights, ringIndex = 0] of targets) {
   const index = world.buildings.findIndex((b) => b.id === id);
-  const mesh = trianglesOf(index);
-  const ring = outline(id).rings[0];
+  const mesh = meshes.get(id) ?? meshes.set(id, trianglesOf(index)).get(id);
+  const ring = outline(id).rings[ringIndex];
   const lengths = ring.map((p, i) => Math.hypot(ring[(i + 1) % ring.length].x - p.x, ring[(i + 1) % ring.length].z - p.z));
   const total = lengths.reduce((a, b) => a + b, 0);
   let rays = 0, backs = [], misses = [];
@@ -62,7 +67,14 @@ for (const [id, heights] of [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7,
     if (inside(ring, px + nx * 0.3, pz + nz * 0.3)) { nx = -nx; nz = -nz; }
     const sx = px + nx * 6, sz = pz + nz * 6;
     if (world.collision.buildingAt(sx, sz) !== null) continue; // standing inside something: not a place anyone sees it from
+    // How high the building is just inside this wall: only aim below that
+    raycaster.set(new THREE.Vector3(px - nx * 1.2, 60, pz - nz * 1.2), new THREE.Vector3(0, -1, 0));
+    raycaster.far = 70;
+    // the lowest upward-facing surface above head height there: this wall's own roof, not a higher one overhanging it
+    const roofs = raycaster.intersectObject(mesh).filter((h) => h.point.y > 1);
+    const top = roofs.length ? roofs[roofs.length - 1].point.y : 0;
     for (const y of heights) {
+      if (y > top - 0.4) continue;
       if (covered(id, sx, sz, y)) continue; // inside the building there (over Michelson's porch)
       rays++;
       const direction = new THREE.Vector3(-nx, 0, -nz);
@@ -71,12 +83,13 @@ for (const [id, heights] of [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7,
       const hit = raycaster.intersectObject(mesh)[0];
       const where = `${px.toFixed(1)},${pz.toFixed(1)} at ${y} m`;
       if (!hit) misses.push(where);
-      else if (hit.distance > 6 + DEPTH[id]) backs.push(`${where} (${(hit.distance - 6).toFixed(1)} m in)`);
+      else if (hit.distance > 6 + (DEPTH[id] ?? 1.0)) backs.push(`${where} (${(hit.distance - 6).toFixed(1)} m in)`);
     }
   }
-  check(`${id}: seen from all round, every ray meets a surface`, misses.length === 0, `${misses.length} of ${rays}: ${misses.slice(0, 4).join('; ')}`);
-  check(`${id}: seen from all round, nothing is seen deep inside`, backs.length === 0, `${backs.length} of ${rays}: ${(process.env.ALL ? backs : backs.slice(0, 4)).join('; ')}`);
-  check(`${id}: enough views tested`, rays >= 60, `${rays}`);
+  const what = ringIndex ? `${id} (part ${ringIndex + 1})` : id;
+  check(`${what}: seen from all round, every ray meets a surface`, misses.length === 0, `${misses.length} of ${rays}: ${misses.slice(0, 4).join('; ')}`);
+  check(`${what}: seen from all round, nothing is seen deep inside`, backs.length === 0, `${backs.length} of ${rays}: ${(process.env.ALL ? backs : backs.slice(0, 4)).join('; ')}`);
+  if (!ringIndex && targets.findIndex((t) => t[0] === id) === targets.indexOf(targets.find((t) => t[0] === id))) check(`${what}: enough views tested`, rays >= (heights.length > 2 ? 60 : 8), `${rays}`);
 }
 
 // ---------- open-sided roofs ----------

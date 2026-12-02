@@ -18,9 +18,9 @@ export function createSignMesh(signs) {
   const positions = [], uvs = [], normals = [];
   signs.forEach((sign, row) => {
     ctx.fillStyle = sign.color ?? '#2B2622';
-    ctx.font = `600 ${ROW * 0.62}px Georgia, 'Times New Roman', serif`;
-    // Spread the letters out the way carved inscriptions are
-    const spaced = sign.text.split('').join(' ');
+    ctx.font = sign.font === 'sans' ? `700 ${ROW * 0.7}px 'Helvetica Neue', Arial, sans-serif` : `600 ${ROW * 0.62}px Georgia, 'Times New Roman', serif`;
+    // Spread the letters out the way carved inscriptions are (modern lettering is set tight)
+    const spaced = sign.font === 'sans' ? sign.text : sign.text.split('').join(' ');
     if (sign.fill) {
       // Stretch the lettering across the whole sign (the sign's own shape then sets the letters' proportions)
       const scale = (WIDTH - 16) / ctx.measureText(spaced).width;

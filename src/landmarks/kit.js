@@ -198,11 +198,12 @@ export class Builder {
 
   // Lettering on a wall. from/to: [x, z] ends of the lettering, left to right
   // as seen from outside; y0/y1: bottom and top of the letters.
-  sign(text, from, to, y0, y1, color, fill = false) {
+  // font: 'serif' (carved inscriptions, the default) or 'sans' (modern lettering)
+  sign(text, from, to, y0, y1, color, fill = false, font = 'serif') {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const out = [-(to[1] - from[1]) / length * 0.05, (to[0] - from[0]) / length * 0.05];
     const corner = (p, y) => this.corner([p[0] + out[0], y, p[1] + out[1]]).slice(0, 3);
-    this.layers.signs.push({ text, color, fill, corners: [corner(from, y0), corner(to, y0), corner(to, y1), corner(from, y1)] });
+    this.layers.signs.push({ text, color, fill, font, corners: [corner(from, y0), corner(to, y0), corner(to, y1), corner(from, y1)] });
   }
 
   // Steps coming down toward the viewer from height `top` at z = zTop.
