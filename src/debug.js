@@ -11,6 +11,7 @@ export function createDebug(app) {
     get trees() { return app.campus?.trees; },
     get collision() { return app.campus?.collision; },
     get grass() { return app.campus?.grass; },
+    get students() { return app.students; }, // the campus students (src/npc/): __debug.students.info()
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown
     checkTour(steps = 60) {

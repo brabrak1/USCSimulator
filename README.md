@@ -10,6 +10,7 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **Walk around** in third or first person. Buildings block you, you can jump, and you can climb the steps of Doheny Library.
 - **See real places.** Buildings stand on their real footprints, and trees stand where USC's tree inventory records them, in the recorded species.
 - **Recognize landmarks.** About twenty buildings are modeled by hand from photographs, including Doheny Library, Bovard, Tutor Campus Center, Heritage Hall, USC Village, Fertitta Hall, Leavey Library, Cinematic Arts, and the Bloom Football Performance Center. Six statues stand on their pedestals, Tommy Trojan among them.
+- **Meet a few students.** Eight generated students walk between buildings and plazas around Hahn Plaza, each with their own look and pace.
 - **Watch a short intro tour** while the campus loads.
 
 Everything works with a laptop keyboard and trackpad. Phones and tablets are not supported.
@@ -48,8 +49,9 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run nav` | Rebuilds the walking network for future characters (`public/data/nav.json`) |
 | `npm run check-nav` | Runs only the navigation checks and lists the routes walked |
 | `npm run check-appearance` | Runs only the student appearance checks |
+| `npm run check-npc` | Runs only the campus student checks, with a summary |
 
-Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, and `?students` opens a preview of twenty generated students instead of the campus.
+Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus, and `?npc=0` turns off the students who walk around campus (`?npc=5` sets how many).
 
 ### Commands that need extra files
 
@@ -70,7 +72,8 @@ src/                the app
   landmarks/        hand-built buildings, statues, and the kit they share
   character/        the student: shape, look, and animation; the catalog and generator for other students' looks
   player/           movement: walking, gravity, jumping, stairs
-  nav/              walking network, doors, and routes for future characters
+  nav/              walking network, doors, and routes for campus characters
+  npc/              the students who walk around campus: decisions, route following, personal space
   controls/         keyboard, cameras, collision
   vegetation/       trees, lawns, and planting beds
   ui/               on-screen controls and the intro
@@ -89,11 +92,11 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, and a tested walking network with surveyed building doors for future campus characters (not visible in normal play).
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, a tested walking network with surveyed building doors, and a first small group of eight students walking around Hahn Plaza.
 
 Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, and most stairs other than Doheny's are solid rather than climbable.
 
-Planned, in order: more walkable stairs, fuller grass, a campus clock with day and night, lamps at their real locations, a minimap and place-name titles, a rideable bicycle, other students walking around, and multiplayer. Details are in [SPEC.md](SPEC.md).
+Planned, in order: more walkable stairs, fuller grass, a campus clock with day and night, lamps at their real locations, a minimap and place-name titles, a rideable bicycle, more students with daily routines, and multiplayer. Details are in [SPEC.md](SPEC.md).
 
 ## Data and credits
 

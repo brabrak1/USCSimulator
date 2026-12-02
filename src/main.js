@@ -20,6 +20,7 @@ import { createIntro } from './ui/intro.js';
 import { createTour } from './tour.js';
 import { TOUR_SHOTS } from './tour-shots.js';
 import { createStats } from './ui/stats.js';
+import { createCampusStudents } from './campus-students.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,6 +126,7 @@ async function load() {
     return;
   }
   walkControls.setWorld(campus.collision, campus.surfaces);
+  students.start(campus, () => walkControls.position); // not waited for: the campus is explorable with or without them
   for (const { spot } of campus.statues) if (spot.credit) hud.addCredit(spot.credit);
   await renderer.compileAsync(scene, camera).catch(() => {}); // build the shaders without freezing the page
   for (let i = TOUR_SHOTS.length - 1; i >= 0; i--) { // ends on the first shot
@@ -139,6 +141,10 @@ async function load() {
   intro.showMenu();
   if (query.has('debug') && query.has('explore')) startExploring(); // for automated tests
 }
+
+// A few generated students walking between places near Hahn Plaza (campus-students.js).
+// Development switches: ?npc=0 turns them off, ?npc=5 sets how many (0 to 12).
+const students = createCampusStudents({ scene, camera, lighting, count: query.has('npc') ? Number(query.get('npc')) : undefined });
 
 // ---------- exploring ----------
 function enterMap() {
@@ -198,6 +204,7 @@ async function startExploring() {
   mapControls.enabled = false; // not yet: wait for the fade
   mapControls.update(0);
   campus.trees?.regroup(camera.position);
+  students.show(); // they first appear behind the fade
   drawFrame();
   await intro.leave(reducedMotion ? 0.01 : 0.7);
   hud.setVisible(true);
@@ -284,6 +291,8 @@ renderer.setAnimationLoop(() => {
       walkControls.update(dt);
     }
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
+    // Students carry on by themselves; like everything else they hold still while help is open
+    if (!hud.helpOpen) students.update(dt, walkControls.position);
   }
   navDev?.update(dt); // development only (?nav); null in normal play
   waterTime += dt;
@@ -314,7 +323,7 @@ if (query.has('debug')) {
   import('./debug.js').then(({ createDebug }) => {
     window.__debug = createDebug({
       scene, camera, renderer, mapControls, walkControls, character, tour, startExploring,
-      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; },
+      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; },
       freeze() { tour.stop(); mapControls.enabled = false; state = 'frozen'; },
     });
   });

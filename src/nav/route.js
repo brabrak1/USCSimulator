@@ -15,6 +15,8 @@ export const WALKER = { allowRestricted: false };
 //   'place/mccarthy-quad'             an outdoor place
 //   { building: 'usc/THH', room: '101' }   a future classroom or dorm room:
 //        resolved to its building's doors; the room itself is not modeled
+//   { node: 'j592' }                  one junction or door-front of the network,
+//        for a character already standing on it (the end of an earlier route)
 export function createRouter(nav) {
   const nodes = new Map(nav.nodes.map((n) => [n.id, n]));
   const buildings = new Map(nav.buildings.map((b) => [b.id, b]));
@@ -36,6 +38,10 @@ export function createRouter(nav) {
 
   // -> { ok, name, ends: [{ node, door?, place? }], room? } | { ok: false, reason, detail }
   function resolve(ref) {
+    if (ref && typeof ref === 'object' && ref.node !== undefined) {
+      if (!nodes.has(ref.node)) return { ok: false, reason: 'unknown-destination', detail: `the network has no point ${JSON.stringify(ref.node)}` };
+      return { ok: true, name: ref.name ?? 'a point on the network', ends: [{ node: ref.node }] };
+    }
     const room = typeof ref === 'object' && ref !== null ? ref.room : undefined;
     const id = typeof ref === 'object' && ref !== null ? ref.building ?? ref.id : ref;
     if (doors.has(id)) {

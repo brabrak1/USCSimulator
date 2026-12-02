@@ -74,6 +74,32 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 // "You are here" starting spot: on Trousdale Parkway, about 20 m east of
 // Tommy Trojan. yaw is the direction faced, in radians (0 = north, turning
 // counterclockwise); this value looks south-west down Trousdale.
+// The first campus students (src/npc/, SPEC Phase 16c). Development switches:
+// add ?npc=0 to the address for none, or ?npc=5 for another number (0 to 12).
+export const NPC = {
+  count: 8,
+  seed: 'trojans-2026', // the same seed always gives the same students
+  // Where they live for now: destinations within `radius` meters of `center`
+  // (around Hahn Plaza and Trousdale Parkway) that a route from `hub` reaches
+  center: { x: 20, z: 20 }, radius: 190, hub: 'place/hahn-plaza',
+  minTrip: 45, maxTrip: 420, // meters; shorter or longer trips are not chosen
+  speed: [1.45, 1.95], // walking pace, meters per second; each student has their own
+  pause: [6, 24], // seconds spent at a destination
+  firstPause: [0.5, 10], // seconds before the first trip, so nobody sets off together
+  routeInterval: 0.25, // seconds between route searches across the whole population
+  slots: 4, slotSpacing: 1.0, // waiting spots per arrival point, set back along the route walked in on
+  space: 0.9, // meters kept from other people when passing (between body centers)
+  patience: 4, // seconds without progress before a student counts as blocked
+  cooldown: [2, 4], // seconds stood still before each recovery attempt
+  retries: 3, // recovery attempts per blockage: carry on, turn back the way they came, carry on
+  rest: 30, // seconds stood still after those are used up, before starting over
+  noRouteCooldown: [5, 9], // seconds before asking again after no destination could be routed
+  spawnClearance: { player: 12, student: 6 }, // meters
+  // Drawing cost: a student is about 14 draw calls, and three times that again with a shadow
+  shadowRange: 45, // meters from the viewpoint within which a student casts a shadow
+  drawRange: 320, // meters from the viewpoint beyond which a student is not drawn at all (a pixel or two tall)
+};
+
 export const START = { x: 20, z: 8, yaw: 2.65 };
 
 // Ground layers (SPEC Phase 4): small height offsets stop flickering

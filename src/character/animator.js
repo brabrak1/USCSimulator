@@ -13,7 +13,10 @@ const toward = (current, target, rate, dt) => current + (target - current) * Mat
 // A pose is a plain list of angles in radians ("forward" = swung toward the front)
 const NAMES = ['thighL', 'thighR', 'kneeL', 'kneeR', 'armL', 'armR', 'elbowL', 'elbowR', 'armOut', 'lean', 'twist', 'sway', 'nod', 'turn'];
 
-export function createAnimator(joints) {
+// walkSpeed: the ground speed at which this character takes full walking
+// strides. The player strides out at WALK_SPEED; someone strolling more
+// slowly passes their own pace, so their legs still match the ground covered.
+export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
   let phase = 0; // where we are in the stride (one full turn = two steps)
   let amount = 0; // 0 standing ... 1 fully walking or running
   let gait = 0; // 0 walk ... 1 run
@@ -69,8 +72,8 @@ export function createAnimator(joints) {
     const actual = dt > 0 ? motion.moved / dt : 0;
     speed = toward(speed, motion.grounded ? actual : speed, 12, dt);
     const moving = motion.grounded && speed > 0.25;
-    amount = toward(amount, moving ? clamp(speed / WALK_SPEED, 0.35, 1) : 0, moving ? 9 : 7, dt);
-    gait = toward(gait, clamp((speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1), 6, dt);
+    amount = toward(amount, moving ? clamp(speed / walkSpeed, 0.35, 1) : 0, moving ? 9 : 7, dt);
+    gait = toward(gait, clamp((speed - walkSpeed) / (RUN_SPEED - walkSpeed), 0, 1), 6, dt);
     // The stride follows the ground actually covered: a walking stride is about 1.45 m, a running one 3 m
     if (motion.grounded) phase += (motion.moved / mix(1.45, 3.0, gait)) * Math.PI * 2;
     if (amount < 0.02 && !moving) phase = toward(phase, Math.round(phase / Math.PI) * Math.PI, 6, dt); // come to rest with feet together
@@ -104,6 +107,7 @@ export function createAnimator(joints) {
 
   return {
     update,
+    setWalkSpeed(value) { walkSpeed = value; },
     // For checks: what the animation is doing right now
     get status() { return { amount, gait, air, landing, phase, speed }; },
   };

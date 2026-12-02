@@ -26,6 +26,8 @@ export function createCharacter(look = {}) {
       scaled.moved = motion.moved / scale; scaled.grounded = motion.grounded; scaled.vy = motion.vy; scaled.landed = motion.landed; scaled.landingSpeed = motion.landingSpeed;
       return animator.update(dt, scaled);
     },
+    // The pace at which this character walks with a full stride (meters per second)
+    setWalkSpeed(speed) { animator.setWalkSpeed(speed / scale); },
     get status() { return animator.status; },
     dispose: model.dispose,
   };
