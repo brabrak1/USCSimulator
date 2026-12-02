@@ -22,8 +22,8 @@ export function sunAt(hour) {
 // The top row is the afternoon the campus was first lit for (SKY and SUN in config.js).
 const KEYS = [
   { at: 22, zenith: SKY.zenith, horizon: SKY.horizon, sun: SUN.color, sunStrength: SUN.intensity, fill: SKY.fill, bounce: SKY.groundBounce, fillStrength: SUN.fillIntensity, exposure: SUN.exposure },
-  { at: 8, zenith: '#7FA8DE', horizon: '#F1DCC0', sun: '#FFCB8E', sunStrength: 2.5, fill: '#E7DFD8', bounce: '#C9AC8E', fillStrength: 1.6, exposure: 1.0 },
-  { at: 1, zenith: '#5F78B8', horizon: '#F3AE78', sun: '#FF9C5C', sunStrength: 1.3, fill: '#CDB9C4', bounce: '#917468', fillStrength: 1.2, exposure: 1.02 },
+  { at: 8, zenith: '#7FA8DE', horizon: '#F1DCC0', sun: '#FFC686', sunStrength: 2.7, fill: '#DCDCE2', bounce: '#C2A88C', fillStrength: 1.38, exposure: 1.0 },
+  { at: 1, zenith: '#5F78B8', horizon: '#F3AE78', sun: '#FF9856', sunStrength: 1.4, fill: '#C3B6C8', bounce: '#8C7268', fillStrength: 1.1, exposure: 1.02 },
   { at: -2.5, zenith: '#46599E', horizon: '#C98A7C', sun: '#FF8850', sunStrength: 0, fill: '#AEA6C6', bounce: '#6A5A62', fillStrength: 1.15, exposure: 1.05 },
   { at: -7, zenith: '#222F66', horizon: '#5F5A86', sun: '#FF8850', sunStrength: 0, fill: '#8F98C8', bounce: '#3E4258', fillStrength: 1.05, exposure: 1.1 },
   { at: -13, zenith: '#0C1632', horizon: '#232F52', sun: '#FF8850', sunStrength: 0, fill: '#8EA2DA', bounce: '#2E3750', fillStrength: 0.78, exposure: 1.15 },

@@ -12,6 +12,9 @@ import { buildNewNorth } from './newnorth.js';
 import { buildFertitta } from './fertitta.js';
 import { buildAlumniHouse } from './alumni-house.js';
 import { buildDauterive, buildDauteriveArcade } from './dauterive.js';
+import { buildMichelson } from './michelson.js';
+import { buildAnnenbergHall } from './annenberg-hall.js';
+import { buildAnnenbergSchool } from './annenberg-school.js';
 import { buildBloom } from './bloom.js';
 import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
 import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
@@ -34,6 +37,9 @@ export const LANDMARK_BUILDINGS = {
   'usc/VPD': buildDauterive,
   'way/442277392': buildDauteriveArcade,
   'usc/BFC': buildBloom,
+  'usc/MCB': buildMichelson,
+  'usc/ANN': buildAnnenbergHall,
+  'usc/ASC': buildAnnenbergSchool,
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
   ...ATHLETICS_BUILDINGS,

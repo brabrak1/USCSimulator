@@ -46,3 +46,22 @@ export function withoutBox(rings, builder, { x0 = -Infinity, x1 = Infinity, z0 =
   }
   return out;
 }
+
+// A ring with one stretch of it replaced by a chain of points. The chain's
+// first and last points must be corners of the ring; the stretch replaced is
+// the one between them that passes `through` (a scene point near that
+// stretch), or the shorter one if `through` is not given. Keeps the ring's
+// direction. Used where a landmark straightens a zigzag in USC's footprint, or
+// closes a notch that the building spans above the ground floor.
+export function withChain(ring, chain, through) {
+  const dist = (p, c) => Math.hypot(p.x - c.x, p.z - c.z);
+  const nearest = (c) => ring.reduce((best, p, k) => (dist(p, c) < dist(ring[best], c) ? k : best), 0);
+  const n = ring.length, i = nearest(chain[0]), j = nearest(chain[chain.length - 1]);
+  const walk = (from, to) => { const out = []; for (let k = from; ; k = (k + 1) % n) { out.push(ring[k]); if (k === to) break; } return out; };
+  const forward = walk(i, j); // i -> j going forward
+  const closest = (points) => Math.min(...points.map((p) => dist(p, through)));
+  const replaceForward = through ? closest(forward) <= closest(walk(j, i)) : forward.length <= n + 2 - forward.length;
+  const inner = chain.slice(1, -1);
+  // Keep the other way round, then walk the chain across the replaced stretch
+  return replaceForward ? [...walk(j, i), ...inner] : [...walk(i, j), ...[...inner].reverse()];
+}

@@ -24,6 +24,9 @@ never deployed); nothing from them is used as a texture.
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights and the west end are estimates |
 | Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; west wall is a guess |
+| Wallis Annenberg Hall | `usc/ANN` | `src/landmarks/annenberg-hall.js` | Exterior built from one photograph of the plaza corner; the other sides repeat its bays |
+| Annenberg School for Communication | `usc/ASC` | `src/landmarks/annenberg-school.js` | Front and entrance built from two photographs; sides and back repeat the bands |
+| Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
 | Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built; statue from the supplied model (Phase 8f) |
 | Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built; statue from the supplied model |
@@ -174,6 +177,40 @@ measuring photographs. Local numbers below are "campus grid" meters (see
 
 - The photo shows McCarthy Honors College (`usc/MHC`), the clock tower, the
   fountain, and the west end of Cowlings and Ilium (`usc/CRC`).
+- **Cowlings and Ilium's height, corrected:** USC's record says 7 floors
+  (25.6 m), and the block was drawn two floors taller than its neighbors.
+  Two of those floors are the retail parking garage under the building,
+  below the street (USC's move-in guides place the garage "under the
+  Cowlings and Ilium Residential College"; the Village's garage was moved
+  underground during approval). Above ground it is the same five-story block
+  as the others and is now drawn at the same 21.3 m. Nothing else in the
+  Village was changed.
+- **The giant gray slabs east of the plaza, and the brick tower above them**
+  (2026-12-02; the height correction above had not touched them). Traced by
+  casting rays from the reported camera view into the scene:
+  - The slabs were OpenStreetMap `way/1041867901`: `building=roof`,
+    `layer=1`, no height, a C-shaped outline of 737 m² between the plaza and
+    Cowlings and Ilium. OSM uses `building=roof` for a roof with no walls; the
+    game drew it as a solid concrete block at the 10 m default. The 2023-24
+    LiDAR shows a roof over the same C shape at 6.9 m (median; 7.5 m highest,
+    5.3 m lowest) with nothing solid beneath, and the Village's own site puts
+    the underground garage's entrance "on the west side of the Hoover St. and
+    32nd St. intersection", the driveway just east of it
+    (https://uscvillage.com/directions). It is the open roof over the garage
+    approach. It is now drawn as a canopy: a 0.4 m slab whose top is at
+    6.9 m (`public/data/heights.json`), on posts, walkable underneath. The
+    posts are not mapped; they stand at its corners and every 8 m or less
+    along its edges.
+  - The brick tower was a 49 m² piece of Cowlings and Ilium's footprint at the
+    canopy's west end. Two 22 m² pieces stand at the ends of its arms, where
+    USC's survey has two of the building's doors (BuildingEntrance 2468,
+    2469): the garage's stair and lift kiosks. The LiDAR shows about 7 m over
+    all three, the canopy above them. The courtyard export
+    (`survey/export_village.py`) drew upper floors wherever a block was not a
+    large low deck, and 49 m² was too small to count as a deck, so it became
+    five stories. Small pieces that the LiDAR shows are low are now left out
+    of the upper floors; the kiosk is one story with a paved top at 6.2 m. Only
+    that 48 m² of the generated data changed.
 - Roof bands changed from red clay tile to the pale tile in both photos (the
   rendering shows red; the built roofs are pale).
 - Pointed windows on the second and top floors, only on walls within 80 m of
@@ -651,6 +688,113 @@ stone column in front of a brick and stone arch. The arch is placed on two
 small piers in USC's McKay Center footprint that match it in size and spacing;
 the sword is placed 3 m in front by estimate. Sizes are estimated from two photos.
 
+## Annenberg School, Wallis Annenberg Hall, Michelson Hall (exterior pass)
+
+Three buildings that had the automatic brick-and-window treatment were
+given their real exteriors. Their heights, placement, and footprints were
+left as USC's records give them (ANN 24 m, ASC 18.7 m, MCB 14.6 m): the
+photographs do not contradict them, and nothing was rescaled. The
+identities were matched by USC code and address: Wallis Annenberg Hall is
+`usc/ANN` (3630 Watt Way, the L-shaped footprint west of the bookstore); the
+1976-80 school building is `usc/ASC` (3502 Watt Way, the long jagged footprint
+south of it, its surveyed main door at the notch on the campus-west side);
+Michelson Hall is `usc/MCB` (the 79 by 48 m block at Childs Way and Downey
+Way with the entrance court on its campus-east side).
+
+**Wallis Annenberg Hall (ANN).** From the photograph: five floors of brick
+with limestone trim; pointed-arch windows in stone surrounds on the ground
+floor and across the top floor, grouped rectangular windows with stone
+mullions on the three floors between, stone string courses between floors,
+a stone parapet with gabled peaks over the bays, and at the plaza corner a
+limestone entrance bay with two tall glazed pointed arches, the hall's name
+above them, and a taller stone tower bay on the corner. The entrance bay is
+placed at the jog in USC's footprint where its surveyed doors are
+(BuildingEntrance 1024 and 2200). The photograph shows only this corner; the
+other three sides repeat the same bays. Not modeled: the tracery in the top
+windows, the glazed studio on Childs Way, the roof's slate and dormers.
+
+**Annenberg School for Communication (ASC).** From the two photographs:
+late-modern white concrete, floors reading as deep white bands with dark
+strip windows set back between them, white fins dividing the glass, the top
+band deepest; at the main entrance a glazed wall under a white box
+cantilevered out over the forecourt, lettered ANNENBERG SCHOOL FOR
+COMMUNICATION, with a ribbed underside and a slab canopy. The entrance is the
+notch on the campus-west side of the footprint (surveyed door 151). The
+photographs show the entrance only; the band heights are read off them and
+the sides and back repeat the front. Not modeled: the planted balcony over
+the entrance, the exterior stairs, the courtyard the two wings enclose.
+
+**Michelson Hall (MCB).** From the architects' photographs: a four-story
+brick block in a Collegiate Gothic dress, a pale stone base course, tall
+rectangular windows in stone surrounds on the lower floors (the ground
+floor's larger), a stone band under the top floor, a close row of small
+round-arched windows across the top floor under a brick corbel course and a
+dark overhanging eave; at the entrance court (the notch on the campus-east
+side of USC's footprint) a screen of three tall pointed arches with
+MICHELSON HALL lettered above and the porch open behind. The piers of that
+screen block walking; the arches are open, and the surveyed door in the
+court (1062) is still reached. Not modeled: the two-story pointed windows
+along the long sides, the columns inside the arches, the trefoil tracery.
+
+### Construction repairs (2026-12-02)
+
+All three looked broken up close: holes, walls missing from some angles,
+loose pieces. Found by walking round each at close range, from above, and at
+night, and by rays from all round (`scripts/check-exteriors.mjs`). The
+causes, and what changed (shapes, heights, and footprints kept):
+
+- **Every landmark, through the kit:** walls round an outline (`prism`,
+  `loft` in `kit.js`) were turned to face away from the outline's center. On
+  an L-shaped or notched outline the walls on the inner side then faced
+  inward and could not be seen from outside. They now face out by the
+  outline's direction.
+- **Annenberg School:** each glass band was a separate wall moved 0.45 m back,
+  with nothing joining it to the white bands, so there were open slits above
+  and below every band and open slots at corners and jogs. Each long wall is
+  now one white wall with the bands cut into it as real recesses (sill, head,
+  ends, glass at the back), 0.3 m of white left at each end so corners stay
+  solid; short jogs are plain white. The two 0.4 m blades in USC's footprint
+  at the entrance are the piers that carry the box (photograph
+  `1280px-USC_Annenberg_School_01.jpg`): they rose the full 18.7 m and now stop
+  under it. The box sat 0.9 m above a separate canopy slab with a gap between;
+  as in the photograph, its ribbed underside now sits directly over the glazed
+  doors' wall, and the doors' wall and notch sides are no longer drawn twice.
+- **Wallis Annenberg Hall:** the roof sits 0.6 m below the parapet, and the
+  parapet had no inner face, so from above you saw through it. It has one now.
+  The string courses and gables used a reversed wall direction and were drawn
+  just inside the walls (invisible); fixed. The entrance bay's straight
+  faces cut across USC's zigzag footprint, leaving brick and limestone
+  crossing; the bay's faces now replace that stretch of the outline for the
+  walls, the roof, and walking. The bay rose 2.2 m above the roof with no back
+  and carried a pyramid with no underside; the photograph shows no tower
+  there, only the bays rising to gables, so the bay now stops at the parapet
+  with a gable over each of its two main faces.
+- **Michelson Hall:** the dark eave overhung with no underside (sky showed
+  through it from the street) and, on the notched outline, some of its sides
+  faced inward. It has an underside now. The arched screen stood alone at
+  the mouth of an open court, one-sided, so from the court or its ends you saw
+  through it, and above it the court was open to the sky. The photographs
+  show the building whole above the arches with a vaulted porch behind them,
+  so the court is roofed over at the top, the screen has its back and ends,
+  and the porch has a ceiling at 9.9 m, walls with tall glazed windows, and
+  the two small footprint pieces inside it as piers (they had been 14.6 m
+  brick boxes with their own eaves). The screen's 1.3 m stone base ran across
+  the bottom of every arch; the arches now go to the ground. The piers'
+  collision sat 1.3 m in front of the screen; it is now where they are drawn.
+
+Remaining approximations: the porch is flat-ceilinged, not vaulted; the
+porch's windows and doors are generic; ASC's corners are solid where the real
+glass may wrap round.
+
+## Open-sided roofs
+
+OpenStreetMap's `building=roof` (a roof with no walls) is drawn by
+`src/canopies.js` as a 0.4 m slab on posts, open underneath, at its OSM
+height, a `heights.json` value, or 3.5 m. Only the posts block walking; the
+slab is a ceiling overhead. Before this, every one was a solid block, 10 m
+tall when no height was given. Hand-built landmarks mapped this way (the
+Dauterive Hall arcade) draw themselves. Where the posts stand is not mapped.
+
 ## Statue models
 
 **Source.** `source-assets/usc-models.glb` (21 MB, git-ignored, never
@@ -728,6 +872,41 @@ photograph on those pages could be viewed.
 Every photo listed was opened and looked at. "Reference-only" means it must
 not be redistributed.
 
+
+### Wallis Annenberg Hall (ANN) reference images
+
+All used as references only; none is bundled.
+
+| Image | Source and license | What it establishes |
+|---|---|---|
+| `Wallis_Annenberg_Hall.jpeg` | Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Wallis_Annenberg_Hall.jpeg, by Linzl, CC BY-SA 4.0 (7 Dec 2015) | The plaza corner: the limestone entrance bay with two tall pointed arches and the lettering, the stone tower bay on the corner, five floors of brick with limestone trim, pointed ground-floor and top-floor windows, grouped windows between, gabled parapet peaks, the building's name and number (3630) |
+
+Also read: USC Today, "USC Annenberg unveils Wallis Annenberg Hall" (https://today.usc.edu/usc-annenberg-unveils-wallis-annenberg-hall/): five floors, 88,000 sq ft, a Collegiate Gothic exterior, beside the bookstore; its photographs are interiors and events (USC Photo, all rights reserved) and were not used.
+
+### Annenberg School for Communication (ASC) reference images
+
+| Image | Source and license | What it establishes |
+|---|---|---|
+| `USC_Annenberg_School_01.jpg` | Wikimedia Commons, https://commons.wikimedia.org/wiki/File:USC_Annenberg_School_01.jpg, by Joe Mabel, CC BY-SA 3.0 / GFDL (24 Feb 2011) | The main entrance: the white cantilevered box with the school's name, the ribbed white underside, the glazed entrance wall and doors beneath, dark strip windows above with white bands and fins, the planted balcony |
+| `USC_Annenberg_School.jpg` | Wikimedia Commons, https://commons.wikimedia.org/wiki/File:USC_Annenberg_School.jpg, by Mchung94, CC BY-SA 4.0 (20 Jun 2025) | The same entrance from the forecourt: the coffered soffit of the box, the proportions of the bands, the brick-paved forecourt, the banner |
+
+Also read: USC Annenberg's history page (https://annenberg.usc.edu/node/64311): A. Quincy Jones, east wing 1976, west wing 1980. A Commons photograph titled "Steven Spielberg Building, USC Annenberg" was found to show the School of Cinematic Arts, not this building, and was not used.
+
+### Michelson Hall (MCB) reference images
+
+Photographs on the architects' project page, HOK, "USC Michelson Hall"
+(https://www.hok.com/projects/view/university-of-southern-california-michelson-hall/).
+No license is stated; they are the firm's own and are used as references
+only, not copied into the project.
+
+| Image | What it establishes |
+|---|---|
+| `USC-Michelson-Center-Exterior-Arches-Students-Walking` | The entrance screen: three tall pointed brick arches with limestone bands and frames, MICHELSON HALL lettered in the stone above, pointed glazed windows and the glass door behind, the stone base and steps |
+| `USC-Michelson-Center-Exterior-Angle` | The whole block from a street corner: four floors, stone base course, tall rectangular windows in stone surrounds, the stone band under the top floor, the row of small round-arched windows, the corbel course and dark overhanging eave, the entrance arches at the end of the long side |
+| `USC-Michelson-Center-Exterior-Exterior-Palm-Trees` | The long side: two-story pointed windows at the entrance bay, the window rhythm, the palms and bicycle racks along it |
+| `USC-Michelson-Center-Exterior-Arches-1270` | Inside an arch: the brick vault, limestone columns and trefoil tracery (not modeled) |
+
+Also read: USC Today, "USC's Michelson Hall, a hub for biotech research" (https://today.usc.edu/?p=34193): 190,000 sq ft, more than 250,000 handset bricks, Collegiate Gothic, opened November 2017. Wikimedia Commons has no photograph of the building.
 
 ### Doheny Memorial Library (DML) reference images
 

@@ -11,8 +11,8 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **See real places.** Buildings stand on their real footprints, and trees stand where USC's tree inventory records them, in the recorded species.
 - **Recognize landmarks.** About twenty buildings are modeled by hand from photographs, including Doheny Library, Bovard, Tutor Campus Center, Heritage Hall, USC Village, Fertitta Hall, Leavey Library, Cinematic Arts, and the Bloom Football Performance Center. Six statues stand on their pedestals, Tommy Trojan among them.
 - **Share the campus with students.** Forty generated students walk between buildings, libraries, residence halls, and plazas across the campus and the Village, each with their own look, pace, and favorite kinds of place.
-- **Watch the day go by.** A campus clock runs at one campus minute per real second, starting at 4 p.m. The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again about every 24 minutes.
-- **Keep your bearings.** A corner map shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
+- **Watch the day go by.** A campus clock runs at one campus minute per real second, starting at 4 p.m. The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again about every 24 minutes. Slow clouds drift overhead, white by day, warm at sunset, and dim at night.
+- **Keep your bearings.** A map in the top right corner shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
 Everything works with a laptop keyboard and trackpad. Phones and tablets are not supported.
@@ -54,6 +54,7 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run check-npc` | Runs only the campus student checks, with a summary of a 45-minute simulated run |
 | `npm run check-stairs` | Runs only the stair and raised-area checks |
 | `npm run check-time` | Runs only the clock, day/night, and place-name checks |
+| `npm run check-exteriors` | Runs only the checks that the rebuilt building exteriors are solid and open roofs are open |
 
 Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus, `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=600` runs it ten times faster, and `?npc=0` turns off the students who walk around campus (`?npc=25` sets how many; `?npc=few`, `some`, and `busy` are presets of 15, 25, and 60).
 
@@ -96,7 +97,7 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night, a corner map, and place names shown on arrival.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night and drifting clouds, a corner map, and place names shown on arrival.
 
 Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students do not physically bump into each other or follow a daily schedule, and there are no lamps or lit windows at night yet (the night is moonlit).
 

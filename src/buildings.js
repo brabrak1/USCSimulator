@@ -10,6 +10,7 @@ import { addWalls } from './walls.js';
 import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
 import { LANDMARK_BUILDINGS, LANDMARK_SITES, LANDMARK_KEEPS_TOWERS } from './landmarks/index.js';
 import { createSignMesh } from './landmarks/signs.js';
+import { isCanopy, addCanopy } from './canopies.js';
 
 export async function loadBuildings(textures) {
   const records = await loadBuildingRecords();
@@ -62,13 +63,23 @@ export async function loadBuildings(textures) {
     }
 
     const tags = record.osmTags ?? record.tags ?? {};
+    // Open-sided roofs: a slab on posts. Only the posts block walking; the slab is overhead.
+    if (isCanopy(tags)) {
+      const canopy = addCanopy(layers, record, index);
+      if (!record.renderOnly) {
+        if (canopy.posts.length) outlines.push({ id: record.id, height: record.height, rings: canopy.posts });
+        ceilings.push(...canopy.ceilings);
+      }
+      for (const ceiling of canopy.ceilings) roofs.push({ id: record.id, height: record.height, ring: ceiling.ring });
+      return;
+    }
     const measured = surveyFor(record);
     if (measured.height) {
       record.height = measured.height; // measured above the ground under the building
       record.survey = measured.roofs ? 'roof levels' : 'height';
     }
     // Stadiums, parking structures, sheds and the like: plain concrete, no windows
-    const plain = PLAIN_BUILDING_TYPES.includes(tags.building) || tags.category === 'Parking';
+    const plain = PLAIN_BUILDING_TYPES.includes(tags.building) || tags.category === 'Parking' || record.tags?.category === 'Parking' || tags.amenity === 'parking';
     const shape = tags['roof:shape'];
     const rise = roofRise(record, shape);
     const wallTop = record.height - rise;

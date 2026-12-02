@@ -3,7 +3,7 @@
 // Returns plain "building records" that buildings.js turns into 3D shapes.
 import { projectRing } from './projection.js';
 import {
-  USE_USC_BUILDINGS, METERS_PER_LEVEL, DEFAULT_BUILDING_HEIGHT,
+  USE_USC_BUILDINGS, METERS_PER_LEVEL, DEFAULT_BUILDING_HEIGHT, CANOPY,
   REPLACE_OVERLAP, SAME_BUILDING_OVERLAP, OUTLINE_TOLERANCE, USC_MIN_PART_AREA, USC_SKIP_CODES, TOWER_MIN_INSIDE,
 } from './config.js';
 
@@ -248,7 +248,9 @@ export async function loadBuildingRecords() {
     // A height typed into heights.json or an override outline is a deliberate
     // choice: nothing automatic may replace it later
     record.heightFixed = positive(heightOverrides[record.id]) !== null || record.source === 'override';
-    record.height = positive(heightOverrides[record.id]) ?? record.height ?? DEFAULT_BUILDING_HEIGHT;
+    // An open-sided roof (a canopy, a bus shelter) with no height given is low, not a 10 m block
+    const fallback = (record.osmTags ?? record.tags)?.building === 'roof' ? CANOPY.defaultHeight : DEFAULT_BUILDING_HEIGHT;
+    record.height = positive(heightOverrides[record.id]) ?? record.height ?? fallback;
   }
 
   // ---------- towers and other parts with their own height ----------

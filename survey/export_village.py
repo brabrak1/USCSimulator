@@ -33,16 +33,33 @@ def rings(poly):
     return [r(poly.exterior)] + [r(i) for i in poly.interiors if Polygon(i).area > 20]
 
 
+def low_piece(g, rings):
+    """True for a small piece of footprint whose LiDAR roof is below DECK_BELOW."""
+    if Polygon(rings[0]).area >= MIN_DECK:
+        return False
+    w = g.window_for([rings], pad=0)
+    top = g.top[w[0]:w[1], w[2]:w[3]]
+    values = top[~np.isnan(top)]
+    return values.size > 0 and float(np.median(values)) < DECK_BELOW
+
+
 def main():
     records = {r["id"]: r for r in load_records()}
     recon = {b["id"]: b for b in json.load(open(CACHE / "reconstruction.json"))["buildings"]}
+    g = Grids()
     out = {}
     for rid in BLOCKS:
-        footprint = unary_union([make_valid(Polygon(p[0], p[1:])) for p in records[rid]["polygons"] if Polygon(p[0]).area > 30])
+        pieces = [p for p in records[rid]["polygons"] if Polygon(p[0]).area > 30]
+        footprint = unary_union([make_valid(Polygon(p[0], p[1:])) for p in pieces])
+        # Small detached pieces that the LiDAR shows are low (the garage stair and
+        # lift kiosks beside Cowlings and Ilium, about 7 m under a canopy) are
+        # one-story; without this they were too small to count as a deck and
+        # became five-story towers.
+        tall = unary_union([make_valid(Polygon(p[0], p[1:])) for p in pieces if not low_piece(g, p)])
         low = [make_valid(Polygon(r[0], r[1:])) for part in recon[rid]["parts"] if part["h"] < DECK_BELOW for r in part["polygons"]]
         decks = unary_union(low).buffer(0.8).buffer(-0.8).intersection(footprint)
         decks = unary_union([p for p in polygons(decks) if p.area >= MIN_DECK])
-        upper = footprint.difference(decks).buffer(-MIN_WING / 2).buffer(MIN_WING / 2, join_style=2).intersection(footprint).simplify(1.2)
+        upper = tall.difference(decks).buffer(-MIN_WING / 2).buffer(MIN_WING / 2, join_style=2).intersection(tall).simplify(1.2)
         upper = unary_union(polygons(upper))
         decks = footprint.difference(upper.buffer(0.05))
         heights = [part["h"] for part in recon[rid]["parts"] if part["h"] < DECK_BELOW and part["area"] >= MIN_DECK]
@@ -51,7 +68,6 @@ def main():
         print(rid, "footprint", round(footprint.area), "upper", round(upper.area), "decks", [round(p.area) for p in polygons(decks) if p.area >= MIN_DECK], "deck height", out[rid]["deck"])
 
     # The clock tower: the highest LiDAR returns over McCarthy Honors College
-    g = Grids()
     rec = records["usc/MHC"]
     w = g.window_for(rec["polygons"], pad=10)
     top = g.top[w[0]:w[1], w[2]:w[3]]

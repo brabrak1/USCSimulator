@@ -80,8 +80,13 @@ export function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
 function buildBlock({ layers, record, index }) {
   const b = new Builder(layers, { x: 0, z: 0, angle: 0 }, index); // works straight in scene meters
   // USC reports these buildings as 70 ft (21.3 m) tall; the footprint data
-  // only gives floors x 12 ft. Cowlings and Ilium keeps its recorded 7 floors.
-  const top = record.code === 'CRC' ? record.height : 21.3;
+  // only gives floors x 12 ft. Cowlings and Ilium is recorded as 7 floors, but
+  // two of them are the retail parking garage under it, below the street
+  // (USC's own move-in guides place that garage "under the Cowlings and Ilium
+  // Residential College"); above ground it is the same five-story block as its
+  // neighbors, so it is drawn at the same height.
+  const top = 21.3;
+  record.height = top;
   const measured = VILLAGE_COURTYARDS[record.id];
   const floors = Math.max(1, Math.floor((top - DECK - 0.9) / FLOOR));
 

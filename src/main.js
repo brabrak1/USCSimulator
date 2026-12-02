@@ -92,7 +92,6 @@ const hud = createHud({
 hud.setVisible(false);
 hud.hideHelp();
 const stats = query.has('stats') ? createStats(renderer) : null; // development readout: add ?stats to the address
-if (stats) hud.clockBelowStats();
 if (query.has('aerial')) { // inspection aid: lay the 2024 aerial photo over the ground
   addAerialOverlay(scene);
   hud.addCredit({ text: 'Aerial photo: USDA NAIP 2024' });

@@ -71,17 +71,26 @@ export class Builder {
   }
 
   // Skin between two rings of points with the same count: [[x, y, z], ...].
-  // Faces look away from the rings' shared center. Used for towers, columns, domes.
+  // Faces look out of the ring. Used for towers, columns, domes, and walls
+  // around any outline. "Out" comes from which way the ring runs, so walls on
+  // the inner side of an L- or C-shaped outline face outward too (judging by
+  // the ring's center would turn those walls inside out, and they would vanish).
   loft(layer, lower, upper) {
     const n = lower.length;
+    let area = 0;
+    for (let i = 0; i < n; i++) { const p = lower[i], q = lower[(i + 1) % n]; area += p[0] * q[2] - q[0] * p[2]; }
     const cx = lower.reduce((sum, p) => sum + p[0], 0) / n;
     const cz = lower.reduce((sum, p) => sum + p[2], 0) / n;
+    const turn = area > 0 ? 1 : -1;
     let u = 0;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const a = lower[i], b = lower[j], c = upper[j], d = upper[i];
       const length = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      const out = [(a[0] + b[0] + c[0] + d[0]) / 4 - cx, 0.2, (a[2] + b[2] + c[2] + d[2]) / 4 - cz];
+      // A ring of zero area (a single point, a flat sliver) has no "out": fall back to its center
+      const out = Math.abs(area) > 1e-6 && length > 1e-6
+        ? [((b[2] - a[2]) / length) * turn, 0.2, (-(b[0] - a[0]) / length) * turn]
+        : [(a[0] + b[0] + c[0] + d[0]) / 4 - cx, 0.2, (a[2] + b[2] + c[2] + d[2]) / 4 - cz];
       this.quad(layer, [...a, u, a[1]], [...b, u + length, b[1]], [...c, u + length, c[1]], [...d, u, d[1]], out);
       u += length;
     }

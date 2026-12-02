@@ -25,7 +25,8 @@ export function createSurroundings({ hud }) {
       if (latest !== campus) return;
       const mapFiles = Object.fromEntries(FILES.map((file, i) => [file, loaded[i]]));
       minimap?.element.remove();
-      minimap = createMinimap(buildMinimapFeatures({ mapFiles, outlines: campus.buildingOutlines }), hud.root);
+      minimap = createMinimap(buildMinimapFeatures({ mapFiles, outlines: campus.buildingOutlines }));
+      hud.mountMap(minimap.element);
       discovery = createDiscovery(buildPlaces({ buildingList: campus.buildingList, outlines: campus.buildingOutlines, entrances: mapFiles['usc-entrances.geojson'], mapFiles }));
     } catch (error) {
       console.warn('The corner map and place names are off: the map files could not be read. The campus itself is unaffected.', error);

@@ -28,7 +28,7 @@ function standIns() {
   globalThis.document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => anything(), addEventListener() {} }), createElementNS: () => ({ style: {} }) };
 }
 
-// Returns { collision, surfaces, outlines, buildings } built by the game's own code
+// Returns { collision, surfaces, outlines, buildings, mesh } built by the game's own code
 export async function loadWorld() {
   standIns();
   const quiet = console.log; console.log = () => {};
@@ -54,6 +54,7 @@ export async function loadWorld() {
       surfaces: createWalkSurfaces(buildings.walk, buildings.ceilings, { maxSlope: PLAYER.maxSlope }),
       walk: buildings.walk,
       buildings: buildings.mesh.userData.buildings,
+      mesh: buildings.mesh, // the drawn buildings, for checks that look at surfaces
       counts: { buildings: buildings.outlines.length, fountains: fountains.outlines.length, furniture: furniture.outlines.length },
     };
   } finally { console.log = quiet; }

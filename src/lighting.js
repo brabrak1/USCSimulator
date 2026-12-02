@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { SKY, SUN } from './config.js';
+import { createClouds } from './clouds.js';
 
 export function createLighting(scene, camera, renderer) {
   // Colors and brightness handled the way a camera would (filmic look)
@@ -94,10 +95,14 @@ export function createLighting(scene, camera, renderer) {
   }
   const starGeometry = new THREE.BufferGeometry();
   starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starSpots, 3));
-  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#DCE6FF', size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(110, 28), new THREE.MeshBasicMaterial({ color: '#EEF2FF', transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  // Stars and the moon sit just inside the sky dome. They are drawn with the depth test on, so
+  // anything solid in front of them (a building, a tree, the character) hides them; the sky itself
+  // writes no depth, so it never hides them.
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#DCE6FF', size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: true, depthWrite: false, fog: false, toneMapped: false }));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(110, 28), new THREE.MeshBasicMaterial({ color: '#EEF2FF', transparent: true, opacity: 0, depthTest: true, depthWrite: false, fog: false, toneMapped: false }));
   for (const object of [stars, moon]) { object.renderOrder = -999; object.frustumCulled = false; object.visible = false; scene.add(object); }
   const moonWay = new THREE.Vector3();
+  const clouds = createClouds(scene, camera); // drawn after the stars, so they hide the ones behind them
 
   const prepared = new Set();
 
@@ -144,6 +149,7 @@ export function createLighting(scene, camera, renderer) {
     moon.material.opacity = light.moonShown; moon.visible = light.moonShown > 0.01;
     direction(light.moon.azimuth, Math.max(12, light.moon.elevation), moonWay);
     for (const [material, day] of unlit) material.color.copy(day).multiplyScalar(light.unlit);
+    clouds.setDaylight(light);
   }
 
   // shadowReach: how far from the camera shadows are drawn, in meters
@@ -153,6 +159,7 @@ export function createLighting(scene, camera, renderer) {
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     if (moon.visible) { moon.position.copy(camera.position).addScaledVector(moonWay, 4700); moon.lookAt(camera.position); }
+    clouds.update();
 
     // Higher up, push the fog further away so the map stays clear
     const height = camera.position.y;

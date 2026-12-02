@@ -156,19 +156,39 @@ export const TIME = {
 
 // Sky and sun (SPEC Phase 5): a sunny LA afternoon around 4 p.m. These are
 // the daytime values; daylight.js blends from them through sunset to night.
+// Shadows are kept a little deeper than plain daylight and the shade a little
+// cooler than the warm sun, for some contrast without losing detail in shade.
 export const SKY = {
   horizon: '#DCEAF7', // hazy near the horizon; also the fog color
   zenith: '#86B7EB', // deeper blue overhead (palette sky #BFD9F2 sits in between)
-  fill: '#E9F0F8', // soft light from the whole sky, brightens shadows
-  groundBounce: '#CDBBA0', // warm light bouncing up off the ground
+  fill: '#DCE7F7', // soft light from the whole sky, brightens shadows (a cool blue)
+  groundBounce: '#C6B49A', // warm light bouncing up off the ground
 };
 export const SUN = {
   azimuth: 245, // compass direction of the sun: southwest
   elevation: 35, // degrees above the horizon
-  color: '#FFE6C2', // warm afternoon light
-  intensity: 3.0,
-  fillIntensity: 1.9, // hemisphere light that brightens the shadows
+  color: '#FFDFB8', // warm afternoon light
+  intensity: 3.25,
+  fillIntensity: 1.6, // hemisphere light that brightens the shadows (lower = deeper shadows)
   exposure: 1.0,
+};
+
+// Clouds (src/clouds.js): soft low-poly puffs drifting overhead
+export const CLOUDS = {
+  count: 42, // in one repeating square of sky around the camera
+  tile: 7000, // meters across that square
+  shapes: 6, // different cloud shapes (each one draw call)
+  size: 320, // meters, about how long a cloud is before scaling
+  scale: [0.75, 1.5],
+  altitude: [600, 950], // meters above the ground
+  windFrom: 250, // compass degrees: an onshore breeze from the west-southwest
+  speed: 6, // meters per second, real time (the campus clock does not hurry them)
+  fadeFrom: 380, fadeTo: 600, // map camera height (meters) over which they fade away
+  seed: 11,
+  // Shading: how much each light counts on a cloud
+  fill: 0.5, sun: 0.17, ambient: 0.72, bounce: 0.25,
+  glow: 0.9, // warm light from a low sun at sunset and dawn
+  nightDim: 0.35, // how much darker they get at full night
 };
 
 // Textures and walls (SPEC Phase 6). All sizes are real meters, so bricks
@@ -189,8 +209,20 @@ export const TRIM = { base: 0.5, top: 0.5 }; // height of the stone bands, meter
 
 // OSM building types drawn as plain concrete without windows
 export const PLAIN_BUILDING_TYPES = [
-  'stadium', 'grandstand', 'parking', 'garage', 'garages', 'roof', 'shed', 'industrial', 'warehouse', 'hangar',
+  'stadium', 'grandstand', 'parking', 'garage', 'garages', 'shed', 'industrial', 'warehouse', 'hangar',
 ];
+
+// Open-sided roofs (OSM building=roof; src/canopies.js): a slab on posts, no walls
+export const CANOPY = {
+  defaultHeight: 3.5, // meters, for a roof with no height in OSM, heights.json, or an override
+  thickness: 0.4, // the roof slab
+  post: 0.3, // square posts this wide...
+  inset: 0.45, // ...standing this far in from the roof's edge
+  spacing: 8, // at most this far apart along an edge
+  cornerBend: 0.35, // radians; an outline that turns more than this gets a post at that corner
+  layer: 'castStone',
+  postLayer: 'darkFrame',
+};
 
 export const ROOF = {
   defaultRise: 3, // height of a pitched roof when roof:height isn't tagged, meters

@@ -32,12 +32,13 @@ const HELP_HTML = `
 
 const CSS = `
   .hud { font: 14px system-ui, sans-serif; color: #fff; user-select: none; }
-  .hud-button { position: fixed; top: 12px; right: 12px; padding: 8px 14px; border: 0; border-radius: 6px;
+  .hud-corner { position: fixed; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 4; }
+  .hud-corner .row { display: flex; gap: 8px; align-items: center; }
+  .hud-button { padding: 8px 14px; border: 0; border-radius: 6px;
     background: ${CARDINAL}; color: ${GOLD}; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-  .hud-clock { position: fixed; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
+  .hud-clock { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
     background: rgba(16,18,24,.62); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; font: 600 14px system-ui, sans-serif;
     font-variant-numeric: tabular-nums; letter-spacing: .02em; pointer-events: none; }
-  .hud-clock.below-stats { top: 40px; }
   .hud-clock i { width: 10px; height: 10px; border-radius: 50%; background: ${GOLD}; box-shadow: 0 0 6px rgba(255,204,0,.7); transition: background 1s, box-shadow 1s; }
   .hud-clock.night i { background: #C9D6FF; box-shadow: 0 0 6px rgba(190,205,255,.8); }
   .hud-credits { position: fixed; right: 8px; bottom: 6px; font-size: 11px; background: rgba(255,255,255,.7);
@@ -68,6 +69,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
   root.className = 'hud';
   document.body.appendChild(root);
 
+  // Top right: the corner map (added by surroundings.js), then the clock and the mode button in a row under it
+  const corner = document.createElement('div');
+  corner.className = 'hud-corner';
+  root.appendChild(corner);
+  const row = document.createElement('div');
+  row.className = 'row';
+  corner.appendChild(row);
+
   // Mode button
   const button = document.createElement('button');
   button.className = 'hud-button';
@@ -75,14 +84,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
     button.blur(); // so later key presses don't re-click the button
     onToggleMode();
   });
-  root.appendChild(button);
+  row.appendChild(button);
 
   // Campus clock: small, top left, on its own dark pill so it reads by day and by night
   const clock = document.createElement('div');
   clock.className = 'hud-clock';
   clock.setAttribute('aria-label', 'Campus time');
   clock.innerHTML = '<i></i><span></span>';
-  root.appendChild(clock);
+  row.prepend(clock);
   let clockText = '';
 
   // Attribution, always visible
@@ -124,9 +133,9 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
       if (text !== clockText) { clockText = text; clock.lastChild.textContent = text; }
       clock.classList.toggle('night', night);
     },
-    // The development readout (?stats) sits in the same corner
-    clockBelowStats() { clock.classList.add('below-stats'); },
     root,
+    // Where the corner map goes: above the clock and the mode button, top right
+    mountMap(element) { corner.prepend(element); },
     setHint(text) {
       hint.textContent = text || '';
       hint.hidden = !text;

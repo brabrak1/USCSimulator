@@ -8,6 +8,7 @@ export function createDebug(app) {
     startExploring: app.startExploring, freeze: app.freeze,
     get state() { return app.state; },
     get mode() { return app.mode; },
+    get campus() { return app.campus; }, // everything loading.js loaded
     get trees() { return app.campus?.trees; },
     get collision() { return app.campus?.collision; },
     get grass() { return app.campus?.grass; },

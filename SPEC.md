@@ -57,6 +57,7 @@ usc-sim/
     ├── building-sources.js  # picks footprints and heights: overrides > USC > OSM
     ├── buildings.js         # turns the chosen footprints into walls, trim bands, and roofs
     ├── roofs.js             # flat, hipped, and gabled roof shapes
+    ├── canopies.js          # open-sided roofs (OSM building=roof): a slab on posts, open underneath
     ├── mesh-data.js         # collects triangles into one mesh per material
     ├── textures.js          # generic tiling textures, painted in code
     ├── ground.js
@@ -72,6 +73,7 @@ usc-sim/
     │   ├── planting-points.js # where plants go inside a bed (no drawing)
     │   └── polygon-math.js    # inside/outside and distance tests for outlines
     ├── lighting.js          # sun, shadows, sky, fog; applies the light of the moment
+    ├── clouds.js            # slow low-poly clouds, shaded by the light of the moment
     ├── clock.js             # the campus clock (Phase 12): shared, no drawing
     ├── daylight.js          # what the light is like at a campus time (pure arithmetic)
     ├── day-night.js         # keeps lighting, tree shadows, and the on-screen clock in step with the clock
@@ -436,6 +438,16 @@ Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, an
 - **Optional map labels** ("CODE · Name", e.g. "THH · Taper Hall", from the USC Facilities data): a switchable layer for **map view** only, off by default. Labels are a reference layer; **discovery titles (Phase 14) are a different thing**: brief, screen-space, and shown on arrival. The two would share one name table (`discovery-places.js`). Not requested at present.
 - ✅ **Done when:** a first-time visitor can tour the campus on foot and from above without instructions
 
+### Phase 8i: Exterior pass on three buildings; two corrections
+**Status: implemented; each checked in the browser against the reference photographs.** Details and sources in `LANDMARKS.md`.
+- **Wallis Annenberg Hall (ANN), the Annenberg School for Communication (ASC), and Michelson Hall (MCB)** are hand-built landmarks now (`src/landmarks/annenberg-hall.js`, `annenberg-school.js`, `michelson.js`). Heights, placement, and footprints are unchanged; collision is unchanged except for the piers of Michelson Hall's entrance screen, which block walking (the arches are open; the navigation data was regenerated and did not change).
+- **The Village's Cowlings and Ilium block** was drawn two floors taller than its neighbors because USC's "7 floors" counts the two garage floors under it. It is now the same 21.3 m as the other Village blocks. Pictures before and after: `reference/screenshots/village-fix/`.
+- **The giant gray mass beside the Village plaza** (found afterward; that first correction did not reach it) was two things. (1) An open-sided roof over the approach to the Village's underground garage, mapped in OpenStreetMap as `building=roof` with no height, which the game drew as a solid 10 m concrete block. It is now a canopy on posts at its LiDAR-measured 6.9 m (`src/canopies.js`, `heights.json`), open underneath; every other `building=roof` on campus (bus shelters, covered walks) is drawn the same way, 3.5 m when no height is known. (2) The garage's stair and lift kiosk, a 49 m² piece of Cowlings and Ilium's footprint, which the Village courtyard export turned into a five-story brick tower because it was too small to count as a courtyard deck. The LiDAR shows it about 7 m high, under the canopy; it is now one story (`survey/export_village.py` leaves small low pieces out of the upper floors). Nothing else in the Village moved. Collision changed (the canopy is walkable underneath); the navigation data was regenerated: the two garage kiosk doors (CRC 2468, 2469) and three Alumni House doors are now reached, nothing was lost.
+- **Parking structures** recorded by USC as such (the Jefferson Boulevard Structure beside the Lyon Center among them) were drawn as brick office blocks with windows, because the check for a parking structure only read the OpenStreetMap tags that replace USC's. They are plain concrete now. The Jefferson Boulevard Structure's footprint (79 by 94 m) is the same in USC's and OpenStreetMap's data and was left as it is.
+- **Construction repairs to ASC, ANN, and MCB** (holes, loose pieces, walls that vanished from some angles; details in `LANDMARKS.md`). The main causes: walls built round an outline judged "outside" from the outline's center, so walls on the inner side of an L or a notch faced inward and disappeared (`kit.js` now uses the outline's direction, which fixes this for every landmark); ASC's glass bands were set back with nothing joining them to the wall, leaving slits and open corners; the wall direction used for string courses and gables on ANN and MCB was reversed, so those were drawn inside the walls; ANN's parapet had no inner face and its corner pyramid no underside; MCB's eave had no underside and its arched screen stood alone in front of an open court. MCB's arcade piers now block walking where they are drawn (they were on the wrong side of the screen).
+- **Tested:** `scripts/check-exteriors.mjs` (41 checks, part of `npm run check`): rays from all round each of the three buildings, at walking height and above, seeing only what the screen shows, must meet the building within a recess's depth (a deliberately removed wall makes it fail); canopies block walking only at their posts; the Village kiosk has no upper floors; MCB's piers block where drawn and the arches are open; walls round an L-shaped outline face out either way round.
+- *Not verified:* the sides of ANN and ASC that no photograph shows; MCB's west service side; where the Village canopy's posts really stand.
+
 ### Phase 10: Walkable stairs and raised areas
 **Status: implemented and tested for every pedestrian stair the game draws; each walked up and down in the browser.**
 
@@ -545,6 +557,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - **The sun's path** is a true one for the campus's latitude, set so that 4:00 p.m. gives that sun. That makes it the path of late March or September: sunrise about 6:45 a.m., sunset about 6:50 p.m., the sun 58 degrees up at noon. **This departs from the "early summer" season of the trees** (Phase 7), where the sun would set after 8 p.m. and stand higher at 4 p.m.; keeping the look you approved at the starting time was put first. The numbers are in `TIME` and can be changed.
 - **Sunset and dawn:** the sky warms at the horizon, the sun reddens and weakens, and its light is never allowed lower than 8 degrees, so shadows fade out instead of stretching across the campus and flickering. The sun's light is gone by the time it is 2.5 degrees under the horizon.
 - **Twilight:** no moving light at all, only the sky's fill, turning from mauve to deep blue.
+- **Stars and the moon** are drawn with the depth test on, so buildings, trees, and people hide them (at first they were drawn as transparent objects without a depth test and showed through every roofline). A check in the browser found no star pixel over anything solid from street level, under trees, in map view, or while turning.
 - **Night:** a full moon opposite the sun gives cool light and soft shadows (never from lower than 28 degrees), with a blue fill from the sky, slightly raised exposure, about 650 stars, and a moon disc. The moon takes over only after the sun's light is completely gone, so the one moving light never jumps while lit. Night is clearly darker than day (less than a third of the light) and never black: buildings, paths, and people stay readable without lamps.
 - **Things that carry their own color** (lettering on buildings, fountain spray) are dimmed to a fifth at night so they do not glow.
 - **Painted shadows of far-off trees** now follow the sun, are re-aimed when it has moved more than about a degree (at most four times a second), fade out before sunset, and are off by moonlight.
@@ -557,6 +570,16 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - *Cost:* walking view in Hahn Plaza 4.38 ms a frame by day and 4.47 ms at night; map view 4.79 ms and 4.66 ms; with the clock at 900 times (light re-applied every frame, tree shadows re-aimed four times a second) 4.15 ms. No measurable cost. Same machine and method as Phase 16c.
 - *Not checked:* a real backgrounded tab (the page was told it was hidden, which is the same signal); the look from every part of campus at every hour; night with first-person view.
 - ✅ **Done when:** 60 unpaused real seconds advance campus time by one hour; time does not advance while help is open or the tab is hidden; walking speed over 10 m is the same at multiplier 60 and 600; and a full day watched at high speed shows no popping in sky, light, or shadows. Met.
+
+### Phase 12b: Clouds, and a little more contrast
+**Status: implemented; checked in the browser in afternoon light, at sunset, and at night from the same camera spots.**
+- **Clouds** (`src/clouds.js`, settings `CLOUDS` in `config.js`): 42 soft, flattened low-poly puffs (the trees' faceted look) between 600 and 950 m up, spread over a 7 km square of sky that follows the camera and wraps round, drifting from the west-southwest at 6 m/s of real time (the campus clock does not hurry them). Six shapes drawn as instances: 6 draw calls, about 18,000 triangles.
+- **They take their colors from the light of the moment:** white tops and soft grey-blue undersides by day, a warm peach glow from a low sun around sunset and dawn, dim blue-grey at night. No distance haze on them (it washed them out to the horizon's color).
+- **Stars and the moon:** clouds are drawn after them and in front of them, so a cloud hides the stars behind it; buildings, trees, and people still hide clouds. A check in the browser (stars, clouds, and open sky each painted a flat color in turn) found no star pixel over anything solid, no cloud pixel over anything solid, and no star inside a cloud, from street level, under the Village canopy, at the three rebuilt buildings, in map view, and while turning on the spot.
+- **Map view stays clear:** clouds fade out as the camera climbs from 380 to 600 m.
+- **Shading:** the afternoon sun is a little warmer and stronger (`#FFDFB8`, 3.25), the sky's fill light lower and cooler (`#DCE7F7`, 1.6), so shadows are deeper and shade reads cool against warm sunlight; the 8-degree and 1-degree sunset keys were adjusted the same way. Night is unchanged and stays readable. No bloom, saturation, or post-processing.
+- *Cost:* walking and map views with and without clouds differed by 0.0 to 0.2 ms a frame in headless Chrome (0.5 to 0.8 ms GPU time for the scene there).
+- *Not checked:* how the clouds look at dawn from every direction; a cloud passing in front of the moon while it is low.
 
 ### Phase 13: Night fixtures (lamps)
 **Status: blocked on the lamp-source decision.** Research is done: **`LAMP-RESEARCH.md`**. Nothing has been placed. Night lighting is not complete until a placement strategy has been approved by you and carried out.
@@ -580,7 +603,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 **Status: implemented and tested; both checked in the browser.**
 
 **Minimap** (`src/ui/minimap.js`, `src/minimap-features.js`)
-- Bottom left, 176 pixels square, showing 150 m across: building outlines, paths, roads, lawns, plazas, and water; a gold arrow for the player's position and facing; an N mark.
+- Top right, 176 pixels square, showing 150 m across: building outlines, paths, roads, lawns, plazas, and water; a gold arrow for the player's position and facing; an N mark.
 - **North-up by default.** A button turns it to "the way you face is up" (the N mark then moves round the edge).
 - **Controls:** buttons on the map to turn it, enlarge it, and hide it; **M** hides or shows it and **N** makes it larger or smaller. Enlarged, it is 344 pixels and shows twice as far at the same scale. Hidden, a small "Map (M)" button stays in the corner.
 - In map view it is centered on the camera, the arrow shows the way the camera faces, and a gold dot marks where the player stands.
@@ -609,7 +632,8 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 
 **Limitations**
 - Courtyards and passages inside a building's outline are drawn as building. Hand-built landmarks are drawn from their walk-blocking outlines, so Dauterive's arcade shows as a row of piers.
-- The enlarged map covers the bottom left quarter of a small window.
+- The enlarged map covers the top right quarter of a small window.
+- Everything on the right-hand side is one column: the map, then under it the clock and the mode button in a row, so nothing overlaps whatever size the map is.
 - Names shown come from the data: a building recorded under an old or a formal name is announced that way unless corrected in `discovery-places.js`.
 - An area is announced before the buildings in it, so walking through Hahn Plaza does not name Bovard unless the player goes within 8 m of it.
 - ✅ **Done when:** walking from Tommy Trojan to Doheny shows each place's title once, standing between two close buildings does not flicker between them, the intro shows none, the minimap matches the scene's layout and heading in both modes, and its cost per frame is measured. Met.
@@ -891,7 +915,7 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
   - Sky `#BFD9F2`, water `#5FA8D3`
   - Accent (signage, UI): cardinal `#990000` and gold `#FFCC00`
 - **Lighting:** the default look is sun from the southwest around 4 p.m. for long, warm shadows. This is the starting time of the campus clock (Phase 12); the rest of the day and night keep the same warm, slightly stylized feel.
-- **UI:** minimal. Mode toggle top right, a small campus clock top left, the minimap with its north mark bottom left, attribution bottom right, and brief place names near the top as places are reached. Planned: a Bike toggle. Landmark buttons were dropped.
+- **UI:** minimal. The minimap with its north mark top right, with the small campus clock and the mode toggle in a row under it; attribution bottom right; and brief place names near the top as places are reached. Planned: a Bike toggle. Landmark buttons were dropped.
 
 ## 6. Landmarks and performance
 

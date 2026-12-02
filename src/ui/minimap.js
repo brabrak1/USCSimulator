@@ -14,7 +14,7 @@ export const ZOOMS = { walk: 150, bike: 320 }; // meters across the small map
 const SIZE = { small: 176, large: 344 }; // pixels; the large map shows twice as far at the same scale
 const SPARE = 2.2; // the drawn image is this many times wider than the window
 const CSS = `
-  .minimap { position: fixed; left: 12px; bottom: 12px; z-index: 4; user-select: none; font: 600 11px system-ui, sans-serif; color: #fff; }
+  .minimap { position: relative; user-select: none; font: 600 11px system-ui, sans-serif; color: #fff; }
   .minimap .window { position: relative; overflow: hidden; border-radius: 12px; background: ${COLORS.ground};
     border: 1px solid rgba(255,255,255,.4); box-shadow: 0 2px 10px rgba(0,0,0,.45); }
   .minimap .turner { position: absolute; inset: 0; transform-origin: 50% 50%; }
@@ -34,7 +34,7 @@ const CSS = `
 `;
 
 // features: from minimap-features.js
-export function createMinimap(features, parent = document.body) {
+export function createMinimap(features, parent = null) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -52,7 +52,7 @@ export function createMinimap(features, parent = document.body) {
       </div>
     </div>
     <button type="button" class="open" data-do="hide" hidden>Map (M)</button>`;
-  parent.appendChild(root);
+  parent?.appendChild(root);
   const frame = root.querySelector('.window'), turner = root.querySelector('.turner'), canvas = root.querySelector('canvas'), dots = root.querySelector('.dots');
   const you = root.querySelector('.you'), north = root.querySelector('.north'), northMark = north.firstChild, opener = root.querySelector('.open');
   const ctx = canvas.getContext('2d');
