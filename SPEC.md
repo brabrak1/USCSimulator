@@ -1231,6 +1231,22 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - The glass look relies on `backdrop-filter` and `color-mix()`; browsers without them get the nearly solid tint, and the accents without their soft glow.
 - A Tab pressed during a take-off is carried out when the drone is ready, which can surprise someone who pressed it by accident.
 
+### Phase 17f: Clearer glass, a shorter scooter message, and the Cinematic Arts complex
+**Status: implemented and tested.**
+- **Glass HUD more translucent** (`src/ui/glass.js`): the tint drops from rgba(18,20,26,.5) to .24, with a lighter sheen, a 12 px blur that darkens the background less (brightness .9, saturation 140%), a slightly brighter rim, and a stronger text shadow (a 1 px shadow plus an 8 px halo) to keep text readable on bright pavement. The no-blur fallback drops from .86 to .74.
+- **"Press B for electric scooter."** shows for 10 real seconds after play begins, down from 45 (`SCOOTER.announce` in `src/config.js`).
+- **School of Cinematic Arts** (`src/landmarks/cinema.js`), from Look Around stops around the complex (reference only), USC's footprints and column outlines, the aerial photo and the LiDAR. Details are in LANDMARKS.md, "School of Cinematic Arts".
+  - Every building now has eaves with rafter tails, a frieze, string courses and blind arches.
+  - The courtyard's south side is closed by a wing over a vaulted, lantern-lit passage.
+  - One-storey arcades with a balustrade run along both sides of the courtyard.
+  - The entrance pavilion moved onto the courtyard's axis and is now an open hall, between gated screens.
+  - The plaza in front has its banded paving and the star the Hollywood Chamber of Commerce gave the school in 2009.
+  - Three lettered gateways close the lanes.
+  - About 31,000 more triangles in the buildings (398,685 to 429,987).
+- **Verification**
+  - *Automated (Node):* the full `npm run check` passes. `check-collision` has 405 checks (was 391); the 14 new ones walk the real mover through the pavilion's three arches, both aisles of the south passage, along a courtyard arcade and in through an arch, and through the three gateways, and confirm that the gated screens, an arcade pier and a shut side gate block. `npm run nav` was rebuilt: no walkway changed, and nine SCA courtyard doors became unresolved (see LANDMARKS.md).
+  - *Observed in the browser:* the model was rendered beside the photographs from stops 87, 277, 154, 85 and 30. The star lands where both photographs show it. The glass HUD was checked by day and at night at 1280, 760 and 640 px wide: no overlaps and no console errors.
+
 ### Phase 18: Multiplayer
 **Status: planned.** Other players shown with the same character, movement, and equipment state; one shared clock anchor; markers on the minimap. Design only until Phases 12 to 15 are done.
 

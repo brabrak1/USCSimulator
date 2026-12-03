@@ -318,5 +318,39 @@ for (const r of entranceRoutes()) {
   check('Coliseum: from the field out through the field tunnel', w.ok && m.state.y === 0, w.ok ? '' : fmt(w.state));
 }
 
+// School of Cinematic Arts (landmarks/cinema.js): the entrance pavilion, the
+// vaulted passage under the south wing, the courtyard arcades and the lane
+// gateways can be walked through; the shut gates and the piers cannot.
+{
+  const through = [
+    ['pavilion, middle arch', [256, -230.45], [246, -230.45]],
+    ['pavilion, west arch', [256, -234.65], [246, -234.65]],
+    ['pavilion, east arch', [256, -226.25], [246, -226.25]],
+    ['passage under the south wing, middle aisle', [208.5, -230.4], [228, -230.4]],
+    ['passage under the south wing, side aisle', [208.5, -233.7], [228, -233.7]],
+    ['west arcade, along under it', [226.5, -241.2], [250.5, -241.2]],
+    ['east arcade, in through an arch', [234, -224.5], [234, -219.4]],
+    ['east lane gateway', [208.4, -196], [208.4, -188]],
+    ['west lane gateway', [207.95, -265], [207.95, -273]],
+    ['south lane gateway', [189, -230.35], [181, -230.35]],
+  ];
+  for (const [name, [x0, z0], [x1, z1]] of through) {
+    const m = at0(...Object.values(grid(x0, z0)));
+    const w = walk(m, [grid(x1, z1)], { timeout: 20 });
+    check(`Cinematic Arts: walks through the ${name}`, w.ok && m.state.y < 0.2, w.ok ? '' : fmt(w.state));
+  }
+  const shut = [
+    ['the gated screen west of the pavilion', [255, -238.5], [250, -238.5]],
+    ['the gated screen east of the pavilion', [255, -219.6], [250, -219.6]],
+    ['a pier of the west arcade', [228, -236], [228, -241.5]],
+    ['a shut side gate of the east lane gateway', [206.05, -196], [206.05, -188]],
+  ];
+  for (const [name, [x0, z0], [x1, z1]] of shut) {
+    const m = at0(...Object.values(grid(x0, z0)));
+    const w = walk(m, [grid(x1, z1)], { timeout: 6 });
+    check(`Cinematic Arts: ${name} blocks walking`, !w.ok, fmt(m.state));
+  }
+}
+
 console.log(failed ? `${failed} of ${count} collision checks FAILED` : `${count} collision checks passed`);
 if (failed) process.exitCode = 1;

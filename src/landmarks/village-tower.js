@@ -11,5 +11,5 @@ export const VILLAGE_TOWER = {
   eave: 21.3, // roof line of the buildings; the clock sits just above
   belfry: 26.5, // where the narrower belfry starts
   spire: 35, // where the spire starts
-  top: 44,
+  top: 44.3,
 };

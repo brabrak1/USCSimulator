@@ -33,6 +33,7 @@ import { createStartMap } from './ui/start-map.js';
 import { buildStartLabels, cleanName } from './start-map-labels.js';
 import { buildMinimapFeatures } from './minimap-features.js';
 import { createDeployment } from './deploy.js';
+import { createColiseumCrowd } from './coliseum-crowd.js';
 import { BOUNDS, project } from './projection.js';
 
 const query = new URLSearchParams(window.location.search);
@@ -62,6 +63,7 @@ const scene = new THREE.Scene();
 // Camera (1 unit = 1 meter; Tommy Trojan is at 0, 0, 0; north is -z)
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 8000);
 const lighting = createLighting(scene, camera, renderer); // sun, shadows, fog, sky
+const coliseumCrowd = createColiseumCrowd(scene, lighting); // stadium spectators and warmups, built on first approach
 const textures = createTextures(renderer);
 let campus = null; // everything loading.js loads: ground, buildings, trees, collision...
 
@@ -483,6 +485,7 @@ renderer.setAnimationLoop(() => {
   collisionDev?.update(dt); // development only (?collision); null in normal play
   waterTime += dt;
   campus.updateWater(waterTime);
+  coliseumCrowd.update(dt, camera.position, { paused: hud.helpOpen || state === 'frozen' }); // the camera has no parent, so this is world space
   // Grass detail is centered on the player when walking, on the drone when flying (fine when low), on the camera otherwise
   const walking = (state === 'exploring' || state === 'deploying') && mode === 'walk';
   if (state === 'exploring' && mode === 'drone') campus.grass?.update(drone.position, waterTime, drone.altitude < 5 ? 'walk' : 'map');

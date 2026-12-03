@@ -95,7 +95,7 @@ export const SCOOTER = {
   deck: 0.145, // top of the deck above the ground: where the rider stands
   reach: 1.8, // meters from the scooter at which E gets on
   summonAt: [1.6, 2.2, 3, 4, 5.5, 7, 8], // meters from the player tried in turn for open ground
-  announce: 45, // real seconds the "Press B" message shows after exploring begins
+  announce: 10, // real seconds the "Press B" message shows after exploring begins
 };
 export const CAMERA_BACK = 4; // third-person camera: meters behind the character
 export const CAMERA_UP = 2; // ...and meters above the ground

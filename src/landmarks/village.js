@@ -17,7 +17,7 @@ import { banded, row } from './kit-walls.js';
 import { addFlatRoof } from '../roofs.js';
 import { addWalls } from '../walls.js';
 import { PALETTE } from './palette.js';
-import { VILLAGE_TOWER } from './village-tower.js';
+import { buildVillageTower } from './village-tower-detail.js';
 import { VILLAGE_COURTYARDS } from './village-courtyards.js';
 
 const GROUND = 5; // height of the stone arcade on the ground floor
@@ -239,42 +239,7 @@ function diningHall(_, layers, index) {
 
 // The clock tower: square brick shaft, a clock on each face, an open belfry
 // of pointed arches, corner pinnacles, and a tall spire.
-function buildTower({ layers, index }) {
-  const t = VILLAGE_TOWER;
-  const b = new Builder(layers, { x: t.x, z: t.z, angle: t.facing }, index);
-  const h = t.half, n = t.half * 0.7; // shaft and the narrower belfry above it
-  const square = (r) => [[[-r, r], [r, r]], [[r, r], [r, -r]], [[r, -r], [-r, -r]], [[-r, -r], [-r, r]]];
-  const zones = [[0, GROUND, 'stone'], [GROUND, t.eave, 'brick'], [t.eave, t.belfry, 'stone']];
-  for (const [from, to] of square(h)) {
-    banded(b, zones, from, to, [
-      { at: h, y: 0, w: 2.6, h: 4.2, arch: 'pointed', depth: 0.5, fill: 'door' },
-      { at: h, y: 10.5, w: 2.4, h: 7.5, arch: 'pointed', depth: 0.35, frame: 0.25, frameLayer: 'castStone', bars: { across: 3, up: 3 } }, // big traceried window
-    ]);
-  }
-  // Clock faces just above the roofs of the buildings: a pale disc with a dark rim
-  const middle = (t.eave + t.belfry) / 2;
-  for (const [nx, nz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-    for (const [layer, r, off] of [['darkFrame', 1.75, h + 0.06], ['white', 1.5, h + 0.09]]) {
-      const points = circle(0, 0, r, 16).map(([u, v]) => [nx * off + nz * u, middle + v, nz * off + nx * u]);
-      const center = [nx * off, middle, nz * off];
-      points.forEach((p, i) => b.tri(layer, center, p, points[(i + 1) % points.length], [nx, 0, nz]));
-    }
-  }
-  // Corner pinnacles around the foot of the belfry
-  for (const cx of [-h, h]) for (const cz of [-h, h]) {
-    b.box('castStone', cx - 0.45, cx + 0.45, t.belfry, t.belfry + 1.8, cz - 0.45, cz + 0.45);
-    b.pyramid('castStone', rectangle(cx - 0.45, cx + 0.45, cz - 0.45, cz + 0.45), t.belfry + 1.8, [cx, t.belfry + 4, cz]);
-  }
-  b.flat('gravel', rectangle(-h, h, -h, h), t.belfry);
-  // Belfry: narrower, one tall pointed opening per face, then the slender spire
-  for (const [from, to] of square(n)) {
-    banded(b, [[t.belfry, t.spire - 0.5, 'brick'], [t.spire - 0.5, t.spire, 'stone']], from, to, [
-      { at: n, y: t.belfry + 1, w: 1.5, h: t.spire - t.belfry - 2.2, arch: 'pointed', depth: 0.5, fill: 'shadow', reveal: 'castStone', frame: 0.15, frameLayer: 'castStone' },
-    ]);
-  }
-  b.pyramid('slate', circle(0, 0, n * 1.05, 8, Math.PI / 8), t.spire, [0, t.top, 0]);
-  return { height: t.top, collision: [rectangle(-h, h, -h, h).map(([x, z]) => b.toScene(x, z))] };
-}
+const buildTower = buildVillageTower;
 
 // The bridge beside the clock tower: two upper floors joining McCarthy
 // Honors College to Cowlings and Ilium over a broad pointed archway. It spans

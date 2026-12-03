@@ -40,7 +40,7 @@ Everything works with a laptop keyboard and trackpad. Phones and tablets are not
 - **Pointing** at the map shows what is there and whether you can start there.
 - **Clicking** open ground starts you there at once, standing, facing the longest clear view; the map fades away into the campus. A spot inside a building, in water, against a wall or on a piece of furniture moves to the nearest open ground within 3 m. Farther than that, or outside the playable area, a message says why and you choose again.
 
-After the click the map stays up until the campus has been drawn at your spot, then fades straight into play; the opening menu is not seen again. The **Press B for electric scooter** message's 45 seconds start once you are standing on campus and in control.
+After the click the map stays up until the campus has been drawn at your spot, then fades straight into play; the opening menu is not seen again. The **Press B for electric scooter** message's 10 seconds start once you are standing on campus and in control.
 
 ## Drone
 
@@ -59,7 +59,7 @@ Walls and buildings stop the drone at its own height; high enough, it passes ove
 
 ## Electric scooter
 
-For the first 45 seconds after you are put down on campus, a message at the bottom of the screen says **Press B for electric scooter.** B works at any time after that too.
+For the first 10 seconds after you are put down on campus, a message at the bottom of the screen says **Press B for electric scooter.** B works at any time after that too.
 
 | Key | What it does |
 |---|---|

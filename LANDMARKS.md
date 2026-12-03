@@ -20,7 +20,7 @@ never deployed); nothing from them is used as a texture.
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front built; the rest ordinary walls at surveyed heights |
 | Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
 | Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; side walls partly guessed |
-| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard` | `src/landmarks/cinema.js` | Shared style on all six; only the main courtyard is detailed |
+| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03) |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights and the west end are estimates |
 | Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; west wall is a guess |
@@ -1305,6 +1305,62 @@ jets to about 4.5 m above the paving.
 
 **Tommy Trojan:** the pedestal is light grey granite, not cream limestone
 (stop 132). Proportions agree with the photograph.
+
+**School of Cinematic Arts** (`landmarks/cinema.js`; stops 87, 277, 154, 85,
+30, 103, 170; 2026-12-03). Also checked against USC's footprints and column
+outlines, the 2024 aerial photo and the LiDAR.
+- *All six buildings:* deep eaves with dark exposed rafter tails, a fascia
+  and a boarded underside; a red-brown frieze under them; pale stone string
+  courses at the ground floor's top (and the second floor's on taller
+  buildings) and a stone cap on the terracotta base; blind round arches in
+  stone surrounds along the ground floor (they were open dark arches); smaller
+  upper windows in raised stone surrounds.
+- *South wing over a passage* (new): the two blocks of the main building are
+  joined across the courtyard's south side (LiDAR roof 15.5-19.7 m over the
+  gap in USC's outline). Below it, a vaulted passage three aisles wide on two
+  rows of piers, with hanging iron lanterns and dark diamonds in the paving
+  (stop 154). It is a covered walk (people walk through; drones cannot land
+  under it).
+- *Courtyard arcades* (new): one storey along both long sides, three metres
+  deep, round arches between piers, a ceiling, and a balustrade on the
+  terrace above. Pier positions come from USC's column outlines; the middle
+  run, missing from that layer, is spaced evenly. The fountain's outer paving
+  rings were drawn in to fit between them.
+- *Entrance pavilion:* moved 1 m sideways onto the courtyard's axis and
+  about 3 m back from the street, to where USC's four pier outlines and the
+  aerial photo's tile roof put it (it stood partly over the plaza). Now an
+  open hall: two-sided cast-stone walls, three arches front and back, gates
+  standing open against the arch sides, a lantern in each bay, rafter tails
+  under a shorter overhang. The old one drew its red base course straight
+  across the bottoms of its open arches; that is fixed.
+- *Street screens* (new): arched screens either side of the pavilion with
+  shut iron gates and fan grilles (stops 87 and 277), so the courtyard opens
+  to 34th Street only through the pavilion.
+- *Entrance plaza and the Hollywood star* (new): pale grey slabs with darker
+  bands on a 3.2 x 3.4 m grid and a circular band about 5.5 m round the star,
+  reaching the kerb. The Hollywood Chamber of Commerce gave the school a star
+  for its 80th anniversary (unveiled 10 September 2009 in front of the new
+  complex; Screen Daily: "the same size as the Hollywood Walk Of Fame stars").
+  It is placed where the bearings from stops 87 (289 degrees) and 277
+  (209 degrees) cross, which puts it on the courtyard's axis in the middle of
+  a paving square: a coral-pink star with a brass edge on a charcoal square
+  0.92 m across, a brass emblem toward the street. Its inscription cannot be
+  read in the photographs, so it is suggested with two short brass lines.
+- *Lane gateways* (new, `landmark/sca-gateways`): at both ends of the lane
+  between the main building and SCE/SCX, and between SCX and SCE onto the
+  street to the south: a plaster screen 7.85 m high with a 3.4 m round arch
+  in a stone surround, a stone transom at its springing with an iron fan
+  above, a shut narrow gate either side, stone panels in the spandrels, and a
+  stone frieze lettered USC SCHOOL OF CINEMATIC ARTS on the outer face. The
+  main gates stand open.
+- *Not modeled:* the carved acanthus scrolls and rosettes (flat panels
+  instead), the sound stage doors, the paired columns of the street screens,
+  the upper loggias on the courtyard, the potted palms, benches and plaques.
+  Collision: 14 new walk-through and blocking checks in
+  `scripts/check-collision.mjs`. Navigation was rebuilt; nine courtyard doors
+  of SCA whose only way out had been a straight line across planting to the
+  street are now unresolved (the courtyard now opens only through the
+  pavilion). SCA still has 14 verified doors.
 
 **Not done yet:** the Annenberg School entrance stair and light wells, the
 Student Union's west seating terrace detail, the Medicine Crow Center's

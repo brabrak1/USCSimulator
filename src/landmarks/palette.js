@@ -41,6 +41,11 @@ export const PALETTE = {
   stucco: color('#E4CFA2'), // creamy-beige plaster (School of Cinematic Arts)
   stuccoStone: color('#D6C6A4'), // honed pale limestone on its lower walls
   redStone: color('#9C5B48'), // red sandstone base course and paving bands
+  plazaPale: color('#D3D2CC'), // pale grey concrete slabs (Cinematic Arts entrance plaza, Look Around 2026)
+  plazaBand: color('#9D9890'), // its darker grey bands
+  starPink: color('#D9A0A2'), // coral-pink terrazzo of a Walk of Fame star
+  brass: color('#B8954F'), // brass inlay
+  lanternGlass: color('#C8AB6E'), // amber glass of iron lanterns
   clapboard: color('#F1F0EA'), // white painted wood siding (Widney Alumni House)
   slateRoof: color('#8A8E93'), // grey shingle roof
   trackRed: color('#B4503C'), // running track
