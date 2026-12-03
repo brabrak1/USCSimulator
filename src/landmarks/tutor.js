@@ -9,8 +9,8 @@
 // Ground measurements come from the USC footprints; heights are estimates.
 import { Builder, rectangle, circle } from './kit.js';
 import { wall, banded, row, stripes } from './kit-walls.js';
-import { TUTOR_PLACE, TUTOR_TERRACE, buildTutorPlaza, stairSurfaces } from './tutor-plaza.js';
-import { withoutBox } from './outline-cut.js';
+import { TUTOR_PLACE, TUTOR_TERRACE, buildTutorPlaza, stairSurfaces, porchPassages } from './tutor-plaza.js';
+import { wallSolids, boxSolid, openingPassages, passage } from './kit-solids.js';
 
 // Local (0, 0): middle of the long bar's length, level with the front of the
 // north block. x runs north along the bar; z points east into the plaza.
@@ -23,6 +23,10 @@ const H = { base: 8.4, roof: 20.4, terrace: 4.2 };
 const TERRACE = { south: -14 }; // the arcade walkway starts here, north of the passage
 // The arcade one floor up: ten arches in a wall 0.7 m thick, a walkway 3.2 m deep behind them
 const ARCADE = { deep: 3.2, wall: 0.7, arch: 3.0, ceiling: 9.8, arches: Array.from({ length: 10 }, (_, i) => 0.5 + ((BAR.north - TERRACE.south - 1) / 10) * (i + 0.5)) };
+
+// The arcade's ten arches; those looking out over the plaza or the stair have a rail 1 m high across them
+const arcadeArches = () => row(10, 0.5, BAR.north - TERRACE.south - 0.5, { y: H.terrace, w: ARCADE.arch, h: 5.2, arch: 'round', depth: ARCADE.wall, fill: null, reveal: 'brick', frame: 0.25, frameLayer: 'castStone' })
+  .map((o) => (TERRACE.south + o.at - ARCADE.arch / 2 < TUTOR_TERRACE.from ? { ...o, rail: 1.0 } : o));
 
 const zones = [[0, H.base, 'stone'], [H.base, H.roof - 0.6, 'brick'], [H.roof - 0.6, H.roof, 'stone']];
 const brickCourses = [2.5, 5.2, 7.8];
@@ -65,7 +69,7 @@ function buildBar(b) {
   // of paired windows, and an open row of short columns under the eave
   const from = [TERRACE.south, front], to = [north, front];
   const length = north - TERRACE.south;
-  const arches = row(10, 0.5, length - 0.5, { y: H.terrace, w: 3.0, h: 5.2, arch: 'round', depth: 0.7, fill: null, reveal: 'brick', frame: 0.25, frameLayer: 'castStone' });
+  const arches = arcadeArches();
   const openings = [
     ...arches,
     ...row(10, 0.5, length - 0.5, { y: 0.3, w: 3.0, h: 3.2, depth: 0.3, fill: 'glassLight', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' }),
@@ -81,7 +85,7 @@ function buildBar(b) {
   wall(b, 'brick', [TERRACE.south, front - 3.2], [TERRACE.south, front - 0.7], H.terrace, 9.8);
   wall(b, 'brick', [north, front - 0.7], [north, front - 3.2], H.terrace, 9.8);
   // A rail across each arch, except the three that open onto the terrace at the top of the grand stair
-  for (const o of arches) if (TERRACE.south + o.at - 1.5 < TUTOR_TERRACE.from) b.box('darkFrame', TERRACE.south + o.at - 1.5, TERRACE.south + o.at + 1.5, H.terrace + 0.9, H.terrace + 1.0, front - 0.4, front - 0.3, { bottom: true });
+  for (const o of arches) if (o.rail) b.box('darkFrame', TERRACE.south + o.at - 1.5, TERRACE.south + o.at + 1.5, H.terrace + o.rail - 0.1, H.terrace + o.rail, front - 0.4, front - 0.3, { bottom: true });
 
   // Narrow strip of clay tile along the plaza-side eave
   b.quad('roof', [south, H.roof + 0.45, front + 1.1, south, 0], [north, H.roof + 0.45, front + 1.1, north, 0], [north, H.roof + 1.5, front - 1.6, north, 2.9], [south, H.roof + 1.5, front - 1.6, south, 2.9], [0, 1, 1]);
@@ -104,6 +108,7 @@ function buildHead(b) {
   streetWall(b, [north, front], [north, back]);
   streetWall(b, [north, back], [south, back]);
   streetWall(b, [south, BAR.front], [south, front]);
+  streetWall(b, [south, back], [south, BAR.back]); // the short face where the bar's west wall meets this block's
   b.box('darkFrame', south - 1.5, north + 1.5, H.roof, H.roof + 0.35, back - 1.5, front + 1.5, { bottom: true });
   b.hipRoof(south, north, back, front, H.roof + 0.35, 2.6, { overhang: 1.4 });
 }
@@ -118,6 +123,8 @@ function buildBridge(b) {
   b.flat('castStone', rectangle(x0, x1, z0, z1), 5.4, -1);
   b.flat('gravel', rectangle(x0, x1, z0, z1), 13.6);
 }
+
+const sampleColumns = () => { const width = SAMPLE.z1 - SAMPLE.z0; return row(4, 1.5 - width / 6, width - 1.5 + width / 6, {}).map((o) => SAMPLE.z1 - o.at); };
 
 // Sample Hall's north front: three tall arches between green columns, three
 // balcony windows, an open colonnade under a flat roof, and a small cupola
@@ -134,7 +141,7 @@ function buildSampleFront(b) {
   wall(b, 'stone', [x, SAMPLE.z0], [SAMPLE.face, SAMPLE.z0], 0, top);
   wall(b, 'stone', [SAMPLE.face, SAMPLE.z1], [x, SAMPLE.z1], 0, top);
   // Green stone columns between the arches, balconies, cornices
-  for (const z of row(4, 1.5 - width / 6, width - 1.5 + width / 6, {}).map((o) => SAMPLE.z1 - o.at)) b.cylinder('copper', x + 0.35, z, 0.32, 0.6, 4.4, { sides: 10 });
+  for (const z of sampleColumns()) b.cylinder('copper', x + 0.35, z, 0.32, 0.6, 4.4, { sides: 10 });
   for (const o of row(3, 1.5, width - 1.5, {})) b.box('darkFrame', x, x + 0.5, 9.4, 10.4, SAMPLE.z1 - o.at - 1.1, SAMPLE.z1 - o.at + 1.1, { skip: 'left', bottom: true });
   b.box('castStone', x, x + 0.35, 7.6, 8.1, SAMPLE.z0, SAMPLE.z1, { skip: 'left', bottom: true });
   b.box('castStone', x, x + 0.35, 13.6, 14.0, SAMPLE.z0, SAMPLE.z1, { skip: 'left', bottom: true });
@@ -154,30 +161,34 @@ export function buildTutor({ layers, record, index }) {
   buildBridge(b);
   buildSampleFront(b);
   // Walking. The grand stair, its landing, the terrace, and the arcade
-  // walkway behind the arches can all be walked on. What blocks: the building
-  // (with the arcade's strip cut out of USC's footprint, which counts it as
-  // indoors), the stair's plaza-side wall, the arcade's front wall where there
-  // is a drop outside it, the piers between the arches along the terrace, the
-  // porch piers, the seating steps, lamp posts, and bollards.
-  const scene = (ring) => ring.map(([x, z]) => b.toScene(x, z));
-  const outdoor = buildTutorPlaza(b).map(scene);
+  // walkway behind the arches can all be walked on. What blocks, all from the
+  // drawing's own measurements: the bar and the north block as drawn (USC's
+  // footprint, used before, stood 3 m out from the west wall and 5 m behind
+  // the north block), the arcade's front wall with its arches (open onto the
+  // terrace; elsewhere a 1 m rail across each, open above it), the stair's
+  // plaza-side wall to its sloping top, the porch piers and lintel, each
+  // seating tier, lamp posts, and bollards. The glass bridge over the passage
+  // is overhead only.
+  const outdoor = buildTutorPlaza(b);
   const arcade = { x0: TERRACE.south, x1: BAR.north, z0: BAR.front - ARCADE.deep, z1: BAR.front };
-  const building = withoutBox(record.polygons.flat(), b, { x0: arcade.x0, x1: arcade.x1, z0: arcade.z0 });
-  const wallFace = [BAR.front - ARCADE.wall, BAR.front];
-  const piers = [];
-  let from = TUTOR_TERRACE.from; // south of here the arches look out over the stair or the plaza: a rail closes them
-  for (const at of ARCADE.arches) {
-    const x0 = TERRACE.south + at - ARCADE.arch / 2, x1 = TERRACE.south + at + ARCADE.arch / 2;
-    if (x0 < TUTOR_TERRACE.from) continue; // railed (the arch at the stair head included)
-    if (x0 > from) piers.push(rectangle(from, x0, ...wallFace));
-    from = Math.max(from, x1);
-  }
-  if (from < arcade.x1) piers.push(rectangle(from, arcade.x1, ...wallFace));
-  const walls = [rectangle(arcade.x0, TUTOR_TERRACE.from, ...wallFace), ...piers, rectangle(TUTOR_TERRACE.to, TUTOR_TERRACE.to + 0.3, TUTOR_TERRACE.front, TUTOR_TERRACE.edge + 0.4)];
+  const solids = [
+    boxSolid(b, BAR.south, BAR.north, BAR.back, arcade.z0), boxSolid(b, BAR.south, TERRACE.south, arcade.z0, BAR.front), // the bar, behind the arcade walkway
+    boxSolid(b, HEAD.south, HEAD.north, HEAD.back, HEAD.front), // the north block
+    boxSolid(b, TUTOR_TERRACE.to, TUTOR_TERRACE.to + 0.3, TUTOR_TERRACE.front, TUTOR_TERRACE.edge + 0.4), // the terrace's north end
+    ...wallSolids(b, [TERRACE.south, BAR.front], [BAR.north, BAR.front], 0, H.roof, arcadeArches(), ARCADE.wall),
+    boxSolid(b, -37, -31, BAR.front, 0, 5.4, 13.6), // the glass bridge, overhead
+    boxSolid(b, SAMPLE.face, SAMPLE.face + 1.2, SAMPLE.z0, SAMPLE.z1), // Sample Hall's front, drawn proud of Sample Hall's footprint
+    ...sampleColumns().map((z) => boxSolid(b, SAMPLE.face + 1.2, SAMPLE.face + 1.2 + 0.67, z - 0.32, z + 0.32, -Infinity, 4.4)),
+  ];
+  const scene = (ring) => ring.map(([x, z]) => b.toScene(x, z));
   const walk = [
     ...stairSurfaces(),
     { ring: rectangle(arcade.x0, arcade.x1, arcade.z0, arcade.z1), y: H.terrace },
   ].map((surface) => ({ ...surface, ring: scene(surface.ring), ...(surface.ramp ? { ramp: { ...surface.ramp, from: b.toScene(...surface.ramp.from), to: b.toScene(...surface.ramp.to) } } : {}) }));
   const ceilings = [{ ring: scene(rectangle(arcade.x0, arcade.x1, arcade.z0, arcade.z1)), height: ARCADE.ceiling }];
-  return { height: H.roof, collision: [...building, ...outdoor, ...walls.map(scene)], walk, ceilings };
+  // Crossings to check: each arch onto the terrace (and the rails across the others)
+  const passages = openingPassages(b, [TERRACE.south, BAR.front], [BAR.north, BAR.front], arcadeArches(), ARCADE.wall, { name: 'Tutor arcade arch', y0: H.terrace, reach: 1.0 });
+  passages.push(...porchPassages(b));
+  passages.push(passage(b, 'Tutor arcade walkway, end to end', [TERRACE.south + 1, BAR.front - ARCADE.wall - (ARCADE.deep - ARCADE.wall) / 2], [BAR.north - 1, BAR.front - ARCADE.wall - (ARCADE.deep - ARCADE.wall) / 2], H.terrace));
+  return { height: H.roof, collision: [...solids, ...outdoor], walk, ceilings, passages };
 }

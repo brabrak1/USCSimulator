@@ -6,6 +6,7 @@
 // estimated from photos (22.8 m tower top matches OpenStreetMap's height).
 import { Builder, rectangle } from './kit.js';
 import { wall, banded, mirrorWall, row } from './kit-walls.js';
+import { boxSolid, passage } from './kit-solids.js';
 
 // Local (0, 0) is the middle of the front, level with the wing fronts
 const PLACE = { x: 125.84, z: 27.34, angle: -2.0563 };
@@ -159,16 +160,41 @@ export function buildDoheny({ layers, record, index }) {
   buildCenter(b);
   buildRear(b);
   buildTower(b);
-  // Walking: the footprint and the terrace's two front walls block. The
-  // entrance steps and the terrace can be walked on (see player/walk-surfaces.js).
+  // Walking: the entrance steps and the terrace can be walked on (see
+  // player/walk-surfaces.js). What blocks comes from the drawing's own
+  // measurements (USC's footprint, used before, strayed from the drawn walls
+  // by up to 2 m): the wings, the center block, the courtyard range at the
+  // back (its courtyard open), the entrance pavilion on the terrace with the
+  // deep recess of its doors, the wing balconies, and the terrace's front
+  // wall, 0.95 m above the terrace: from the terrace it can be jumped (a
+  // 1.8 m drop to the street), from the street it is too high.
   const ring = (points) => points.map(([x, z]) => b.toScene(x, z));
-  const frontWalls = [[-WING, -4.6], [4.6, WING]].map(([x0, x1]) => ring(rectangle(x0, x1, -4.45, -4)));
   const point = (x, z) => b.toScene(x, z);
   const { steps, run } = STEPS;
+  const pavilion = { front: -10.7, px: 5.1, door: 2.0, recess: 1.9, top: 11.7 };
+  const collision = [
+    boxSolid(b, -WING, WING, COURT.front, RECESS, -Infinity, H.center), // the center block
+    boxSolid(b, -WING, WING, BACK, COURT.back, -Infinity, H.wing), // the range behind the courtyard
+    ...[-1, 1].flatMap((side) => [
+      boxSolid(b, side * WING, side * HALF, BACK, 0, -Infinity, H.wing), // a wing
+      boxSolid(b, side * COURT.x, side * WING, COURT.back, COURT.front, -Infinity, H.wing), // beside the courtyard
+      boxSolid(b, side * (WING + (HALF - WING) / 2) - 2.1, side * (WING + (HALF - WING) / 2) + 2.1, 0, 0.7, 4.5, 5.5), // balcony
+      boxSolid(b, side < 0 ? -WING : 4.6, side < 0 ? -4.6 : WING, -4.45, -4, -Infinity, H.terrace + 0.95), // terrace wall
+    ]),
+    // The pavilion: solid either side of its doors, the doors 1.9 m in, the arch over them
+    ...[-1, 1].map((side) => boxSolid(b, side * pavilion.door, side * pavilion.px, RECESS, pavilion.front, -Infinity, pavilion.top + 0.8)),
+    boxSolid(b, -pavilion.door, pavilion.door, RECESS, pavilion.front - pavilion.recess, -Infinity, pavilion.top + 0.8),
+    boxSolid(b, -pavilion.door, pavilion.door, pavilion.front - pavilion.recess, pavilion.front, H.terrace + 6.7 - pavilion.door, pavilion.top + 0.8),
+  ];
   const walk = [
     { ring: ring(rectangle(-WING, WING, RECESS, -4)), y: H.terrace },
     // The steps count as a slope touching the front edge of every step, so feet never sink into them
     { ring: ring(rectangle(-4.6, 4.6, -4, -4 + run * (steps + 1))), ramp: { from: point(0, -4 + run * (steps + 1)), to: point(0, -4 + run), y0: 0, y1: H.terrace } },
   ];
-  return { height: H.tower, collision: [...record.polygons.flat(), ...frontWalls], walk };
+  // Crossings to check: across the terrace into the pavilion's recess, up to its doors (which stay shut)
+  const passages = [
+    passage(b, 'Doheny pavilion recess, to the doors', [0, -6], [0, pavilion.front - pavilion.recess + 0.45], H.terrace),
+    passage(b, 'Doheny pavilion doors', [0, -6], [0, pavilion.front - pavilion.recess - 1.5], H.terrace, 'blocked'),
+  ];
+  return { height: H.tower, collision, walk, passages };
 }

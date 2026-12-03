@@ -10,7 +10,7 @@
 
 export function createSpacing(world, { space = 0.9, radius = 0.3, reach = 1.3 } = {}) {
   const level = (x, z) => world.surfaces?.heightAt(x, z) ?? 0;
-  const unblocked = (x, z, margin = 0) => { if (!world.collision) return true; const p = world.collision.resolve(x, z, radius + margin); return Math.hypot(p.x - x, p.z - z) <= 0.01; };
+  const unblocked = (x, z, margin = 0) => { if (!world.collision) return true; const y = level(x, z), p = world.collision.resolve(x, z, radius + margin, y + 0.01, y + 1.75); return Math.hypot(p.x - x, p.z - z) <= 0.01; };
   // Free ground at this height (used for waiting spots)
   const open = (x, z, y) => unblocked(x, z) && Math.abs(level(x, z) - y) <= 0.06;
   // Is the ground open `offset` meters to the right of the route, here and for

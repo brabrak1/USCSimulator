@@ -883,15 +883,104 @@ outside the bowl is seen only through its opening. No flat ground is drawn
 over the field: the street-level grass mapped over the stadium is covered by
 the bowl, and grass blades and trees are kept out by the stadium's outline.
 
-### Walking
+### Walking (superseded 2026-12-02 by the entrances below)
 
-The stadium blocks walking everywhere inside its outer wall, tower, and end
-blocks, **except the peristyle deck**: walk through the gateway or any open
-arch from the Olympic Gateway plaza onto the paved deck, which stops at a
-railing on the seats' top edge. The bowl, seats and field cannot be walked
-into (no stairs or tunnels are modeled as walkable). The arcade's piers
-block on their own. Navigation regenerated: every surveyed Coliseum door
-that was reachable before still is.
+Before the collision pass the stadium blocked walking everywhere except the
+peristyle deck. Now every pedestrian entrance the model draws is walkable;
+see the next section.
+
+### Entrances (collision pass, 2026-12-02)
+
+`src/landmarks/coliseum-access.js` defines every entrance once; the
+drawing (`coliseum.js`, `coliseum-parts.js`), the walk surface (one
+`levels(x, z)` surface for the whole bowl, so tunnels and the seats over
+them are separate levels) and the collision (`bowlSolids()`) are all made
+from it, so a tunnel is open exactly where it is drawn open.
+
+**Sources.** The **2024 Coliseum Venue Map (USC Football)**
+(`documents/2024-Coliseum-Venue-Map-USC-Football-1.pdf`, page 1 preview
+1469 x 951 px) numbers the public tunnels T1-T28 round the bowl, mid-way up
+the seating at the cross aisle. The **venue technical guide (Draft2024)**:
+"Street Level/Concourse: main level of entry to the Coliseum; access to the
+Peristyle and Olympic Plaza"; "For access to the concourse area, use Gate 16
+(3900 Bill Robertson Lane)"; "For access to the field, use the field tunnel
+(3960 Bill Robertson Lane)"; Gate 14 is the media/VIP entry. The **street
+views** show the row of arched openings in the lower outer wall. **USC's
+BuildingEntrance survey** has five Coliseum doors: 569-572 at the two ends
+of the peristyle (reached through its end arches) and 568 on the south side
+by the tower (no mapped path within 45 m, unresolved as before).
+
+**Inventory.** Status for every entry: *walkable, checked* (in from the
+street, out again, and on along the cross aisle and down the nearest aisle
+to the field, `scripts/check-collision.mjs`). "Map" is the tunnel number's
+position on the venue map; "map angle" the direction that gives from the
+field's middle (degrees from west toward north); "built at" the middle of
+the two slices the tunnel takes; "behind" what the tunnel passes under;
+"bowl end" the height of the cross aisle where it comes out (m, street = 0).
+
+| Entrance | Map (px) | Map angle | Built at | Behind | Bowl end | Notes |
+|---|---|---|---|---|---|---|
+| T1 | 1003, 770 | 216.1 | 215.0 | south-east end block | -2.42 | |
+| T2 | 920, 812 | 227.0 | 223.8 | outer wall | -1.61 | |
+| T3 | 840, 832 | 237.3 | 241.2 | Scholarship Tower | -6.47 | |
+| T4 | 773, 840 | 246.5 | 250.0 | tower | -7.84 | |
+| T5 | 716, 845 | 255.0 | 258.8 | tower | -7.84 | checked in the browser, both views |
+| T6 | 648, 845 | 265.6 | 267.5 | tower | -7.84 | |
+| T7 | 583, 845 | 276.1 | 276.3 | tower | -7.84 | |
+| T8 | 518, 840 | 286.4 | 285.0 | tower | -7.85 | |
+| T9 | 450, 830 | 296.8 | 293.8 | tower | -7.85 | |
+| T10 | 378, 812 | 307.1 | 311.3 | tower | -7.09 | |
+| T11 | 292, 770 | 319.7 | 320.0 | outer wall | -1.33 | |
+| T12 | 218, 708 | 331.7 | 328.8 | outer wall | -1.26 | |
+| T13 | 171, 630 | 342.8 | 346.3 | outer wall | -1.31 | |
+| T14 | 146, 541 | 354.0 | 355.0 | outer wall | -1.31 | checked in the browser, first person |
+| T15 | 148, 440 | 6.2 | 5.0 | outer wall | -1.32 | |
+| T16 | 172, 352 | 17.2 | 13.8 | outer wall | -1.31 | |
+| T17 | 220, 271 | 28.8 | 31.3 | outer wall | -1.30 | |
+| T18 | 291, 210 | 40.4 | 40.0 | outer wall | -1.29 | |
+| T19 | 380, 167 | 53.4 | 57.5 | outer wall | -1.27 | |
+| T20 | 452, 150 | 63.6 | 66.3 | outer wall | -1.30 | checked in the browser, both views; walked under its seats and along them |
+| T21 | 517, 141 | 73.5 | 75.0 | outer wall | -1.30 | |
+| T22 | 585, 136 | 84.2 | 83.8 | outer wall | -1.29 | |
+| T23 | 647, 136 | 94.2 | 92.5 | outer wall | -1.28 | |
+| T24 | 709, 136 | 103.9 | 101.3 | outer wall | -1.27 | |
+| T25 | 773, 141 | 113.5 | 110.0 | outer wall | -1.29 | |
+| T26 | 840, 150 | 122.7 | 118.8 | outer wall | -1.27 | |
+| T27 | 914, 167 | 132.1 | 136.3 | outer wall | -1.27 | |
+| T28 | 1002, 208 | 143.4 | 145.0 | north-east end block | -2.53 | checked in the browser |
+| Field tunnel | (guide) | west end, on the long axis | 0 | west seats | -12.55 (field) | 3.2 m clear; checked both ways and in the browser, both views |
+| Peristyle | (guide, photos) | east end | 147-213 | the deck | 0 | through the gateway or any open arch onto the deck; the deck railing has a gap at every aisle, and the aisles lead down to the field; checked, and in the browser |
+
+**Not entrances** (left closed, on purpose): the row of arched openings
+high in the outer wall (dark recesses well above head height, as in the
+street views), the tower's glazed loge bands and press box (premium rooms),
+the end blocks' slots and video board, and Gates 14 and 16 as separate
+gates (the concourse behind them is not modeled; each tunnel portal stands
+in for its gate, concourse and tunnel together).
+
+**How a tunnel is built.** Two of the model's slices wide (about 3 m at
+the bowl, wider outside), 2.8 m clear (the field tunnel 3.2 m) under a
+0.35 m slab. From the portal in the outside face the floor runs level at
+street height, then slopes down at 10 degrees to the cross aisle. Where the
+seats above are high enough to pass under, they roof it (a deck: walkable
+on top, open underneath); nearer the bowl they are too low and the tunnel is
+an open trench between seat blocks with 12 cm walls, as a vomitory is. The
+ground mask round the bowl has a notch along each tunnel to its portal, so
+the sunken floor is seen through the portal and nowhere else.
+
+**Inside the bowl.** The cross aisle runs all the way round. Aisles (every
+seventh slice) are redrawn as steps of a third of a row, walkable; the seat
+rows themselves are 0.9 m steps (a jump each, as climbing over seats is).
+The field lies 2.3 m below the first row: a body can drop onto it, and
+leaves by the field tunnel. Street, cross aisle, seats and field keep their
+measured elevations; no flat ground overlaps the bowl.
+
+**Approximations.** Tunnel positions are snapped to the middle of the
+nearest seating section (at most 4.2 degrees from the venue map); tunnel
+walls follow the slices' radial lines; ramps stand in for the stairs at the
+bowl end of each tunnel; the concourses inside the stands are not modeled;
+no turnstiles or gates are drawn at the portals; the field tunnel's
+position on the long axis is from the guide's description, not a plan.
 
 ### Approximations
 
@@ -1221,6 +1310,34 @@ jets to about 4.5 m above the paving.
 Student Union's west seating terrace detail, the Medicine Crow Center's
 centre handrail and paving grid, the Watt Hall garden stairs, Hahn Plaza's
 red brick paving pattern.
+
+## Collision follows the drawing (2026-12-02)
+
+Collision now has heights (SPEC.md, Phase 8l). For every landmark below,
+what blocks walking is built from the same measurements, opening lists and
+rails that draw it (`landmarks/kit-solids.js`): a wall's open arches are
+cut from its collision by the list that cuts them from the drawn wall,
+lintels and arch heads block only above their soffits, rails and parapets
+block only up to their drawn tops, and doors and glass stay solid. Each
+landmark also names its passages (`passages` in its builder's result),
+which the collision check walks and the `?collision` overlay draws.
+
+| Landmark | Before | Now |
+|---|---|---|
+| **Bovard (ADM)** | USC's footprint closed parts of both arcades and the tower | Both arcades open through their six arches each; the tower doorway and its side arches into the arcades open; walls between arches, the arcades' back walls (doors and windows shut), the auditorium and the ranges block |
+| **Heritage Hall (HER)** | The footprint closed parts of both loggias and left open strips beside the end blocks | Every arch of both arcades open; each loggia walkable end to end under the roof; the glass middle and its doors, the brick end blocks and the slender piers block |
+| **Tutor Campus Center (TCC)** | The footprint stood 3 m out from the west wall and 5 m behind the north block | The three arches onto the terrace open; the others keep their 1 m rail (blocks walking, can be jumped from the walkway); the arcade walkway end to end; under the entrance porch between its piers to the front wall; the porch lintel overhead only; the glass bridge overhead only; Sample Hall's front drawn proud of its footprint blocks |
+| **Fertitta Hall (JFF)** | The footprint left strips beside the drawn walls blocked and closed the doorway recess | Into the pointed doorway as far as the door; buttresses, frontispiece, hall, tower, wing as drawn |
+| **Dauterive Hall (VPD)** | The footprint lay about 2 m north of the drawn south front | The strip in front of the south front and past the tower is open; the tower and the front block; the deck rail blocks to 1.03 m (jumpable, a 5 m drop to the courtyard). The east arcade's arches are open (29 checked); eleven face the neighboring building's wall |
+| **New North (EVK)** | The link wing was collision with no wall drawn | The link wing's walls are drawn where its collision is |
+| **Doheny (DML)** | Footprint, off the drawn walls by up to 2 m | Wings, center block, back range as drawn; the pavilion's recess open to its shut doors; the terrace wall 0.95 m above the terrace (jumpable from the terrace, 2.75 m from the street); balconies overhead |
+| **The Moon** | Solid west building | The carport under the street end open (2.5 m clear: a jump bumps its ceiling) |
+| **Leavey (LVL)** | Footprint | Piers, porch lintel overhead, planters 1.65 m, cheek walls, the terrace parapet 0.45 m above the terrace |
+| **Birnkrant (BSR)** | Footprint | Slab, balconies overhead, penthouse, the entrance frame (posts and lintel), service blocks, columns, towers as drawn |
+| **BMO Stadium, Rawlinson Stadium** | Footprints at full height | BMO to its canopy edge; Rawlinson's stand, end building, board, padded wall, fence (2 m, with pickets drawn), goals, arch and gates to their drawn heights |
+
+Remaining footprint stretches with nothing drawn are listed in SPEC.md
+(Phase 8l, remaining limitations).
 
 ## Statue models
 

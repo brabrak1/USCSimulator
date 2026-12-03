@@ -19,6 +19,7 @@
 import { Builder, rectangle } from './kit.js';
 import { wall, row } from './kit-walls.js';
 import { CAMPUS_GRID } from './campus-grid.js';
+import { solid } from './kit-solids.js';
 
 const STAND = { x0: 655.9, x1: 669.6, z0: -118.9, z1: -42.1 }; // USC's long wing
 const SEATS = { front: 669.6, back: 662.4, y0: 1.1, y1: 5.6, rows: 14 };
@@ -32,7 +33,7 @@ const ARCH = { x0: 662.1, x1: 666.2, z0: -128.1, z1: -121.8 }; // USC's small pi
 export function buildRawlinson({ layers, index }) {
   const b = new Builder(layers, CAMPUS_GRID, index);
   const collision = [];
-  const ring = (x0, x1, z0, z1) => rectangle(x0, x1, z0, z1).map(([x, z]) => b.toScene(x, z));
+  const ring = (x0, x1, z0, z1, y1 = Infinity) => solid(rectangle(x0, x1, z0, z1).map(([x, z]) => b.toScene(x, z)), -Infinity, y1);
 
   // ---------- the grandstand ----------
   const S = SEATS, rowDepth = (S.front - S.back) / S.rows;
@@ -78,7 +79,7 @@ export function buildRawlinson({ layers, index }) {
   b.sign('RAWLINSON STADIUM', [rx1 + 0.03, mid1 - 2], [rx1 + 0.03, mid0 + 2], P.y1 + 0.02, P.y1 + 0.34, '#5A6670', true);
   // tall red pylons at both ends of the grandstand
   for (const z of [STAND.z0, STAND.z1 - 2.4]) b.box('cardinal', STAND.x0, STAND.x0 + 4.2, 0, 11.0, z, z + 2.4, { topLayer: 'cardinal' });
-  collision.push(ring(STAND.x0, S.front, STAND.z0, STAND.z1));
+  collision.push(ring(STAND.x0, S.front, STAND.z0, STAND.z1, PRESS.y1 + 1.65));
 
   // ---------- the deck building at the east end ----------
   const E = END;
@@ -89,7 +90,7 @@ export function buildRawlinson({ layers, index }) {
   wall(b, 'brick', [C.x1, C.z0], [C.x0, C.z0], 0, E.top, []); // toward the grandstand's end
   b.box('castStone', C.x0, C.x1, E.top, E.top + 0.25, C.z0, C.z1, { bottom: true, topLayer: 'paving' });
   wall(b, 'brick', [C.x1, E.z0], [C.x1, C.z0], 0, E.top, []); // facing the field, beside the grandstand
-  collision.push(ring(C.x0, C.x1, C.z0, C.z1));
+  collision.push(ring(C.x0, C.x1, C.z0, C.z1, E.top + 0.25));
   wall(b, 'brick', [E.x1, E.z0], [E.x0, E.z0], 0, E.top, row(6, 4, E.x1 - E.x0 - 4, { y: 0.02, w: 2.2, h: 2.6, depth: 0.25, fill: 'glass', reveal: 'castStone' }));
   wall(b, 'brick', [E.x0, E.z1], [E.x1, E.z1], 0, E.top, []);
   wall(b, 'brick', [E.x1, E.z1], [E.x1, E.z0], 0, E.top, []);
@@ -105,16 +106,17 @@ export function buildRawlinson({ layers, index }) {
     b.pyramid(colors[i], rectangle(x - 1.5, x + 1.5, z - 1.5, z + 1.5), E.top + 2.3, [x, E.top + 2.9, z]);
   });
   b.sign('THE CHAD PEETS FAMILY DECK', [E.x1 - 20, E.z0 - 0.38], [E.x1 - 40, E.z0 - 0.38], 2.3, 2.9, '#F2EEE6', true, 'sans');
-  collision.push(ring(E.x0, E.x1, E.z0 - 0.35, E.z1));
+  collision.push(ring(E.x0, E.x1, E.z0 - 0.35, E.z1, E.top + 1.12));
 
   // ---------- the video board at the west end ----------
   const B = BOARD;
   b.box('cardinal', B.x0, B.x1, B.y0, B.y1, B.z - 0.5, B.z, { bottom: true });
   b.quad('black', [B.x0 + 0.5, B.y0 + 0.5, B.z + 0.01], [B.x1 - 0.5, B.y0 + 0.5, B.z + 0.01], [B.x1 - 0.5, B.y1 - 1.6, B.z + 0.01], [B.x0 + 0.5, B.y1 - 1.6, B.z + 0.01], [0, 0, 1]);
   b.sign('RAWLINSON STADIUM', [B.x0 + 2, B.z + 0.02], [B.x1 - 2, B.z + 0.02], B.y1 - 1.35, B.y1 - 0.4, '#F2EEE6', true);
-  for (const x of row(4, B.x0 + 1, B.x1 - 1, {}).map((o) => o.at)) { b.box('cardinal', x - 0.35, x + 0.35, 0, B.y0, B.z - 0.6, B.z + 0.1); collision.push(ring(x - 0.35, x + 0.35, B.z - 0.6, B.z + 0.1)); }
+  for (const x of row(4, B.x0 + 1, B.x1 - 1, {}).map((o) => o.at)) { b.box('cardinal', x - 0.35, x + 0.35, 0, B.y0, B.z - 0.6, B.z + 0.1); collision.push(ring(x - 0.35, x + 0.35, B.z - 0.6, B.z + 0.1, B.y0)); }
   b.box('cardinal', B.x0 - 6, B.x1 + 0.5, 0, 2.1, B.z + 0.4, B.z + 0.7); // padded wall beneath it
-  collision.push(ring(B.x0 - 6, B.x1 + 0.5, B.z + 0.4, B.z + 0.7));
+  collision.push(ring(B.x0 - 6, B.x1 + 0.5, B.z + 0.4, B.z + 0.7, 2.1));
+  collision.push(ring(B.x0, B.x1, B.z - 0.5, B.z + 0.1, B.y1)); // the board over its legs
 
   // ---------- the entrance arch by the grandstand's west end ----------
   const A = ARCH, ax = (A.x0 + A.x1) / 2, width = 7.6, thick = A.z1 - A.z0;
@@ -127,7 +129,8 @@ export function buildRawlinson({ layers, index }) {
   b.box('castStone', x0 - 0.5, x1 + 0.5, 7.0, 8.2, A.z0 - 0.3, A.z1 + 0.3, { bottom: true });
   b.sign('RAWLINSON STADIUM', [x1, A.z0 - 0.32], [x0, A.z0 - 0.32], 7.2, 8.0, '#3F4A66', true);
   for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.2) b.box('black', x - 0.02, x + 0.02, 0, 3.4, A.z1 - 0.2, A.z1 - 0.16); // iron gates (shut)
-  collision.push(ring(x0 - 0.5, x0 + (width - arch.w) / 2, A.z0 - 0.3, A.z1 + 0.3), ring(x1 - (width - arch.w) / 2, x1 + 0.5, A.z0 - 0.3, A.z1 + 0.3), ring(x0, x1, A.z1 - 0.25, A.z1 - 0.12));
+  collision.push(ring(x0 - 0.5, x0 + (width - arch.w) / 2, A.z0 - 0.3, A.z1 + 0.3, 8.2), ring(x1 - (width - arch.w) / 2, x1 + 0.5, A.z0 - 0.3, A.z1 + 0.3, 8.2), ring(x0, x1, A.z1 - 0.25, A.z1 - 0.12, 3.4));
+  collision.push(solid(ring(x0 - 0.5, x1 + 0.5, A.z0 - 0.3, A.z1 + 0.3), 5.4, 8.2)); // over the arch (its crown; the gates below are shut)
 
   // ---------- the field ----------
   const F = FIELD, y = 0.04, line = 0.12, hl = F.length / 2, hw = F.width / 2;
@@ -149,19 +152,24 @@ export function buildRawlinson({ layers, index }) {
     // the arc outside the penalty area
     circle(F.x, end + inside * 11, 9.15, s > 0 ? Math.PI + 0.93 : 0.93, s > 0 ? 2 * Math.PI - 0.93 : Math.PI - 0.93, 16);
     // goal: white posts and crossbar, 7.32 x 2.44 m, on the line
-    for (const x of [F.x - 3.66, F.x + 3.66]) { b.box('white', x - 0.06, x + 0.06, 0, 2.44, end - 0.06, end + 0.06); collision.push(ring(x - 0.06, x + 0.06, end - 0.06, end + 0.06)); }
+    for (const x of [F.x - 3.66, F.x + 3.66]) { b.box('white', x - 0.06, x + 0.06, 0, 2.44, end - 0.06, end + 0.06); collision.push(ring(x - 0.06, x + 0.06, end - 0.06, end + 0.06, 2.5)); }
     b.box('white', F.x - 3.72, F.x + 3.72, 2.38, 2.5, end - 0.06, end + 0.06, { bottom: true });
   }
-  // A black fence along the open north side of the field
+  // A black picket fence along the open north side of the field: posts,
+  // top and bottom rails, and pickets close enough that nobody passes (it
+  // once drew only the posts, 2.5 m apart, which made its collision look
+  // like an invisible wall). 2 m high: too high to jump.
   b.box('black', 742.2, 742.3, 1.9, 2.0, -152, -38.6, { bottom: true });
-  for (let z = -152; z <= -38.6; z += 2.5) b.box('black', 742.2, 742.3, 0, 2.0, z - 0.04, z + 0.04);
-  collision.push(ring(742.15, 742.35, -152, -38.6));
+  b.box('black', 742.2, 742.3, 0.1, 0.18, -152, -38.6, { bottom: true });
+  for (let z = -152; z <= -38.6; z += 2.5) b.box('black', 742.18, 742.32, 0, 2.0, z - 0.05, z + 0.05);
+  for (let z = -152 + 0.125; z < -38.6; z += 0.125) b.box('black', 742.235, 742.265, 0.18, 1.9, z - 0.012, z + 0.012, { skip: 'top bottom' });
+  collision.push(ring(742.15, 742.35, -152, -38.6, 2.0));
 
   // ---------- light poles at the field's corners ----------
   for (const [x, z] of [[667.5, -150.5], [667.5, -36.5], [744.5, -150.5], [744.5, -36.5]]) {
     b.cylinder('steel', x, z, 0.3, 0, 24, { sides: 8 });
     b.box('steel', x - 1.6, x + 1.6, 24, 26.2, z - 0.4, z + 0.4, { bottom: true });
-    collision.push(ring(x - 0.3, x + 0.3, z - 0.3, z + 0.3));
+    collision.push(ring(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 24));
   }
   return { height: 13.9, collision };
 }

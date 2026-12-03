@@ -53,6 +53,21 @@ export const ACCESS_POINTS = {
     arrive: [236.83, 124.46],
     why: "Alumni House front door. USC's footprint has a recess at this door; the game draws the front wall flush with the door on it, so the arrival spot is the doorstep at the top of the brick steps, in front of the drawn door.",
   },
+  // Dauterive Hall's south entrance. USC surveys three doors about 6 m behind the tower's south face:
+  // the doors stand at the back of the arched doorway at the tower's foot. The game draws that doorway
+  // as a dark recess in a solid tower (src/landmarks/dauterive.js), so the arrival spot is in front of it.
+  ...Object.fromEntries([1510, 1511, 1512].map((n) => [`usc/BuildingEntrance/${n}`, {
+    arrive: [154.4, 206.92],
+    why: "Dauterive Hall's south entrance, behind the arched doorway at the foot of the tower; arrival is in front of that doorway, on Jefferson's side.",
+  }])),
+  'usc/BuildingEntrance/159': {
+    approach: [[-121.65, -210.64], [-117.16, -208.23]],
+    why: "Heritage Hall's glass entrance doors, in the loggia behind the arcade. A pier of the arcade stands straight out from the doors, so the route out of the loggia goes through the arch beside it (src/landmarks/heritage.js).",
+  },
+  'usc/BuildingEntrance/210': {
+    arrive: [-40.71, -40.22],
+    why: "Bovard's door in the inner corner where the west side range meets the auditorium. The nearest drawn wall to the survey point is the end of the range, so the spot worked out from it lands in the corner; this is the doorstep in front of the door.",
+  },
 };
 
 // What a building is for, where the map data does not say. Sources are named.

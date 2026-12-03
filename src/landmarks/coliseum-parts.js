@@ -10,7 +10,15 @@
 //   * the two end blocks beside it (29.2 m, measured), video boards, the two
 //     light towers on the north rim (46.8 m, measured) and slimmer poles.
 import { wall, row } from './kit-walls.js';
-import { N, ZONES, inZone, at, point, outward, PERISTYLE_FRONT } from './coliseum-geometry.js';
+import { N, ZONES, inZone, at, point, outward, backRadius, PERISTYLE_FRONT } from './coliseum-geometry.js';
+import { tunnelAtSlice, isAisle, TUNNEL } from './coliseum-access.js';
+
+// A tunnel portal at street level in a back face: its slices start the face this high
+const portalTop = (k) => (tunnelAtSlice(k) ? (tunnelAtSlice(k).field ? TUNNEL.fieldHeight : TUNNEL.height) : 0);
+// Draws a band of a back face slice by slice, leaving tunnel portals open
+function backFace(b, layer, ks, r, a, c) {
+  for (const k of ks) face(b, layer, [k], r, () => Math.max(a, portalTop(k)), () => c, true);
+}
 
 export const PERISTYLE = { front: PERISTYLE_FRONT, back: PERISTYLE_FRONT + 4, height: 11.5, gateHeight: 24, gateHalf: 7.5, cauldronTop: 37.64, center: 180.3 };
 export const DECK = { rail: 0.4 };
@@ -62,13 +70,16 @@ export function buildTower(b) {
   face(b, 'white', ks, ro0, () => T.press, () => T.roof, false);
   face(b, 'white', ks, ro1, () => T.press, () => T.roof, true);
   // The back, toward Exposition Park: white concrete with glazed bands
-  for (const [a, c, layer] of [[0, 4, 'white'], [4, 6.5, 'glass'], [6.5, 10, 'white'], [10, 12.5, 'glass'], [12.5, 18, 'white'], [18, 21, 'glass'], [21, T.press, 'white']]) face(b, layer, ks, rb, () => a, () => c, true);
+  // (tunnels T3-T10 come out through it at street level: coliseum-access.js)
+  for (const [a, c, layer] of [[0, 4, 'white'], [4, 6.5, 'glass'], [6.5, 10, 'white'], [10, 12.5, 'glass'], [12.5, 18, 'white'], [18, 21, 'glass'], [21, T.press, 'white']]) backFace(b, layer, ks, rb, a, c);
   // Ends
   for (const [k, lower] of [[first, true], [last, false]]) {
     side(b, 'white', k, rf(k), rb(k), base(k), T.loge, lower);
     side(b, 'white', k, rp(k), rb(k), T.loge, T.press, lower);
     side(b, 'white', k, ro0(k), ro1(k), T.press, T.roof, lower);
     side(b, 'white', k, rf(k), rp(k), T.loge, T.seatsTop, lower);
+    // Where the tower stands out beyond the outer wall beside it, its end comes down to the street
+    side(b, 'white', k, Math.min(rb(k), backRadius(k)), rb(k), 0, Math.max(base(k), T.loge), lower);
   }
   // Lighting rigs on the roof, two runs (the photographs show lamp rows over each half)
   for (const run of [[240, 268], [286, 313]]) {
@@ -183,10 +194,11 @@ export function buildPeristyle(b) {
     inner.push(point(k, r0)); outerRing.push(point(k, p.back));
   }
   const paved = [[...inner, ...outerRing.reverse()].map(([x, z]) => ({ x, z }))];
-  const deckKs = slicesIn(ZONES.deck), rr = (k) => at.rTop(k) + DECK.rail * 0.5;
+  // (with a gap at every aisle, so the aisles lead down from the deck)
+  const deckKs = slicesIn(ZONES.deck).filter((k) => !isAisle(k)), rr = (k) => at.rTop(k) + DECK.rail * 0.5;
   face(b, 'steel', deckKs, rr, () => 0.98, () => 1.06, true);
   face(b, 'steel', deckKs, rr, () => 0.98, () => 1.06, false);
-  for (const k of deckKs) if (k % 2 === 0) { const [x, z] = point(k, rr(k)); b.box('steel', x - 0.04, x + 0.04, 0, 1.0, z - 0.04, z + 0.04); }
+  for (const k of deckKs) for (const kk of [k, k + 1]) if (kk % 2 === 0 || isAisle(kk) || isAisle(kk - 1)) { const [x, z] = point(kk, rr(kk)); b.box('steel', x - 0.04, x + 0.04, 0, 1.0, z - 0.04, z + 0.04); }
   return { piers, paved };
 }
 
@@ -197,7 +209,7 @@ export function buildEndBlock(b, zone, height, board = false) {
   const ks = slicesIn(zone), first = ks[0], last = ks[ks.length - 1] + 1;
   const rf = (k) => at.rTop(k), rb = (k) => at.rOut(k);
   face(b, 'colFacade', ks, rf, (k) => Math.max(0, at.top(k)), () => height, false);
-  face(b, 'colFacade', ks, rb, () => 0, () => height - 0.6, true);
+  backFace(b, 'colFacade', ks, rb, 0, height - 0.6); // with the portal of a tunnel (T1, T28)
   face(b, 'aisleGrey', ks, rb, () => height - 0.6, () => height, true);
   lid(b, 'gravel', ks, rf, rb, () => height);
   side(b, 'colFacade', first, rf(first), rb(first), 0, height, true);

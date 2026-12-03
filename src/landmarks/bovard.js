@@ -7,6 +7,7 @@
 // OpenStreetMap's measured height; other heights are estimated from photos.
 import { Builder, rectangle } from './kit.js';
 import { wall, banded, mirrorWall, row } from './kit-walls.js';
+import { wallSolids, boxSolid, openingPassages } from './kit-solids.js';
 
 // Local (0, 0) is the middle of the front, level with the end wings
 const PLACE = { x: 10.35, z: -33.3, angle: 1.0814 };
@@ -33,6 +34,14 @@ const groundWindows = (length, bays = Math.round(length / 3.33)) =>
   row(bays, 0.4, length - 0.4, { y: 1.2, w: 1.8, h: 3.4, arch: 'round', depth: 0.25, bars: { across: 2, up: 2 }, ...cream });
 const allWindows = (length) => [...groundWindows(length), ...upperWindows(length)];
 
+// The six open arches of the ground-floor arcade on each side of the tower (drawn and walked through)
+const ARCADE_DEPTH = 0.8; // the arcade's front wall: arches cut right through it
+const arcadeArches = () => row(6, 0, HEAD.inner - TOWER.x, { y: 0, w: 2.35, h: 4.4, arch: 'round', depth: ARCADE_DEPTH, fill: null, reveal: 'brick', ...cream, frame: 0.22 });
+// The tower's open doorway and the arches in its sides into the arcades
+const TOWER_WALL = 1.2;
+const towerDoor = () => ({ at: TOWER.x, y: 0, w: 5.6, h: 7.6, arch: 'round', depth: TOWER_WALL, fill: null, reveal: 'castStone', frame: 0.75, frameLayer: 'castStone' });
+const towerSideArch = () => ({ at: TOWER.x, y: 0, w: 4.6, h: 4.6, arch: 'round', depth: TOWER_WALL, fill: null, reveal: 'brick' });
+
 function buildSide(b, side) {
   const W = (z, from, to, openings, options) => banded(b, z, ...mirrorWall(side, from, to, openings), options);
   const X = (x0, x1) => (side > 0 ? [x0, x1] : [-x1, -x0]);
@@ -49,7 +58,7 @@ function buildSide(b, side) {
 
   // Front between the tower and the end wing: open arcade below, windows above
   const length = HEAD.inner - TOWER.x;
-  const arches = row(6, 0, length, { y: 0, w: 2.35, h: 4.4, arch: 'round', depth: 0.8, fill: null, reveal: 'brick', ...cream, frame: 0.22 });
+  const arches = arcadeArches();
   const arcadeZones = [[0, 5.4, 'brick'], ...zones.slice(2)];
   W(arcadeZones, [TOWER.x, FRONT], [HEAD.inner, FRONT], [...arches, ...upperWindows(length, 6)]);
   // Inside the arcade: the back of the arches, the far wall with its doors, end wall, ceiling, floor
@@ -96,9 +105,9 @@ function buildTower(b) {
     const isFront = face === 0;
     const isBack = face === 2;
     const openings = [...belfry, bigWindow];
-    if (isFront) openings.push(...pair, { at: x, y: 0, w: 5.6, h: 7.6, arch: 'round', depth: 1.2, fill: null, reveal: 'castStone', frame: 0.75, frameLayer: 'castStone' });
+    if (isFront) openings.push(...pair, towerDoor());
     // The sides open into the arcade through lower arches
-    if (!isFront && !isBack) openings.push({ at: x, y: 0, w: 4.6, h: 4.6, arch: 'round', depth: 1.2, fill: null, reveal: 'brick' });
+    if (!isFront && !isBack) openings.push(towerSideArch());
     banded(b, towerZones, from, to, openings);
     // Behind the big window: stone panel with two tall lights and a round one
     wall(b, 'castStone', from, to, 16.6, 23.8, [
@@ -135,11 +144,51 @@ function buildTower(b) {
   b.flat('paving', rectangle(-x, x, GROUND_WALL, front), 0.03);
 }
 
+// What blocks walking, from the same measurements as the drawing: the
+// closed building (both ranges behind the arcade, the end wings, the side
+// ranges, the auditorium) and, in front, the arcades' front walls with their
+// six open arches each, and the tower with its open doorway, side arches and
+// corner piers. The arcades and the tower's entrance hall are open ground;
+// their doors are shut. (USC's footprint, used before, closed the tower hall
+// and left the arcade piers open.)
+function collision(b) {
+  const solids = [
+    boxSolid(b, -HEAD.inner, HEAD.inner, RANGE_BACK, GROUND_WALL), // behind the arcades and the tower hall
+    boxSolid(b, -HALL.x, HALL.x, HALL.back, RANGE_BACK), // the auditorium
+  ];
+  for (const side of [1, -1]) {
+    const X = (x) => x * side;
+    solids.push(boxSolid(b, X(HEAD.inner), X(HALF), HEAD.back, 0)); // end wing
+    solids.push(boxSolid(b, X(SIDE.inner), X(SIDE.outer), SIDE.back, HEAD.back)); // side range
+    solids.push(boxSolid(b, X(HEAD.inner), X(HEAD.inner + 0.3), GROUND_WALL, 0)); // the arcade's end wall
+    const [from, to, arches] = mirrorWall(side, [TOWER.x, FRONT], [HEAD.inner, FRONT], arcadeArches());
+    solids.push(...wallSolids(b, from, to, 0, H.eave, arches, ARCADE_DEPTH));
+    // The tower's side wall, with its arch into the arcade
+    const [sFrom, sTo, sArch] = side > 0 ? [[TOWER.x, TOWER.front], [TOWER.x, TOWER.back], [towerSideArch()]] : [[-TOWER.x, TOWER.back], [-TOWER.x, TOWER.front], [{ ...towerSideArch(), at: TOWER.front - TOWER.back - TOWER.x }]];
+    solids.push(...wallSolids(b, sFrom, sTo, 0, H.towerEave, sArch, TOWER_WALL));
+    for (const z of [TOWER.front, TOWER.back]) solids.push(boxSolid(b, X(TOWER.x - 0.75), X(TOWER.x + 0.75), z - 0.75, z + 0.75, -Infinity, H.belfry)); // corner piers
+  }
+  solids.push(...wallSolids(b, [-TOWER.x, TOWER.front], [TOWER.x, TOWER.front], 0, H.towerEave, [towerDoor()], TOWER_WALL));
+  return solids;
+}
+
+// The same openings as crossings to check: the arcade arches, the tower's doorway and its side arches
+function passages(b) {
+  const out = openingPassages(b, [-TOWER.x, TOWER.front], [TOWER.x, TOWER.front], [towerDoor()], TOWER_WALL, { name: 'Bovard tower doorway' });
+  for (const side of [1, -1]) {
+    const label = side > 0 ? 'east' : 'west';
+    out.push(...openingPassages(b, ...mirrorWall(side, [TOWER.x, FRONT], [HEAD.inner, FRONT], arcadeArches()), ARCADE_DEPTH, { name: `Bovard ${label} arcade arch` }));
+    const [sFrom, sTo, sArch] = side > 0 ? [[TOWER.x, TOWER.front], [TOWER.x, TOWER.back], [towerSideArch()]] : [[-TOWER.x, TOWER.back], [-TOWER.x, TOWER.front], [{ ...towerSideArch(), at: TOWER.front - TOWER.back - TOWER.x }]];
+    out.push(...openingPassages(b, sFrom, sTo, sArch, TOWER_WALL, { name: `Bovard tower ${label} side arch` }).filter((p) => p.kind !== 'blocked'));
+  }
+  return out;
+}
+
 export function buildBovard({ layers, index }) {
   const b = new Builder(layers, PLACE, index);
   buildSide(b, 1);
   buildSide(b, -1);
   buildHall(b);
   buildTower(b);
-  return { height: H.towerTop };
+  return { height: H.towerTop, collision: collision(b), passages: passages(b) };
 }

@@ -22,7 +22,7 @@ import { Builder, rectangle } from './kit.js';
 import { wall, banded, row, stripes } from './kit-walls.js';
 import { addRoof } from '../roofs.js';
 import { CAMPUS_GRID } from './campus-grid.js';
-import { withoutBox } from './outline-cut.js';
+import { boxSolid, openingPassages, passage } from './kit-solids.js';
 import { signedArea } from './village.js';
 
 const S = -108.5, N = -68.2, W = 199.8, E = 247.8; // the block (x south-north, z west-east)
@@ -111,15 +111,20 @@ export function buildDauterive({ layers, record, index }) {
   });
   b.hipRoof(t.x0, t.x1, t.z0, t.z1, t.shaft, t.top - t.shaft - 0.3, { overhang: 0.8, soffit: 'castStone', fascia: 0.3 });
 
-  // Walking. The courtyard is open: USC's footprint counts it as building, so
-  // it is cut out here. Each stair is a slope touching the front edge of every
-  // step; the stairs meet on the deck over the entrance block. The deck's
-  // front rail blocks, and the block itself cannot be entered from the ground
-  // because its deck stands 5 m above it.
+  // Walking, from the drawing's own measurements (USC's footprint, used
+  // before, lies about 2 m north of the drawn south front, so it blocked a
+  // strip of open ground in front of the hall and let a body into the
+  // facade). The block is solid except the courtyard, which is open; the
+  // tower stands out from the south front. Each stair is a slope touching
+  // the front edge of every step; the stairs meet on the deck over the
+  // entrance block. The deck's front rail stops a body on the deck (it can
+  // be jumped, to drop 5 m to the courtyard), and the block itself cannot be
+  // entered from the ground because its deck stands 5 m above it.
   const scene = (ring) => ring.map(([x, z]) => b.toScene(x, z));
   const collision = [
-    ...withoutBox(record.polygons.flat(), b, { x0: COURT.south, z0: COURT.z0, z1: COURT.z1 }),
-    scene(rectangle(e.x1 - 0.25, e.x1, e.z0, e.z1)),
+    boxSolid(b, S, N, W, COURT.z0), boxSolid(b, S, N, COURT.z1, E), boxSolid(b, S, COURT.south, COURT.z0, COURT.z1),
+    boxSolid(b, t.x0, t.x1, t.z0, t.z1),
+    boxSolid(b, e.x1 - 0.12, e.x1 - 0.04, e.z0, e.z1, e.top, e.top + 1.03),
   ];
   const foot = N - 0.6, head = foot - steps * run; // where each stair starts and where it reaches the deck
   const walk = [
@@ -129,7 +134,15 @@ export function buildDauterive({ layers, record, index }) {
       { ring: scene(rectangle(e.x0, head + run, z0, z1)), y: e.top },
     ]),
   ];
-  return { height: top + (roofed.pitched ? RISE : 0), collision, walk };
+  // Crossings to check: along the open ground in front of the south front (blocked before, by USC's
+  // footprint), past the tower; and into the front itself, which stays solid
+  const passages = [
+    passage(b, 'Dauterive south front, along the hall to the tower', [S - 1.4, W + 1], [S - 1.4, t.z0 - 1.5]),
+    passage(b, 'Dauterive south front, past the tower', [t.x0 - 1.4, t.z0 - 1.5], [t.x0 - 1.4, t.z1 + 1.5]),
+    passage(b, 'Dauterive south front wall', [S - 2, W + 10], [S + 2, W + 10], 0, 'blocked'),
+    passage(b, 'Dauterive tower', [t.x0 - 2, (t.z0 + t.z1) / 2 + 2.5], [t.x0 + 2, (t.z0 + t.z1) / 2 + 2.5], 0, 'blocked'),
+  ];
+  return { height: top + (roofed.pitched ? RISE : 0), collision, walk, passages };
 }
 
 // The one-story arcade along the east side. OpenStreetMap maps it as its
@@ -137,7 +150,7 @@ export function buildDauterive({ layers, record, index }) {
 // about 5.3 m, and the photograph shows brick arches under a tile roof.
 export function buildDauteriveArcade({ layers, record, index }) {
   const b = new Builder(layers, { x: 0, z: 0, angle: 0 }, index); // straight in scene meters
-  const THICK = 0.5, ARCH = 3.6, collision = [], ceilings = [];
+  const THICK = 0.5, ARCH = 3.6, collision = [], ceilings = [], passages = [];
   // Where the mapped footpath along the arcade passes through its two end walls (scene meters):
   // the opening in each is placed there instead of in the wall's middle
   const GATES = [[170.22, 212.91], [207.2, 143.85]];
@@ -162,6 +175,7 @@ export function buildDauteriveArcade({ layers, record, index }) {
         openings = [...openings.filter((o) => Math.abs(o.at - along) >= ARCH + 0.4), { ...arch, depth: THICK, at: along }].sort((p, q) => p.at - q.at);
       }
       banded(b, zones, from, to, openings);
+      passages.push(...openingPassages(b, from, to, openings, THICK, { name: `Dauterive arcade, side ${i + 1}, arch`, inner: 0.9 }));
       banded(b, zones, to, from, openings.map((o) => ({ ...o, at: length - o.at, depth: 0.02 })), { inset: -THICK });
       // Walking: the wall between the arches blocks; the arches are open
       const inx = uz, inz = -ux; // inward: the left of from -> to
@@ -182,5 +196,5 @@ export function buildDauteriveArcade({ layers, record, index }) {
     ceilings.push({ ring: outer, height: roofed.wallTop });
   }
   // roofs: so no tree stands under the roof
-  return { height: ARCADE_TOP + 1.2, collision, ceilings, roofs: ceilings };
+  return { height: ARCADE_TOP + 1.2, collision, ceilings, roofs: ceilings, passages };
 }

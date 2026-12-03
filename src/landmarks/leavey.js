@@ -18,6 +18,7 @@
 // south wall's windows, which is a guess.
 import { Builder, rectangle } from './kit.js';
 import { wall, row, stripes } from './kit-walls.js';
+import { boxSolid, solid } from './kit-solids.js';
 import { CAMPUS_GRID } from './campus-grid.js';
 
 const MAIN = { x0: 225.3, x1: 241.0, z0: 110.6, z1: 184.8 };
@@ -59,7 +60,7 @@ function libraryWindows(length, skip = [0, 0]) {
 function pier(b, x, z, top, size = PIER) {
   b.box('brick', x - size / 2, x + size / 2, 0, top, z - size / 2, z + size / 2, { topLayer: 'limestone' });
   for (const y of [0, top * 0.45, top - 0.5]) b.box('limestone', x - size / 2 - 0.04, x + size / 2 + 0.04, y, y + 0.5, z - size / 2 - 0.04, z + size / 2 + 0.04);
-  return rectangle(x - size / 2, x + size / 2, z - size / 2, z + size / 2).map(([px, pz]) => b.toScene(px, pz));
+  return solid(rectangle(x - size / 2, x + size / 2, z - size / 2, z + size / 2).map(([px, pz]) => b.toScene(px, pz)), -Infinity, top);
 }
 
 export function buildLeavey({ layers, record, index }) {
@@ -110,6 +111,7 @@ export function buildLeavey({ layers, record, index }) {
   const p = PORCH, collision = [...record.polygons.flat()];
   for (const x of [p.x0 + PIER / 2, p.x1 - PIER / 2 - 0.3]) for (const z of [p.z0 + PIER / 2, p.z1 - PIER / 2]) collision.push(pier(b, x, z, p.top - 0.7));
   b.box('limestone', p.x0, p.x1, p.top - 0.7, p.top, p.z0, p.z1, { bottom: true });
+  collision.push(boxSolid(b, p.x0, p.x1, p.z0, p.z1, p.top - 0.7, p.top + 2.0)); // the lintel and gable over the porch
   b.gableRoof(p.x0, p.x1, p.z0, p.z1, p.top, 2.0, { ridge: 'x', overhang: 0.6, gable: 'white' });
   b.sign('LEAVEY LIBRARY', [p.x0, DOOR - 2.2], [p.x0, DOOR + 2.2], p.top - 0.58, p.top - 0.14, '#5A5248');
 
@@ -127,7 +129,7 @@ export function buildLeavey({ layers, record, index }) {
     b.box('castStone', g.x - 0.55, g.x + 0.55, 0, 0.45, a + 0.5, c - 0.5); // foot
     b.box('castStone', g.x - 0.8, g.x + 0.8, 0.45, 1.3, a, c, { bottom: true }); // trough
     b.box('hedge', g.x - 0.65, g.x + 0.65, 1.3, 1.65, a + 0.15, c - 0.15);
-    collision.push(rectangle(g.x - 0.8, g.x + 0.8, a, c).map(([px, pz]) => b.toScene(px, pz)));
+    collision.push(boxSolid(b, g.x - 0.8, g.x + 0.8, a, c, -Infinity, 1.65)); // trough and hedge: 0.85 m above the terrace
   }
   const t = terrace(b);
   collision.push(...t.collision);
@@ -155,11 +157,11 @@ function terrace(b) {
   // Stone cheek walls beside each flight
   for (const z of [porch[0] - F.cheek, porch[1]]) {
     b.box('limestone', n.x - reach, n.x, 0, top + 0.35, z, z + F.cheek);
-    collision.push(scene(n.x - reach, n.x, z, z + F.cheek));
+    collision.push(solid(scene(n.x - reach, n.x, z, z + F.cheek), -Infinity, top + 0.35));
   }
   for (const x of [east[0] - F.cheek, east[1]]) {
     b.box('limestone', x, x + F.cheek, 0, top + 0.35, T.z1, T.z1 + reach);
-    collision.push(scene(x, x + F.cheek, T.z1, T.z1 + reach));
+    collision.push(solid(scene(x, x + F.cheek, T.z1, T.z1 + reach), -Infinity, top + 0.35));
   }
   // A low stone parapet along the open edges, broken at the flights
   const P = 0.3, H = top + 0.45;
@@ -172,7 +174,7 @@ function terrace(b) {
   ];
   for (const [x0, x1, z0, z1] of edges) {
     b.box('limestone', x0, x1, top, H, z0, z1);
-    collision.push(scene(x0, x1, z0, z1));
+    collision.push(solid(scene(x0, x1, z0, z1), -Infinity, H)); // 0.45 m above the terrace: jumpable
   }
   return { walk, collision };
 }

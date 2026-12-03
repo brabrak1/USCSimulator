@@ -10,6 +10,7 @@
 // inner ring the pitch and its margins.
 import { Builder } from './kit.js';
 import { row } from './kit-walls.js';
+import { solid } from './kit-solids.js';
 import { wallsAround, offsetRing } from './village.js';
 
 const PODIUM = 7.5; // board-formed concrete
@@ -104,5 +105,8 @@ export function buildBmo({ layers, record, index }) {
     b.quad('white', a, c, down(c), down(a), [edge[i].x - tip[i].x, 0, edge[i].z - tip[i].z]); // outer fascia
     b.quad('white', d, e, down(e), down(d), [tip[i].x - edge[i].x, 0, tip[i].z - edge[i].z]); // inner edge
   }
-  return { height: CANOPY.inner };
+  // Walking: the podium all round blocks; the gates are shut. The stands and
+  // the pitch inside are not reachable, so the whole outline is solid (the
+  // pitch is not a courtyard open to the street), up to the canopy's edge.
+  return { height: CANOPY.inner, collision: [solid([...outer], -Infinity, CANOPY.outer)] };
 }

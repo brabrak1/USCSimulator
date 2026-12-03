@@ -326,6 +326,7 @@ renderer.setAnimationLoop(() => {
   }
   dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
   navDev?.update(dt); // development only (?nav); null in normal play
+  collisionDev?.update(dt); // development only (?collision); null in normal play
   waterTime += dt;
   campus.updateWater(waterTime);
   // Grass detail is centered on the player when walking, on the camera otherwise
@@ -346,6 +347,15 @@ let navDev = null;
 if (query.has('nav')) {
   import('./nav/dev/index.js').then(({ startNavDev }) => {
     navDev = startNavDev({ scene, camera, mapControls, get campus() { return campus; } });
+  });
+}
+
+// Development only: add ?collision to the address to see what blocks and
+// holds up a walker around the player (src/controls/collision-dev.js).
+let collisionDev = null;
+if (query.has('collision')) {
+  import('./controls/collision-dev.js').then(({ startCollisionDev }) => {
+    collisionDev = startCollisionDev({ scene, camera, mapControls, walkControls, get campus() { return campus; }, get mode() { return mode; } });
   });
 }
 

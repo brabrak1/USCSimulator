@@ -2,6 +2,7 @@
 // approach path, and proves a character can walk it. A door is never joined
 // through a wall: every approach is walked both ways with the game's mover.
 import { pointInRing } from '../vegetation/polygon-math.js';
+import { HOLES } from '../controls/collision.js';
 
 const DOOR_GAP = 0.75; // meters the arrival spot stands out from the wall
 const REACH = 45; // meters: how far from a door to look for a path
@@ -9,26 +10,39 @@ const CELL = 20;
 
 // Where someone stands just outside a door. The door point comes from
 // survey data and should lie on the building's wall as the game models it.
-// rings: the building's collision outline [[{x, z}, ...], ...]
+// rings: the building's collision outline [[{x, z}, ...], ...]. A landmark's
+// outline is many overlapping pieces (walls, piers, boxes; see
+// landmarks/kit-solids.js), so inside means inside any piece (courtyard
+// holes excepted), and the wall a door is on is the nearest edge with open
+// ground on one side: seams between two pieces are skipped. Pieces that do
+// not block a person at street level (lintels overhead, rails and kerbs
+// lower than the waist) are left out.
 export function doorFront(rings, x, z, maxOffWall = 6) {
-  let best = null;
-  for (const ring of rings) {
+  const walls = rings.filter((ring) => !(ring.y0 > 1.0) && !(ring.y1 < 1.0));
+  const holes = walls.filter((ring) => HOLES.has(ring)), pieces = walls.filter((ring) => !HOLES.has(ring));
+  const inside = (qx, qz) => pieces.some((ring) => pointInRing(qx, qz, ring)) && !holes.some((ring) => pointInRing(qx, qz, ring));
+  const edges = [];
+  for (const ring of walls) {
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], b = ring[(i + 1) % ring.length];
       const dx = b.x - a.x, dz = b.z - a.z, len = dx * dx + dz * dz;
       if (!len) continue;
       const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len));
-      const px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz);
-      if (!best || d < best.offWall) best = { px, pz, offWall: d, wx: dx / Math.sqrt(len), wz: dz / Math.sqrt(len) };
+      const px = a.x + dx * t, pz = a.z + dz * t;
+      edges.push({ px, pz, offWall: Math.hypot(x - px, z - pz), wx: dx / Math.sqrt(len), wz: dz / Math.sqrt(len) });
     }
   }
-  if (!best || best.offWall > maxOffWall) return { ok: false, why: best ? `the surveyed door is ${best.offWall.toFixed(1)} m from the building's walls as modeled` : 'the building has no outline' };
-  // Outward is the side of the wall that is not inside the building
-  let nx = best.wz, nz = -best.wx;
-  const inside = (qx, qz) => rings.reduce((count, ring) => count + (pointInRing(qx, qz, ring) ? 1 : 0), 0) % 2 === 1;
-  if (inside(best.px + nx * 0.4, best.pz + nz * 0.4)) { nx = -nx; nz = -nz; }
-  if (inside(best.px + nx * 0.4, best.pz + nz * 0.4)) return { ok: false, why: 'the door is enclosed by the building on both sides (a courtyard or passage the game closes)' };
-  return { ok: true, x: best.px + nx * DOOR_GAP, z: best.pz + nz * DOOR_GAP, nx, nz, offWall: best.offWall };
+  edges.sort((p, q) => p.offWall - q.offWall);
+  if (!edges.length || edges[0].offWall > maxOffWall) return { ok: false, why: edges.length ? `the surveyed door is ${edges[0].offWall.toFixed(1)} m from the building's walls as modeled` : 'the building has no outline' };
+  for (const best of edges) {
+    if (best.offWall > maxOffWall) break;
+    // Outward is the side of the wall that is not inside the building
+    let nx = best.wz, nz = -best.wx;
+    if (inside(best.px + nx * 0.4, best.pz + nz * 0.4)) { nx = -nx; nz = -nz; }
+    if (inside(best.px + nx * 0.4, best.pz + nz * 0.4)) continue; // a seam between two pieces
+    return { ok: true, x: best.px + nx * DOOR_GAP, z: best.pz + nz * DOOR_GAP, nx, nz, offWall: best.offWall };
+  }
+  return { ok: false, why: 'the door is enclosed by the building on both sides (a courtyard or passage the game closes)' };
 }
 
 // edges: the connections a character may use; beds: [{ type, ring }] planting beds to keep out of

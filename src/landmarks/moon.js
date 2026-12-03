@@ -14,6 +14,7 @@
 // Campus-grid meters: x runs north toward 27th Street, z east.
 import { Builder, rectangle } from './kit.js';
 import { wall, row } from './kit-walls.js';
+import { boxSolid, solid, passage } from './kit-solids.js';
 import { CAMPUS_GRID } from './campus-grid.js';
 
 const WEST = { x0: 958, x1: 1003, z0: -9, z1: 3, top: 5.8 }; // the corner building
@@ -115,7 +116,14 @@ export function buildMoonWest({ layers, index }) {
   g.dome('moonGrey', m.x, m.z, m.r, 1.6, { sides: 16, rings: 5 });
   g.dome('moonGrey', m.x, m.z, m.r, 1.6, { sides: 16, rings: 5, squash: -1 });
   const planter = rectangle(m.x - 1.1, m.x + 1.1, m.z - 1.1, m.z + 1.1).map(([x, z]) => g.toScene(x, z));
-  return { height: WEST.top + 0.25, collision: [ring(g, WEST), ring(g, WING), gate, planter] };
+  // The carport is open under the street end, 4.5 m deep and 2.5 m high
+  const c = { x0: WEST.x1 - 4.5, z0: WEST.z1 - 3.5 - 2.2, z1: WEST.z1 - 3.5 + 2.2 };
+  const west = [
+    boxSolid(g, WEST.x0, c.x0, WEST.z0, WEST.z1), boxSolid(g, c.x0, WEST.x1, WEST.z0, c.z0), boxSolid(g, c.x0, WEST.x1, c.z1, WEST.z1),
+    boxSolid(g, c.x0, WEST.x1, c.z0, c.z1, 2.5, WEST.top + 0.25),
+  ];
+  const passages = [passage(g, 'Moon carport, in from the street', [WEST.x1 + 1.2, (c.z0 + c.z1) / 2], [c.x0 + 0.6, (c.z0 + c.z1) / 2])];
+  return { height: WEST.top + 0.25, passages, collision: [...west, ring(g, WING), gate, solid(planter, -Infinity, 0.35), boxSolid(g, m.x - 0.9, m.x + 0.9, m.z - 0.9, m.z + 0.9, 0.35, 3.2)] }; // the planter can be stood on, the moon cannot be walked through
 }
 
 export function buildMoonEast({ layers, index }) {

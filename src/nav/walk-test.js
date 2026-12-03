@@ -65,7 +65,8 @@ export function createWalkTester(world, { maxDeviation = 2.5, startTolerance = 0
   }
   // How far a body put down at this spot is pushed by the walls round it (0 = it can stand exactly there)
   function pushedAt(x, z) { mover.teleport(x, z); return Math.hypot(state.x - x, state.z - z); }
-  return { walk, pushedAt, bothWays: (points) => ({ forward: walk(points), back: walk([...points].reverse()) }) };
+  const insideAt = (x, z) => world.collision?.buildingAt(x, z) ?? null;
+  return { walk, pushedAt, insideAt, bothWays: (points) => ({ forward: walk(points), back: walk([...points].reverse()) }) };
 }
 
 const round = (value) => Math.round(value * 100) / 100;

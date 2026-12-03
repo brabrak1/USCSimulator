@@ -15,6 +15,7 @@
 import { Builder, rectangle, circle } from './kit.js';
 import { wall, banded, row } from './kit-walls.js';
 import { CAMPUS_GRID } from './campus-grid.js';
+import { wallSolids, boxSolid, openingPassages } from './kit-solids.js';
 
 const HALL = { x0: -73.5, x1: -29.4, z0: 329.3, z1: 353.7 };
 const EAVE = 19.3, RIDGE = 29.5;
@@ -23,8 +24,14 @@ const LOW = { x0: -53.5, x1: -29.4, z0: 323.6, top: 15.6 };
 const TOWER = { x0: -80.4, x1: -72.2, z0: 340.3, z1: 348.5, shaft: 31, top: 41 };
 const DOOR = 343.7; // middle of the north doorway (the notch in the footprint)
 const BAY = 4.36; // spacing of the buttresses
+const MARKS = Array.from({ length: 10 }, (_, k) => -32.6 - BAY * k); // where the footprint marks them
 // The diagonal wing has its own axes: x along it (toward the tower), z out toward the street corner
 const WING = { center: [-84, 324], turn: -0.8727, x0: -14.8, x1: 17, half: 8, eave: 11.2, ridge: 17.8 };
+
+// The stone frontispiece on the north gable end, and its deep pointed doorway (the door is 0.8 m in)
+const FRONT = { x: HALL.x1 + 1.2, z0: DOOR - 4.5, z1: DOOR + 4.5, top: 19.4, door: 0.8 };
+const frontDoorway = () => ({ at: 4.5, y: 0, w: 5.2, h: 7.6, arch: 'pointed', depth: 1.0, fill: null, reveal: 'castStone' });
+const BUTTRESS = { half: 0.45, out: 0.7, top: 15.8 };
 
 const zones = (top) => [[0, 1.3, 'stone'], [1.3, top - 0.5, 'brick'], [top - 0.5, top, 'stone']];
 const lancet = (at, y, w, h) => ({ at, y, w, h, arch: 'pointed', depth: 0.35, reveal: 'castStone', bars: { across: 2, up: Math.max(1, Math.round(h / 2.5)) }, barLayer: 'frame' });
@@ -42,12 +49,12 @@ function buttress(b, x0, x1, z0, z1, height) {
 function hall(b) {
   const h = HALL, length = h.x1 - h.x0;
   // Street side: buttresses on the footprint's marks, a tall pointed window in each bay between them
-  const marks = Array.from({ length: 10 }, (_, k) => -32.6 - BAY * k);
+  const marks = MARKS;
   const tall = marks.slice(0, 8).map((x) => lancet(x - BAY / 2 - h.x0, 5.4, 1.8, 12.2));
   const low = marks.slice(0, 8).map((x) => ({ at: x - BAY / 2 - h.x0, y: 1.6, w: 1.4, h: 2.2, depth: 0.25, reveal: 'castStone' }));
   const nearTower = [2.2, 6.4, 10.6, 14.8].map((y) => ({ at: 3.4, y, w: 1.5, h: 2.4, depth: 0.25, reveal: 'castStone' }));
   banded(b, zones(EAVE), [h.x0, h.z1], [h.x1, h.z1], [...tall, ...low, ...nearTower]);
-  for (const x of marks) buttress(b, x - 0.45, x + 0.45, h.z1, h.z1 + 0.7, 15.2);
+  for (const x of marks) buttress(b, x - BUTTRESS.half, x + BUTTRESS.half, h.z1, h.z1 + BUTTRESS.out, BUTTRESS.top - 0.6);
   // West and south: not in the photographs
   banded(b, zones(EAVE), [h.x1, h.z0], [h.x0, h.z0], plainRows(length, EAVE));
   banded(b, zones(EAVE), [h.x0, h.z0], [h.x0, h.z1], []);
@@ -56,9 +63,9 @@ function hall(b) {
   const across = h.z1 - h.z0, mid = h.z1 - DOOR;
   const flank = [-7.6, 7.6].flatMap((d) => [4.6, 9.8, 15].map((y) => lancet(mid + d, y, 1.0, 2.9)));
   banded(b, zones(EAVE), [h.x1, h.z1], [h.x1, h.z0], flank);
-  const f = { x: h.x1 + 1.2, z0: DOOR - 4.5, z1: DOOR + 4.5, top: 19.4 };
+  const f = FRONT;
   const lights = (y, hgt) => row(3, 2.3, 6.7, { y, w: 1.15, h: hgt, depth: 0.2, reveal: 'limestone' });
-  wall(b, 'limestone', [f.x, f.z1], [f.x, f.z0], 0, f.top, [{ at: 4.5, y: 0, w: 5.2, h: 7.6, arch: 'pointed', depth: 1.0, fill: null, reveal: 'castStone' }]);
+  wall(b, 'limestone', [f.x, f.z1], [f.x, f.z0], 0, f.top, [frontDoorway()]);
   wall(b, 'limestone', [f.x, f.z1], [f.x, f.z0], 0, 7.8, [{ at: 4.5, y: 0, w: 2.6, h: 5.3, arch: 'pointed', depth: 0.12, fill: 'black', reveal: 'castStone', bars: { across: 2, up: 2 }, barLayer: 'darkFrame' }], { inset: 0.8 });
   wall(b, 'limestone', [h.x1, f.z1], [f.x, f.z1], 0, f.top);
   wall(b, 'limestone', [f.x, f.z0], [h.x1, f.z0], 0, f.top);
@@ -110,9 +117,10 @@ function tower(b) {
   b.pyramid('villageTile', circle(cx, cz, w / 2 + 0.2, 8, Math.PI / 8), t.shaft, [cx, t.top, cz]);
 }
 
+const wingBuilder = (layers, index) => new Builder(layers, { ...new Builder(layers, CAMPUS_GRID, index).toScene(...WING.center), angle: CAMPUS_GRID.angle + WING.turn }, index);
+
 function wing(layers, index) {
-  const grid = new Builder(layers, CAMPUS_GRID, index);
-  const b = new Builder(layers, { ...grid.toScene(...WING.center), angle: CAMPUS_GRID.angle + WING.turn }, index);
+  const b = wingBuilder(layers, index);
   const { x0, x1, half, eave, ridge } = WING;
   const length = x1 - x0;
   // Street side: five pointed windows between buttresses
@@ -124,10 +132,29 @@ function wing(layers, index) {
   b.gableRoof(x0, x1, -half, half, eave, ridge - eave, { ridge: 'x', layer: 'villageTile', gable: 'brick', overhang: 0.35 });
 }
 
+// What blocks walking, from the drawing's own measurements (USC's
+// footprint, used before, left strips beside the drawn walls blocked and
+// closed the doorway recess): the hall, the low block, the tower, the
+// diagonal wing, the buttresses along both street sides, and the
+// frontispiece, whose pointed doorway can be stepped into as far as the door.
+function collision(layers, index, b) {
+  const h = HALL, f = FRONT, l = LOW, t = TOWER, w = WING;
+  const wb = wingBuilder(layers, index);
+  return [
+    boxSolid(b, h.x0, h.x1, h.z0, h.z1), boxSolid(b, l.x0, l.x1, l.z0, h.z0), boxSolid(b, t.x0, t.x1, t.z0, t.z1),
+    boxSolid(b, h.x1, f.x - f.door, f.z0, f.z1), ...wallSolids(b, [f.x, f.z1], [f.x, f.z0], 0, f.top, [frontDoorway()], f.door),
+    ...MARKS.map((x) => boxSolid(b, x - BUTTRESS.half, x + BUTTRESS.half, h.z1, h.z1 + BUTTRESS.out, -Infinity, BUTTRESS.top)),
+    boxSolid(wb, w.x0, w.x1, -w.half, w.half),
+    ...Array.from({ length: 6 }, (_, i) => boxSolid(wb, w.x0 + 0.95 + i * 4.5 - 0.4, w.x0 + 0.95 + i * 4.5 + 0.4, w.half, w.half + 0.65, -Infinity, 9.2)),
+  ];
+}
+
 export function buildFertitta({ layers, index }) {
   const b = new Builder(layers, CAMPUS_GRID, index);
   hall(b);
   tower(b);
   wing(layers, index);
-  return { height: RIDGE };
+  // Crossing to check: into the doorway recess, as far as the doors
+  const passages = openingPassages(b, [FRONT.x, FRONT.z1], [FRONT.x, FRONT.z0], [frontDoorway()], FRONT.door, { name: 'Fertitta doorway recess', inner: -0.4 });
+  return { height: RIDGE, collision: collision(layers, index, b), passages };
 }

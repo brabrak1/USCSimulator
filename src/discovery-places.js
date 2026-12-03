@@ -67,7 +67,7 @@ export function buildPlaces({ buildingList, outlines, entrances, mapFiles }) {
     if (!doors.has(code)) doors.set(code, []);
     doors.get(code).push(project(...feature.geometry.coordinates));
   }
-  const rings = new Map(outlines.map((o) => [o.id, o.rings]));
+  const rings = new Map(outlines.map((o) => [o.id, o.minimap ?? o.rings])); // a landmark's own plan, where it gives one (the Coliseum)
   for (const b of buildingList) {
     const name = NAMES_BY_ID[b.id] ?? (b.name ? NAMES[b.code] ?? tidy(b.name) : null);
     if (!name || b.partOf || (b.code && SKIP.has(b.code)) || !rings.has(b.id)) continue;

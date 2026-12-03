@@ -11,6 +11,7 @@
 import { Builder } from './kit.js';
 import { wall, stripes } from './kit-walls.js';
 import { CAMPUS_GRID } from './campus-grid.js';
+import { boxSolid } from './kit-solids.js';
 
 const SLAB = { x0: 197.8, x1: 253.0, z0: 204.0, z1: 213.6 };
 const ROOF = 23.6;
@@ -80,5 +81,28 @@ export function buildBirnkrant({ layers, index }) {
   // The low service block behind (survey: 4.5 m, and 3.3 m at its far end)
   b.box('stone', 215.3, 235.6, 0, 4.5, SLAB.z1, 236.6, { skip: 'back', topLayer: 'gravel' });
   b.box('stone', 215.3, 235.6, 0, 3.3, 236.6, 245.0, { skip: 'back', topLayer: 'gravel' });
-  return { height: PENTHOUSE.top };
+  return { height: PENTHOUSE.top, collision: collision(b) };
+}
+
+// What blocks walking, from the drawing's own measurements. USC's footprint,
+// used before, runs along the balcony fronts, so it closed the open walk
+// under the front balconies (between the lobby glass and its columns) and
+// let a body through the entrance frame that stands out from the front.
+// Above the ground floor the balconies are solid (out of reach); their
+// undersides roof the walk.
+function collision(b) {
+  const { x0, x1, z0, z1 } = SLAB, bay = (x1 - x0) / BAYS;
+  const hood = GROUND - 0.22; // the first balcony floor's underside
+  const door = x0 + bay * 5, edge = z0;
+  const solids = [
+    boxSolid(b, x0, x1, z0 + DEPTH, z1 - DEPTH, -Infinity, ROOF), // the slab, its lobby glass and back wall
+    boxSolid(b, x0, x1, z0, z0 + DEPTH, hood, ROOF), boxSolid(b, x0, x1, z1 - DEPTH, z1, hood, ROOF), // balconies
+    boxSolid(b, PENTHOUSE.x0, PENTHOUSE.x1, PENTHOUSE.z0, PENTHOUSE.z1, ROOF, PENTHOUSE.top),
+    boxSolid(b, door - 2.6, door - 2.3, edge - 2.4, edge, -Infinity, 3.3), boxSolid(b, door + 2.3, door + 2.6, edge - 2.4, edge, -Infinity, 3.3), // entrance frame
+    boxSolid(b, door - 2.6, door + 2.6, edge - 2.4, edge, 3.3, 3.6),
+    boxSolid(b, 215.3, 235.6, z1 - DEPTH, 236.6, -Infinity, 4.5), boxSolid(b, 215.3, 235.6, 236.6, 245.0, -Infinity, 3.3), // service block
+  ];
+  for (let i = 0; i <= BAYS; i += 2) solids.push(boxSolid(b, x0 + i * bay - 0.25, x0 + i * bay + 0.25, edge, edge + 0.5, -Infinity, GROUND));
+  for (const [a, c] of TOWER.ends) solids.push(boxSolid(b, a, c, TOWER.z0, TOWER.z1, -Infinity, TOWER.top));
+  return solids;
 }

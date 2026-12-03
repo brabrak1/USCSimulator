@@ -4,13 +4,21 @@
 // how fast, whether jump was just pressed), so the same code can later move
 // other characters.
 //   world: { collision, surfaces, bounds }
-//     collision: walls on the ground plan (src/controls/collision.js); they block at every height
+//     collision: solid prisms with a bottom and a top (src/controls/collision.js).
+//                A solid stops the body only where their height ranges overlap:
+//                a low wall stops a standing body, not one whose feet are above it.
 //     surfaces:  where a character can stand above the ground (walk-surfaces.js)
 //     bounds:    { minX, maxX, minZ, maxZ }
+// The body is a circle (radius) from the feet to the head (height). What it
+// stands on is the highest of: the walkable surface at most a step above the
+// feet, and the top of a solid it is over (its center within EDGE of the
+// solid's edge) that is no higher than the feet. Solids are never stepped
+// onto: getting onto a low wall takes a jump, and there is no climbing.
 import { PLAYER } from '../config.js';
 
 const MAX_STEP = 0.15; // move in small steps so nothing is skipped through
-const FLAT = { heightAt: () => 0, ceilingAbove: () => Infinity };
+const EDGE = 0.15; // meters: a body whose center is this close to a solid's top edge is held up by it
+const FLAT = { heightAt: () => 0, blockedAt: () => false, ceilingAbove: () => Infinity };
 
 export function createMover(world = {}, options = {}) {
   const c = { ...PLAYER, ...options };
@@ -29,11 +37,25 @@ export function createMover(world = {}, options = {}) {
 
   const surfaces = () => world.surfaces ?? FLAT;
 
-  // Can the character stand at (x, z) coming from its present height?
-  const blocked = (x, z) => surfaces().heightAt(x, z) > state.y + c.stepUp;
+  // Can the body stand at (x, z) with its feet at y? A surface too tall to step onto keeps it out
+  const blocked = (x, z, y) => surfaces().blockedAt(x, z, y, y + c.height, c.stepUp);
 
-  function place(x, z) {
-    if (world.collision) ({ x, z } = world.collision.resolve(x, z, c.radius));
+  // What the body would stand on at (x, z), coming from feet height y
+  function groundAt(x, z, y) {
+    const surface = surfaces().heightAt(x, z, y, c.stepUp);
+    const solid = world.collision?.supportAt ? world.collision.supportAt(x, z, y, 0.02, EDGE) : -Infinity;
+    return Math.max(surface, solid);
+  }
+
+  // The lowest thing overhead the head would bump into, from head height `head`
+  function ceilingAt(x, z, head) {
+    const surface = surfaces().ceilingAbove(x, z, head);
+    const solid = world.collision?.ceilingAt ? world.collision.ceilingAt(x, z, c.radius * 0.8, head) : Infinity;
+    return Math.min(surface, solid);
+  }
+
+  function place(x, z, y = state.y) {
+    if (world.collision) ({ x, z } = world.collision.resolve(x, z, c.radius, y, y + c.height));
     const b = world.bounds;
     if (b) {
       x = Math.max(b.minX + c.radius, Math.min(b.maxX - c.radius, x));
@@ -51,7 +73,7 @@ export function createMover(world = {}, options = {}) {
       const next = place(state.x + mx, state.z + mz);
       const reach = Math.hypot(mx, mz) || 1;
       // Check both the new spot and a little ahead of it, so the body does not overlap the ledge
-      if (blocked(next.x, next.z) || blocked(next.x + (mx / reach) * ahead, next.z + (mz / reach) * ahead)) continue;
+      if (blocked(next.x, next.z, state.y) || blocked(next.x + (mx / reach) * ahead, next.z + (mz / reach) * ahead, state.y)) continue;
       state.x = next.x;
       state.z = next.z;
       return;
@@ -59,7 +81,7 @@ export function createMover(world = {}, options = {}) {
   }
 
   function settle() { // after moving along the ground: follow steps and ramps, or start to fall
-    const ground = surfaces().heightAt(state.x, state.z);
+    const ground = groundAt(state.x, state.z, state.y);
     if (!state.grounded) return ground;
     if (ground >= state.y - c.stepDown) state.y = ground;
     else state.grounded = false; // walked off an edge
@@ -85,7 +107,9 @@ export function createMover(world = {}, options = {}) {
 
     if (intent.jump) jumpWanted = c.jumpBuffer;
     const dx = state.vx * dt, dz = state.vz * dt;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.hypot(dx, dz), Math.abs(state.vy * dt)) / MAX_STEP));
+    // Small enough steps both ways: along the ground, and up or down (a jump's speed, or a long fall's)
+    const vertical = Math.max(Math.abs(state.vy), state.grounded && jumpWanted > 0 ? jumpSpeed : 0) * dt;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.hypot(dx, dz), vertical) / MAX_STEP));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) {
       // Jump: allowed on the ground and for a moment after leaving an edge
@@ -103,11 +127,13 @@ export function createMover(world = {}, options = {}) {
         state.vy = 0;
       } else {
         sinceGrounded += h;
+        const before = state.y;
+        // Exact for constant gravity, so a jump peaks at jumpHeight whatever the frame rate
+        state.y += state.vy * h - 0.5 * c.gravity * h * h;
         state.vy -= c.gravity * h;
-        state.y += state.vy * h;
-        const ceiling = surfaces().ceilingAbove(state.x, state.z, state.y - state.vy * h + c.height - 0.01);
+        const ceiling = ceilingAt(state.x, state.z, before + c.height - 0.01);
         if (state.vy > 0 && state.y + c.height > ceiling) { // bumped the head
-          state.y = ceiling - c.height;
+          state.y = Math.max(before, ceiling - c.height);
           state.vy = 0;
         }
         if (state.vy <= 0 && state.y <= ground) { // landed
@@ -117,6 +143,9 @@ export function createMover(world = {}, options = {}) {
           state.vy = 0;
           state.grounded = true;
           sinceGrounded = 0;
+        } else if (world.collision && state.vy < 0) {
+          // Falling past the top of a solid the body overlaps but is not over: slide off its edge
+          ({ x: state.x, z: state.z } = place(state.x, state.z));
         }
       }
       jumpWanted = Math.max(0, jumpWanted - h);
@@ -125,10 +154,14 @@ export function createMover(world = {}, options = {}) {
     return state;
   }
 
-  // Put the character somewhere, standing still on whatever is there
-  function teleport(x, z) {
-    ({ x: state.x, z: state.z } = place(x, z));
-    state.y = surfaces().heightAt(state.x, state.z);
+  // Put the character somewhere, standing still on whatever is there. With
+  // `from`, it stands on the highest surface no more than a step above that
+  // height (under a deck rather than on it); without, on the highest surface.
+  function teleport(x, z, from = Infinity) {
+    state.y = Number.isFinite(from) ? from : 0;
+    ({ x: state.x, z: state.z } = place(x, z, state.y));
+    state.y = surfaces().heightAt(state.x, state.z, from, c.stepUp);
+    ({ x: state.x, z: state.z } = place(state.x, state.z, state.y));
     state.vx = state.vz = state.vy = 0;
     state.grounded = true;
     state.moved = 0;

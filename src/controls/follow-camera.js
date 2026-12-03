@@ -33,25 +33,33 @@ export function createFollowCamera(camera) {
     }
 
     // Where the camera would like to be: behind and above the character
-    const back = Math.cos(view.pitch) * CAMERA_DISTANCE;
+    const pivotY = baseY + PIVOT_HEIGHT;
+    const back = Math.cos(view.pitch) * CAMERA_DISTANCE, rise = Math.sin(view.pitch) * CAMERA_DISTANCE;
     const wantX = target.x - forwardX * back, wantZ = target.z - forwardZ * back;
-    // If a wall is in the way, pull the camera in closer
+    // If something solid is in the way of the line from the character to the
+    // camera, pull the camera in closer. Heights count: a low wall under the
+    // line, or an arch's opening it passes through, does not.
     let allowed = CAMERA_DISTANCE;
     if (collision) {
-      const hit = collision.raycast(target.x, target.z, wantX, wantZ);
-      if (hit < 1) allowed = Math.max(0.05, hit * back - CAMERA_RADIUS) / Math.cos(view.pitch);
+      const hit = collision.raycast(target.x, target.z, wantX, wantZ, pivotY, pivotY + rise, CAMERA_RADIUS);
+      if (hit < 1) allowed = Math.max(0.05, hit * CAMERA_DISTANCE - CAMERA_RADIUS);
     }
+    // Something overhead (a deck, a tunnel roof, a covered walk): keep the camera under it
+    const overhead = (x, z) => Math.min(surfaces?.ceilingAbove(x, z, pivotY) ?? Infinity, collision?.ceilingAt?.(x, z, CAMERA_RADIUS, pivotY) ?? Infinity);
+    const roof = overhead(target.x, target.z);
+    if (rise > 0 && pivotY + rise > roof - 0.25) allowed = Math.min(allowed, Math.max(0.05, (roof - 0.25 - pivotY) / Math.sin(view.pitch)));
     // Pull in instantly, ease back out smoothly
     distance = allowed < distance ? allowed : distance + (allowed - distance) * Math.min(1, dt * 6);
 
     let camX = target.x - forwardX * Math.cos(view.pitch) * distance;
     let camZ = target.z - forwardZ * Math.cos(view.pitch) * distance;
-    if (collision) ({ x: camX, z: camZ } = collision.resolve(camX, camZ, CAMERA_RADIUS));
-    // Never under the ground, a terrace, or a stair
-    const floor = (surfaces?.heightAt(camX, camZ) ?? 0) + 0.3;
-    const camY = Math.max(floor, baseY + PIVOT_HEIGHT + Math.sin(view.pitch) * distance);
+    let camY = pivotY + Math.sin(view.pitch) * distance;
+    if (collision) ({ x: camX, z: camZ } = collision.resolve(camX, camZ, CAMERA_RADIUS, camY - CAMERA_RADIUS, camY + CAMERA_RADIUS));
+    // Never under the ground, a terrace, a stair, or a deck below the camera; never above a roof over it
+    const floor = (surfaces?.heightAt(camX, camZ, camY, 0) ?? 0) + 0.3;
+    camY = Math.min(Math.max(floor, camY), Math.max(floor, overhead(camX, camZ) - 0.25));
     camera.position.set(camX, camY, camZ);
-    lookTarget.set(target.x, baseY + PIVOT_HEIGHT, target.z);
+    lookTarget.set(target.x, pivotY, target.z);
     camera.lookAt(lookTarget);
     return distance < 0.7; // squeezed right up against the character: hide it so we don't see its insides
   }

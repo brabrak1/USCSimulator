@@ -18,38 +18,96 @@
 // foot except onto the peristyle deck at the east end, through its arches.
 import { Builder } from './kit.js';
 import { wall } from './kit-walls.js';
-import { S, N, STEPS, FRONT_WALL, PARAPET, ZONES, inZone, at, point, fieldPoint, outward, radiusFor, rowHeight, rowRadius, backRadius } from './coliseum-geometry.js';
-import { buildTower, buildPeristyle, buildEndBlock, buildBoards, buildLights, PERISTYLE, DECK } from './coliseum-parts.js';
+import { S, N, STEPS, FRONT_WALL, PARAPET, CROSS_AISLE, ZONES, at, point, fieldPoint, outward, backRadius } from './coliseum-geometry.js';
+import { TUNNELS, TUNNEL, tunnelAtSlice, isAisle, zoneOf, stepGeometry, stepOverTunnel, tunnelShape, floorAt, ceilingOf, rowR, bowlLevels, bowlRing, openingRing, bowlSolids, outerFace } from './coliseum-access.js';
+import { buildTower, buildPeristyle, buildEndBlock, buildBoards, buildLights, PERISTYLE } from './coliseum-parts.js';
 
-const AISLE_EVERY = 7; // slices between aisles
-const CROSS_AISLE = 11; // the step that is the cross aisle
 const YARD = 0.9144;
 
 function buildBowl(b) {
   const F = S.field;
+  const P = (kk, r, y) => { const [x, z] = point(kk, r); return [x, y, z]; };
   for (let k = 0; k < N; k++) {
-    const k1 = k + 1, aisle = k % AISLE_EVERY === 0;
-    const P = (kk, r, y) => { const [x, z] = point(kk, r); return [x, y, z]; };
+    const k1 = k + 1, aisle = isAisle(k), tunnel = tunnelAtSlice(k);
     const inward = outward(k + 0.5).map((v) => -v);
-    // The low wall round the field (red sponsor boards in the photographs)
-    b.quad('cardinal', P(k, at.rIn(k), F), P(k1, at.rIn(k1), F), P(k1, at.rIn(k1), F + FRONT_WALL), P(k, at.rIn(k), F + FRONT_WALL), inward);
+    // The low wall round the field (red sponsor boards in the photographs); open at the field tunnel
+    if (!tunnel?.field) b.quad('cardinal', P(k, at.rIn(k), F), P(k1, at.rIn(k1), F), P(k1, at.rIn(k1), F + FRONT_WALL), P(k, at.rIn(k), F + FRONT_WALL), inward);
     for (let i = 0; i < STEPS; i++) {
-      const ra0 = rowRadius(k, i), rb0 = rowRadius(k1, i), ra1 = rowRadius(k, i + 1), rb1 = rowRadius(k1, i + 1);
-      const ya0 = rowHeight(k, i), yb0 = rowHeight(k1, i), ya1 = rowHeight(k, i + 1), yb1 = rowHeight(k1, i + 1);
       const cross = i + 1 === CROSS_AISLE;
-      const riser = aisle || cross ? 'aisleGrey' : 'seatRed', tread = aisle || cross ? 'aisleGrey' : 'seatRedDark';
-      b.quad(riser, P(k, ra0, ya0), P(k1, rb0, yb0), P(k1, rb0, yb1), P(k, ra0, ya1), inward);
-      b.quad(tread, P(k, ra0, ya1), P(k1, rb0, yb1), P(k1, rb1, yb1), P(k, ra1, ya1), [0, 1, 0]);
+      // An aisle is three small steps to every row, so it can be walked
+      for (const j of aisle ? [0, 1, 2] : [-1]) {
+        const over = stepOverTunnel(k, i, j);
+        if (over === 'trench') continue; // cut away over a tunnel's open end
+        const a = stepGeometry(k, i, j, 0), c = stepGeometry(k, i, j, 1);
+        if (over === 'deck') { // over a tunnel, a riser stops at the tunnel's ceiling
+          a.bottom = Math.max(a.bottom, ceilingOf(tunnelShape(tunnel, k), a.r0));
+          c.bottom = Math.max(c.bottom, ceilingOf(tunnelShape(tunnel, k1), c.r0));
+        }
+        const riser = aisle || cross ? 'aisleGrey' : 'seatRed', tread = aisle || cross ? 'aisleGrey' : 'seatRedDark';
+        b.quad(riser, P(k, a.r0, a.bottom), P(k1, c.r0, c.bottom), P(k1, c.r0, c.top), P(k, a.r0, a.top), inward);
+        b.quad(tread, P(k, a.r0, a.top), P(k1, c.r0, c.top), P(k1, c.r1, c.top), P(k, a.r1, a.top), [0, 1, 0]);
+        // Beside an aisle's lower steps, the end of the seat row next to it
+        if (j >= 0 && j < 2) {
+          for (const [kb, g, toward] of [[k, a, 1], [k1, c, -1]]) {
+            if (isAisle(kb === k ? k - 1 : k1)) continue;
+            const rowTop = stepGeometry(k, i, -1, kb === k ? 0 : 1).top, o = outward(kb), n = [-o[2] * toward, 0, o[0] * toward];
+            b.quad('seatRed', P(kb, g.r0, g.top), P(kb, g.r1, g.top), P(kb, g.r1, rowTop), P(kb, g.r0, rowTop), n);
+          }
+        }
+      }
     }
-    // Tunnel mouths on the cross aisle, in the middle of every other section
-    if (k % (AISLE_EVERY * 2) === AISLE_EVERY && !inZone(k, ZONES.deck)) {
-      const r = rowRadius(k + 0.5, CROSS_AISLE), y = rowHeight(k + 0.5, CROSS_AISLE);
-      const [x0, z0] = point(k + 0.1, r + 0.2), [x1, z1] = point(k + 0.9, r + 0.2), o = outward(k + 0.5);
-      const back = (p) => [p[0] + o[0] * 2.6, p[1], p[2] + o[2] * 2.6];
-      const fa = [x0, y, z0], fb = [x1, y, z1];
-      b.quad('shadow', fa, fb, [x1, y + 2.1, z1], [x0, y + 2.1, z0], inward);
-      b.quad('aisleGrey', [x0, y + 2.1, z0], [x1, y + 2.1, z1], back([x1, y + 2.1, z1]), back([x0, y + 2.1, z0]), [0, 1, 0]);
-      for (const p of [fa, fb]) b.quad('aisleGrey', p, back(p), back([p[0], y + 2.1, p[2]]), [p[0], y + 2.1, p[2]], [p === fa ? -1 : 1, 0, 0]);
+  }
+  for (const t of TUNNELS) buildTunnel(b, t);
+}
+
+// One tunnel: its floor, its walls (the ends of the seat blocks beside its
+// open trench, then plain walls under the seats), its ceiling, and the face
+// under the first row of seats that spans it
+function buildTunnel(b, t) {
+  const P = (kk, r, y) => { const [x, z] = point(kk, r); return [x, y, z]; };
+  const k0 = t.ks, k1 = t.ks + TUNNEL.width;
+  const s0 = tunnelShape(t, k0), s1 = tunnelShape(t, k1);
+  // Where the seats begin to roof it, in each slice (the first step that is a deck over it)
+  const roofStart = (k, tt) => {
+    for (let i = s0.first; i < STEPS; i++) for (const j of isAisle(k) ? [0, 1, 2] : [-1]) if (stepOverTunnel(k, i, j) === 'deck') return { i, j, g: stepGeometry(k, i, j, tt) };
+    return null;
+  };
+  // Floor and ceiling across the two slices, in pieces where the floor's slope changes
+  for (let k = k0; k < k1; k++) {
+    const a = tunnelShape(t, k), c = tunnelShape(t, k + 1);
+    const breaks = (sh) => [sh.r0, sh.rZero, sh.rOuter];
+    const [ra, rc] = [breaks(a), breaks(c)];
+    for (let p = 0; p < 2; p++) {
+      b.quad('aisleGrey', P(k, ra[p], floorAt(a, ra[p]) + 0.01), P(k + 1, rc[p], floorAt(c, rc[p]) + 0.01), P(k + 1, rc[p + 1], floorAt(c, rc[p + 1]) + 0.01), P(k, ra[p + 1], floorAt(a, ra[p + 1]) + 0.01), [0, 1, 0]);
+    }
+    // The ceiling, from the first row of seats over it to the outside
+    const startA = roofStart(k, 0), startC = roofStart(k, 1);
+    if (!startA || !startC) continue;
+    const ca = [startA.g.r0, Math.max(startA.g.r0, a.rZero), a.rOuter], cc = [startC.g.r0, Math.max(startC.g.r0, c.rZero), c.rOuter];
+    for (let p = 0; p < 2; p++) {
+      if (ca[p + 1] - ca[p] < 0.01 && cc[p + 1] - cc[p] < 0.01) continue;
+      b.quad('aisleGrey', P(k, ca[p + 1], ceilingOf(a, ca[p + 1])), P(k + 1, cc[p + 1], ceilingOf(c, cc[p + 1])), P(k + 1, cc[p], ceilingOf(c, cc[p])), P(k, ca[p], ceilingOf(a, ca[p])), [0, -1, 0]);
+    }
+    // The face over the tunnel's open end, from its ceiling up to the first row's riser
+    const inward = outward(k + 0.5).map((v) => -v);
+    const lowA = ceilingOf(a, startA.g.r0), lowC = ceilingOf(c, startC.g.r0);
+    if (startA.g.bottom > lowA || startC.g.bottom > lowC) b.quad('aisleGrey', P(k, startA.g.r0, lowA), P(k + 1, startC.g.r0, lowC), P(k + 1, startC.g.r0, Math.max(lowC, startC.g.bottom)), P(k, startA.g.r0, Math.max(lowA, startA.g.bottom)), inward);
+  }
+  // The two walls, each facing into the tunnel
+  for (const [kb, sh, dir] of [[k0, s0, 1], [k1, s1, -1]]) {
+    const o = outward(kb), n = [-o[2] * dir, 0, o[0] * dir];
+    const quad = (r0, r1, y0a, y0b, y1a, y1b, layer = 'aisleGrey') => { if (y1a - y0a > 0.01 || y1b - y0b > 0.01) b.quad(layer, P(kb, r0, y0a), P(kb, r1, y0b), P(kb, r1, y1b), P(kb, r0, y1a), n); };
+    let roofed = null;
+    for (let i = sh.first; i < STEPS && roofed === null; i++) {
+      const g = stepGeometry(kb === k0 ? k0 : k1 - 1, i, -1, kb === k0 ? 0 : 1);
+      const over = stepOverTunnel(kb === k0 ? k0 : k1 - 1, i, isAisle(kb === k0 ? k0 : k1 - 1) ? 2 : -1);
+      if (over === 'deck') { roofed = g.r0; break; }
+      // The end of the neighbouring seat row, from the floor up to its top
+      quad(g.r0, g.r1, floorAt(sh, g.r0), floorAt(sh, g.r1), Math.max(floorAt(sh, g.r0), g.top), Math.max(floorAt(sh, g.r1), g.top), 'seatRed');
+    }
+    if (roofed === null) roofed = rowR(kb, STEPS);
+    for (const [ra, rb] of [[roofed, Math.max(roofed, sh.rZero)], [Math.max(roofed, sh.rZero), sh.rOuter]]) {
+      if (rb - ra > 0.01) quad(ra, rb, floorAt(sh, ra), floorAt(sh, rb), ceilingOf(sh, ra), ceilingOf(sh, rb));
     }
   }
 }
@@ -84,29 +142,60 @@ function buildField(b) {
 }
 
 // The outer wall behind the top row, with its parapet and cap, everywhere
-// except where the tower, the end blocks or the peristyle deck take over
+// except where the tower, the end blocks or the peristyle deck take over.
+// It is drawn in panels of about three slices, each with one arched opening
+// high up; at street level a tunnel portal opens wherever a tunnel comes out
+// (panels never break across a portal).
 function buildOuterWall(b) {
-  const skip = (k) => inZone(k, ZONES.tower) || inZone(k, ZONES.northEast) || inZone(k, ZONES.southEast) || inZone(k, ZONES.deck);
-  const PANEL = 3; // slices per facade panel (one arched opening each)
-  for (let k = 0; k < N; k += PANEL) {
-    if (skip(k)) continue;
-    const k1 = k + PANEL, h0 = at.top(k) + PARAPET, h1 = at.top(k1) + PARAPET, h = Math.max(1.2, Math.min(h0, h1));
+  const skip = (k) => zoneOf(k) !== 'wall';
+  const PANEL = 3, LOW = 3.6;
+  // Runs of slices that have the wall, each split into panels
+  const runs = [];
+  const startAt = [...Array(N).keys()].find((k) => skip(k) && !skip(k + 1)) ?? -1;
+  let run = null;
+  for (let n = 1; n <= N; n++) {
+    const k = startAt + n;
+    if (!skip(k)) { if (!run) runs.push((run = [k, k + 1])); else run[1] = k + 1; } else run = null;
+  }
+  const panels = [];
+  for (const [a, c] of runs) {
+    let k = a;
+    while (k < c) {
+      let next = Math.min(c, k + PANEL);
+      const t = tunnelAtSlice(next) && tunnelAtSlice(next - 1) === tunnelAtSlice(next) ? tunnelAtSlice(next) : null; // would break a portal
+      if (t && next < c) next += 1;
+      if (c - next > 0 && c - next < 2) next = c; // no sliver at the end of a run
+      panels.push([k, next]);
+      k = next;
+    }
+  }
+  for (const [k, k1] of panels) {
+    const h0 = at.top(k) + PARAPET, h1 = at.top(k1) + PARAPET, h = Math.max(1.2, Math.min(h0, h1));
     const r0 = backRadius(k), r1 = backRadius(k1);
     const [ax, az] = point(k, r0), [bx, bz] = point(k1, r1);
     const len = Math.hypot(bx - ax, bz - az);
     // Outside face: the kit puts the outside on the right of from -> to, which is from k1 to k
     const arches = h > 16 ? [{ at: len / 2, y: h - 9.5, w: Math.min(3.4, len * 0.45), h: 5.6, arch: 'round', depth: 0.6, fill: 'shadow', reveal: 'colFacade' }] : [];
-    wall(b, 'colFacade', [bx, bz], [ax, az], 0, Math.min(1.2, h), []);
-    wall(b, 'colFacade', [bx, bz], [ax, az], Math.min(1.2, h), h - 0.6, arches);
+    // Portals: along the wall (measured from k1 toward k), the slices of any tunnel coming out here
+    const portals = [];
+    for (let kk = k; kk < k1; kk++) {
+      const t = tunnelAtSlice(kk);
+      if (!t || tunnelAtSlice(kk - 1) === t) continue;
+      const sa = (len * (k1 - (kk + TUNNEL.width))) / (k1 - k) + 0.25, sb = (len * (k1 - kk)) / (k1 - k) - 0.25;
+      portals.push({ at: (sa + sb) / 2, y: 0, w: sb - sa, h: t.field ? TUNNEL.fieldHeight : TUNNEL.height, fill: null, depth: 0.6, reveal: 'colFacade' });
+    }
+    const low = Math.min(LOW, h - 0.6);
+    wall(b, 'colFacade', [bx, bz], [ax, az], 0, low, portals);
+    wall(b, 'colFacade', [bx, bz], [ax, az], low, h - 0.6, arches);
     wall(b, 'aisleGrey', [bx, bz], [ax, az], h - 0.6, h, []);
     // Inside: the parapet behind the top row, and the cap
     const [tx, tz] = point(k, at.rTop(k)), [ux, uz] = point(k1, at.rTop(k1));
     const ya = at.top(k), yb = at.top(k1);
-    b.quad('aisleGrey', [tx, ya, tz], [ux, yb, uz], [ux, h, uz], [tx, h, tz], outward(k + 1.5).map((v) => -v));
+    b.quad('aisleGrey', [tx, ya, tz], [ux, yb, uz], [ux, h, uz], [tx, h, tz], outward((k + k1) / 2).map((v) => -v));
     b.quad('aisleGrey', [tx, h, tz], [ux, h, uz], [bx, h, bz], [ax, h, az], [0, 1, 0]);
     // Where the wall stops beside a zone, close its end
-    for (const [kk, r, y, nb] of [[k, r0, ya, k - 1], [k1, r1, yb, k1]]) {
-      if (!skip(nb) && !skip(kk === k ? k - PANEL : k1)) continue;
+    for (const [kk, r, nb] of [[k, r0, k - 1], [k1, r1, k1]]) {
+      if (!skip(nb)) continue;
       const [px, pz] = point(kk, at.rTop(kk)), [qx, qz] = point(kk, r);
       const o = outward(kk), side = kk === k ? [o[2], 0, -o[0]] : [-o[2], 0, o[0]];
       b.quad('colFacade', [px, 0, pz], [qx, 0, qz], [qx, h, qz], [px, h, pz], side);
@@ -122,30 +211,21 @@ export function buildColiseum({ layers, index }) {
   const tower = buildTower(b), peristyle = buildPeristyle(b);
   buildEndBlock(b, ZONES.northEast, 29.2); buildEndBlock(b, ZONES.southEast, 29.2, true);
   buildBoards(b); buildLights(b);
-  // Walking: everything inside the outer wall is blocked, except the
-  // peristyle deck (reached through the arches), which stops at a railing on
-  // the seats' top edge. The arcade's piers block on their own.
-  const ring = [];
-  for (let k = 0; k < N; k++) {
-    let r = backRadius(k);
-    if (inZone(k, ZONES.tower) || inZone(k, ZONES.northEast) || inZone(k, ZONES.southEast)) r = at.rOut(k);
-    if (inZone(k, ZONES.deck)) r = at.rTop(k) + DECK.rail;
-    const [x, z] = point(k, r);
-    ring.push({ x, z });
-  }
-  return { height: PERISTYLE.cauldronTop, collision: [ring, ...peristyle.piers, ...tower.extra], paved: peristyle.paved };
+  // Walking: the bowl is one sunken place (its floor is the field) holding
+  // every level inside it: the seats, the aisles' small steps, the tunnels'
+  // floors and the seats roofing them (coliseum-access.js). What blocks: the
+  // structure behind the top row (solid above each tunnel's ceiling), the
+  // tunnels' walls, the deck railing with a gap at every aisle, the
+  // peristyle's piers.
+  const ring = bowlRing();
+  const walk = [{ ring, y: S.field, cut: true }, { ring, below: true, levels: bowlLevels }];
+  // On the corner map: the whole stadium inside its outside faces, as before
+  const plan = Array.from({ length: N }, (_, k) => { const [x, z] = point(k, outerFace(k, k)); return { x, z }; });
+  return { height: PERISTYLE.cauldronTop, collision: [...bowlSolids(), ...peristyle.piers, ...tower.extra], walk, paved: [...peristyle.paved, ring], minimap: [plan] };
 }
 
 // The bowl's opening at street level (scene points): inside it, the ground is
 // not drawn over the bowl. It follows where the seats rise through the
-// street; at the east end, the top row (the deck covers the rest).
-export function coliseumOpening() {
-  const pts = [];
-  for (let k = 0; k < N; k++) {
-    let r = at.rTop(k);
-    if (at.top(k) > 0.3) r = radiusFor(k, 0);
-    pts.push(point(k, r));
-  }
-  return pts;
-}
-
+// street (at the east end, the top row: the deck covers the rest) and
+// reaches out along every tunnel to its portal.
+export const coliseumOpening = () => openingRing();

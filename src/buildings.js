@@ -14,6 +14,7 @@ import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
 import { LANDMARK_BUILDINGS, LANDMARK_SITES, LANDMARK_KEEPS_TOWERS, LANDMARK_ABSORBED } from './landmarks/index.js';
 import { createSignMesh } from './landmarks/signs.js';
 import { isCanopy, addCanopy } from './canopies.js';
+import { markHoles } from './controls/collision.js';
 
 export async function loadBuildings(textures) {
   const records = await loadBuildingRecords();
@@ -31,6 +32,7 @@ export async function loadBuildings(textures) {
     return { roofs, height };
   };
   const byId = new Map(records.map((record) => [record.id, record]));
+  for (const record of records) markHoles(record.polygons); // courtyards are holes in their building's collision
   const layers = {
     brickWindows: new MeshData(),
     brick: new MeshData(),
@@ -63,7 +65,7 @@ export async function loadBuildings(textures) {
     if (landmark) {
       const built = landmark({ layers, record, index }) ?? {};
       record.height = built.height ?? record.height;
-      outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat() });
+      outlines.push({ id: record.id, height: record.height, rings: built.collision ?? record.polygons.flat(), ...(built.minimap ? { minimap: built.minimap } : {}), ...(built.passages ? { passages: built.passages } : {}) });
       for (const roof of built.roofs ?? []) roofs.push({ id: record.id, ...roof });
       walk.push(...(built.walk ?? []));
       for (const cut of built.cuts ?? []) { cuts.push({ ...cut, cut: true }); paved.push(cut.ring); roofs.push({ id: record.id, height: 0.1, ring: cut.ring }); } // no grass or trees over a sunken place
@@ -139,7 +141,7 @@ export async function loadBuildings(textures) {
   // Landmarks that aren't buildings: statue pedestals, fountains, plaza features
   const sites = LANDMARK_SITES.map((site, i) => {
     const built = site.build({ layers, index: records.length + i, records }) ?? {};
-    if (built.collision) outlines.push({ id: site.id, height: built.collisionHeight ?? built.height ?? 2, rings: built.collision });
+    if (built.collision) outlines.push({ id: site.id, height: built.collisionHeight ?? built.height ?? 2, rings: built.collision, ...(built.passages ? { passages: built.passages } : {}) });
     // Covered areas (arcade roofs): walkable underneath, but trees must not poke through
     for (const roof of built.roofs ?? []) {
       roofs.push({ id: site.id, ...roof });

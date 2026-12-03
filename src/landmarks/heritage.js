@@ -10,6 +10,7 @@
 // overhanging roof.
 import { Builder, rectangle } from './kit.js';
 import { wall, row } from './kit-walls.js';
+import { wallSolids, boxSolid, openingPassages, passage } from './kit-solids.js';
 
 // Local (0, 0): middle of the long entrance side, level with the end blocks
 const PLACE = { x: -117.67, z: -210.66, angle: 1.0794 };
@@ -32,14 +33,20 @@ function rounded({ x0, x1, z0, z1, corner }) {
   return points;
 }
 
-function buildArcade(b) {
+// The two arcade walls (entrance side and courtyard side) and their open arches
+function arcadeWalls() {
   const { half, front, back: rear, thick, crown } = ARCADE;
-  const sides = [[[-half, front], [half, front]], [[half, rear], [-half, rear]]];
-  for (const [from, to] of sides) {
+  return [[[-half, front], [half, front]], [[half, rear], [-half, rear]]].map(([from, to]) => {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const count = Math.round(length / 3.87);
     const pitch = length / count;
-    const arches = row(count, 0, length, { y: 0, w: pitch - 0.55, h: ROOF.bottom - crown, arch: 'round', depth: thick, fill: null, reveal: 'white' });
+    return { from, to, length, arches: row(count, 0, length, { y: 0, w: pitch - 0.55, h: ROOF.bottom - crown, arch: 'round', depth: thick, fill: null, reveal: 'white' }) };
+  });
+}
+
+function buildArcade(b) {
+  const { thick } = ARCADE;
+  for (const { from, to, length, arches } of arcadeWalls()) {
     wall(b, 'white', from, to, 0, ROOF.bottom, arches);
     // The inside face of the same arches: the same wall seen from behind
     const dx = (to[0] - from[0]) / length, dz = (to[1] - from[1]) / length;
@@ -98,6 +105,33 @@ function buildAnnexes(layers, record, index) {
   });
 }
 
+// What blocks walking, from the drawing's own measurements: the two brick
+// end blocks, the glazed middle (its glass walls and doors are shut), and
+// the slender piers of both arcades, whose arches are open. The loggias
+// between the arcades and the glass are open ground under the roof. The two
+// annexes keep USC's footprints. (USC's footprint of the main building, used
+// before, did not follow the drawn walls: it closed parts of the loggias and
+// left open strips beside the end blocks.)
+function collision(b, record) {
+  const { inner, outer, back } = END;
+  const solids = [
+    boxSolid(b, -outer, -inner, back, 0), boxSolid(b, inner, outer, back, 0), // end blocks
+    boxSolid(b, -inner, inner, BAR.back, BAR.front), // the glazed middle
+  ];
+  for (const { from, to, arches } of arcadeWalls()) solids.push(...wallSolids(b, from, to, 0, ROOF.bottom, arches, ARCADE.thick));
+  return [...solids, ...record.polygons.slice(1).flat()];
+}
+
+// Crossings to check: every arch of both arcades into its loggia, and along
+// each loggia under the roof from end to end (between the arches and the glass)
+function passages(b) {
+  const out = arcadeWalls().flatMap(({ from, to, arches }, i) => openingPassages(b, from, to, arches, ARCADE.thick, { name: `Heritage ${i ? 'courtyard' : 'entrance'} loggia arch` }));
+  out.push(passage(b, 'Heritage entrance loggia, end to end', [-END.inner + 1, (ARCADE.front - ARCADE.thick + BAR.front) / 2], [END.inner - 1, (ARCADE.front - ARCADE.thick + BAR.front) / 2]));
+  out.push(passage(b, 'Heritage courtyard loggia, end to end', [-END.inner + 1, (ARCADE.back + ARCADE.thick + BAR.back) / 2], [END.inner - 1, (ARCADE.back + ARCADE.thick + BAR.back) / 2]));
+  out.push(passage(b, 'Heritage glass entrance wall', [0, BAR.front + 2], [0, BAR.front - 2], 0, 'blocked'));
+  return out;
+}
+
 export function buildHeritage({ layers, record, index }) {
   const b = new Builder(layers, PLACE, index);
   buildWalls(b);
@@ -107,5 +141,5 @@ export function buildHeritage({ layers, record, index }) {
   b.prism('white', outline, ROOF.bottom, ROOF.top, { capLayer: 'gravel' });
   b.flat('white', outline, ROOF.bottom, -1);
   buildAnnexes(layers, record, index);
-  return { height: ROOF.top };
+  return { height: ROOF.top, collision: collision(b, record), passages: passages(b) };
 }

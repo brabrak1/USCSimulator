@@ -9,9 +9,8 @@ export const N = S.angles;
 export const STEPS = 36; // rows of seating drawn (each a few real rows)
 export const FRONT_WALL = 1.4; // the low wall round the field
 export const PARAPET = 1.6; // the outer wall stands this far above the top row
-const AISLE_EVERY = 7; // slices between aisles
-const CROSS_AISLE = 11; // the step that is the cross aisle
-const YARD = 0.9144;
+export const AISLE_EVERY = 7; // slices between aisles (an aisle is every slice k with k % AISLE_EVERY === 0)
+export const CROSS_AISLE = 11; // the step that is the cross aisle
 
 // Zones round the bowl, by angle in degrees (0 west, 90 north, 180 east, 270 south)
 export const ZONES = { board: [352, 10], northEast: [139, 152], peristyle: [152, 212], deck: [162, 199], southEast: [212, 221], tower: [236, 316] };
@@ -24,6 +23,16 @@ const lerp = (arr, k) => { const i = Math.floor(wrap(k)), t = wrap(k) - i; retur
 export const at = {
   rIn: (k) => lerp(S.rIn, k), rTop: (k) => lerp(S.rTop, k), rOut: (k) => lerp(S.rOut, k), top: (k) => lerp(S.top, k),
 };
+// Slice and distance from the middle of the field of a scene point (the
+// inverse of point()): k in [0, N)
+export function polar(x, z) {
+  const dx = x - S.center[0], dz = z - S.center[1];
+  const u = dx * L[0] + dz * L[1], v = dx * W[0] + dz * W[1];
+  let k = (Math.atan2(v, u) / (2 * Math.PI)) * N;
+  if (k < 0) k += N;
+  if (k >= N) k -= N;
+  return { k, r: Math.hypot(u, v) };
+}
 // Scene point at slice k, distance r from the middle of the field
 const L = [Math.cos(S.axis), Math.sin(S.axis)], W = [-Math.sin(S.axis), Math.cos(S.axis)];
 export function point(k, r) {

@@ -58,6 +58,13 @@ export function buildAccessPoints({ entrances, records, outlines, project, finde
     if (!rings) { set('unresolved', 'the building has no walk-blocking outline in the game', 'none'); continue; }
     const front = fix.arrive ? { ok: true, x: fix.arrive[0], z: fix.arrive[1], nx: 0, nz: 0 } : doorFront(rings, at.x, at.z);
     if (!front.ok) { set('unresolved', front.why, 'none'); continue; }
+    // A neighbor drawn proud of this building's footprint (Sample Hall's front, drawn with the Tutor
+    // Campus Center) can cover the spot: step out past it, then stand the usual gap beyond
+    if (!fix.arrive && tester.insideAt?.(front.x, front.z)) {
+      let moved = 0;
+      while (moved < 3 && tester.insideAt(front.x, front.z)) { front.x += front.nx * 0.25; front.z += front.nz * 0.25; moved += 0.25; }
+      if (!tester.insideAt(front.x, front.z)) { front.x += front.nx * 0.75; front.z += front.nz * 0.75; }
+    }
     // Someone has to be able to stand there: a spot squeezed between two walls is not an arrival point
     const squeezed = tester.pushedAt(front.x, front.z);
     if (squeezed > 0.15) { set('unresolved', `the spot outside the door is too tight to stand in (walls push a body ${squeezed.toFixed(2)} m aside)`, 'none'); continue; }

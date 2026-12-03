@@ -16,6 +16,7 @@
 // estimates. Tables and umbrellas are in furniture.js.
 import { rectangle } from './kit.js';
 import { wall } from './kit-walls.js';
+import { boxSolid, passage } from './kit-solids.js';
 
 export const TUTOR_PLACE = { x: -73.58, z: 32.69, angle: 1.0857 };
 
@@ -68,9 +69,17 @@ function stair(b) {
   // Inside the niche: a small basin on a pedestal
   b.cylinder('limestone', NICHE, EDGE - 0.55, 0.22, 0.5, 1.5, { sides: 8 });
   b.cylinder('limestone', NICHE, EDGE - 0.55, 0.25, 1.5, 1.75, { sides: 12, r1: 0.6 });
-  // Walking: only the wall on the plaza side blocks. The flights, the
-  // landing, and the terrace are walked on (see stairSurfaces below).
-  return rectangle(STAIR.foot - 0.5, TERRACE_END, EDGE - WALL, EDGE);
+  // Walking: only the wall on the plaza side blocks, as high as it is drawn
+  // (its top follows the steps, 1 m above them; the terrace's parapet is 1 m
+  // above the terrace). The flights, the landing, and the terrace are walked
+  // on (see stairSurfaces below). The post at the foot stands on its own.
+  const stairLevel = (x) => (x <= landing0 ? (TERRACE / 2) * Math.max(0, x - STAIR.foot) / flightLength : x <= landing1 ? TERRACE / 2 : Math.min(TERRACE, TERRACE / 2 + (TERRACE / 2) * (x - landing1) / flightLength));
+  const solids = [boxSolid(b, STAIR.foot - 0.5, STAIR.foot, EDGE - WALL - 0.1, EDGE + 0.1, -Infinity, 1.25)];
+  for (let x = STAIR.foot; x < TERRACE_END - 1e-6; x += 1) {
+    const x1 = Math.min(TERRACE_END, x + 1);
+    solids.push(boxSolid(b, x, x1, EDGE - WALL, EDGE, -Infinity, Math.max(stairLevel(x), stairLevel(x1)) + 1.0));
+  }
+  return solids;
 }
 
 // Where a character can stand on the grand stair: two flights treated as
@@ -100,10 +109,18 @@ function stripedPier(b, x, z, half, height) {
 
 function porch(b) {
   const x0 = -13.4, x1 = -5.6, out = FRONT + 1.7;
-  const blocks = [x0 + 0.5, (x0 + x1) / 2, x1 - 0.5].map((x) => stripedPier(b, x, out - 0.5, 0.5, 3.5));
+  const blocks = [x0 + 0.5, (x0 + x1) / 2, x1 - 0.5].map((x) => stripedPier(b, x, out - 0.5, 0.5, 3.5)).map((ring) => boxSolid(b, ring[0][0], ring[2][0], ring[0][1], ring[2][1], -Infinity, 5.3));
   b.box('limestone', x0, x1, 3.5, 5.3, FRONT, out, { skip: 'back', bottom: true });
   b.sign('RONALD TUTOR CAMPUS CENTER', [x0 + 0.5, out], [x1 - 0.5, out], 4.15, 4.6, '#4A4038');
+  blocks.push(boxSolid(b, x0, x1, FRONT, out, 3.5, 5.3)); // the lintel overhead
   return blocks;
+}
+
+// Crossings to check: in under the porch between its piers, to the front wall
+export function porchPassages(b) {
+  const x0 = -13.4, x1 = -5.6, out = FRONT + 1.7, mid = (x0 + x1) / 2;
+  return [[(x0 + 1 + mid - 0.5) / 2, 1], [(mid + 0.5 + x1 - 1) / 2, 2]].map(([x, n]) => passage(b, `Tutor entrance porch, between its piers ${n}`, [x, out + 1.2], [x, FRONT + 0.45]))
+    .concat([x0 + 0.5, mid, x1 - 0.5].map((x, i) => ({ ...passage(b, `Tutor entrance porch pier ${i + 1}`, [x, out + 1.2], [x, out - 0.5], 0, 'pier'), c: b.toScene(x, out - 0.5) })));
 }
 
 // Paving: dark stone squares between pale bands
@@ -122,10 +139,14 @@ function paving(b) {
 // Along the Student Union: three broad stone steps to sit on, then a planter with a hedge
 function unionEdge(b) {
   const { east } = TUTOR_PLAZA;
-  for (let i = 0; i < 3; i++) b.box('limestone', -4, 17.6, 0, 0.42 * (i + 1), east - 2.8 + 0.93 * i, east, {});
+  const tiers = [];
+  for (let i = 0; i < 3; i++) {
+    b.box('limestone', -4, 17.6, 0, 0.42 * (i + 1), east - 2.8 + 0.93 * i, east, {});
+    tiers.push(boxSolid(b, -4, 17.6, east - 2.8 + 0.93 * i, east, -Infinity, 0.42 * (i + 1))); // each tier as high as it is
+  }
   b.box('limestone', 17.6, 24.8, 0, 0.95, east - 2.4, east);
   b.box('hedge', 17.9, 24.5, 0.95, 1.55, east - 2.1, east - 0.2);
-  return [rectangle(-4, 24.8, east - 2.8, east)];
+  return [...tiers, boxSolid(b, 17.6, 24.8, east - 2.4, east, -Infinity, 1.55)];
 }
 
 function posts(b) {
@@ -136,21 +157,21 @@ function posts(b) {
     b.cylinder('darkFrame', x, 17.2, 0.08, 0.9, 3.5, { sides: 6 });
     b.cylinder('white', x, 17.2, 0.16, 3.5, 4.0, { sides: 6, r1: 0.26 });
     b.pyramid('darkFrame', rectangle(x - 0.3, x + 0.3, 16.9, 17.5), 4.0, [x, 4.35, 17.2]);
-    blocks.push(rectangle(x - 0.2, x + 0.2, 17.0, 17.4));
+    blocks.push(boxSolid(b, x - 0.2, x + 0.2, 17.0, 17.4, -Infinity, 4.35));
   }
   // Bollards across the north edge
   for (let z = 1.5; z <= 21.5; z += 2.5) {
     b.cylinder('black', TUTOR_PLAZA.north - 1, z, 0.2, 0, 0.75, { sides: 8, r1: 0.14 });
     b.cylinder('black', TUTOR_PLAZA.north - 1, z, 0.17, 0.75, 0.95, { sides: 8, r1: 0.05 });
-    blocks.push(rectangle(TUTOR_PLAZA.north - 1.2, TUTOR_PLAZA.north - 0.8, z - 0.2, z + 0.2));
+    blocks.push(boxSolid(b, TUTOR_PLAZA.north - 1.2, TUTOR_PLAZA.north - 0.8, z - 0.2, z + 0.2, -Infinity, 0.95)); // low enough to jump
   }
   return blocks;
 }
 
-// Returns the outlines (local [x, z] rings) of everything that blocks walking.
-// The seating steps along the Student Union are for sitting on, not a way
-// up to anything, and stay solid.
+// Returns the solids (scene rings with heights, see kit-solids.js) of
+// everything that blocks walking. The seating steps along the Student Union
+// are for sitting on, not a stair: each tier is solid to its own top.
 export function buildTutorPlaza(b) {
   paving(b);
-  return [stair(b), ...porch(b), ...unionEdge(b), ...posts(b)];
+  return [...stair(b), ...porch(b), ...unionEdge(b), ...posts(b)];
 }

@@ -25,6 +25,9 @@ export function buildMinimapFeatures({ mapFiles, outlines }) {
     roads: ways(mapFiles['roads.geojson'] ?? []),
     paths: ways(mapFiles['paths.geojson'] ?? []),
     // Furniture and other small things are left off; a building's rings are filled together (courtyards stay open)
-    buildings: outlines.filter((o) => !String(o.id).startsWith('furniture/')).map((o) => boxed({ parts: o.rings.map(flat) })),
+    // A landmark may give its own plan for the map (the Coliseum: its outside
+    // edge, not the walls of its tunnels); otherwise rings that are only
+    // overhead (a lintel) or low (a rail) are left off
+    buildings: outlines.filter((o) => !String(o.id).startsWith('furniture/')).map((o) => boxed({ parts: (o.minimap ?? o.rings.filter((r) => !(r.y0 > 2) && !(r.y1 < 1.2))).map(flat) })).filter((b) => b.parts.length),
   };
 }

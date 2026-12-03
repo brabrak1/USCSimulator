@@ -45,7 +45,13 @@ export function buildNewNorth({ layers, record, index }) {
 
   // The wing joining the south wing to Harris Hall: ordinary walls, flat roof
   const link = toScene(rectangle(LINK.x0, LINK.x1, LINK.z0, LINK.z1));
-  addWalls(layers, link, false, LINK.top, false, index, 0, '0101'); // its two long sides
+  // rectangle() runs z1 side, x1 side, z0 side, x0 side. The z0 side faces
+  // out; the z1 side and the x1 end stand above the 9 m courtyard block
+  // (below that they are inside, or drawn with the footprint); the x0 end
+  // is hidden against the south wing. (These once drew the two ends
+  // instead, leaving the outward long side undrawn behind its collision.)
+  addWalls(layers, link, false, LINK.top, false, index, 0, '0010');
+  addWalls(layers, link, false, LINK.top, false, index, REST, '1100');
   addFlatRoof(layers.roof, link, [], LINK.top, index);
 
   // The south wing. Its ends and back keep the ordinary walls...

@@ -103,7 +103,7 @@ export function createFollower(mover, world = {}) {
       // Some mapped lines run within a body's width of a wall, where the spot
       // ahead cannot be stood on. There, too, head for the next point of the route.
       if (world.collision) {
-        const free = world.collision.resolve(aim.x, aim.z, body);
+        const free = world.collision.resolve(aim.x, aim.z, body, s.y + 0.01, s.y + 1.75);
         if (Math.hypot(free.x - aim.x, free.z - aim.z) > 0.02) { direct = covered; directIndex = index; [tx, tz] = points[Math.min(points.length - 1, index + 1)]; offset = 0; }
       }
     }
