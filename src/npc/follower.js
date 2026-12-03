@@ -5,11 +5,21 @@
 // Progress is measured as meters covered along the route, not by touching
 // each point: the body aims at a spot a little way ahead on the line, so it
 // rounds corners smoothly and can never circle a point it has just missed.
+//
+// Two ways of walking the same route (population.js picks one per student):
+//   update  near the player: the mover, collision, sidesteps round people,
+//           easing off for sharp corners, stairs, and the end of the route
+//   glide   far away: the body slides along the route line itself at its own
+//           pace (the line was walk-tested when the network was built), with
+//           any sidestep fading out over a few meters. Switching back simply
+//           carries on from that point of the line: nothing is reset.
 
 const LOOK_AHEAD = 0.9; // meters ahead on the line that the body aims at
 const ARRIVE = 0.12; // close enough to the end to count as there
 const FADE = 5; // meters from either end of a route over which a sidestep fades away
 const TURN_RATE = 7; // how quickly the body turns to face where it is going
+const CORNER = 2.5; // meters before a sharp turn in the route where the body starts easing off
+const STAIR_PACE = 0.8; // share of the pace kept on a stair or a steep ramp
 
 // world: the same { collision, surfaces } the mover uses (only looked at, to aim sensibly)
 export function createFollower(mover, world = {}) {
@@ -22,6 +32,8 @@ export function createFollower(mover, world = {}) {
   let regains = 0, regainedAt = -9;
   let regain = 0, still = 0, keepToLine = -1; // seconds left of heading back to the line; seconds not moving at all; no sidestep before this many meters
   let direct = -1, directIndex = 0; // >= 0 while heading straight for the next point (see update)
+  let gliding = false, drift = 0; // gliding: see glide; drift: meters right of the line while gliding, fading out
+  let climbCheck = 0, climbing = false; // a stair or ramp just ahead (checked a few times a second)
 
   // points: [[x, z], ...] starting where the body stands. stopShort: meters before the last point to stop at.
   function start(route, { pace, stopShort = 0 }) {
@@ -32,7 +44,7 @@ export function createFollower(mover, world = {}) {
       starts.push(total); lengths.push(length); total += length;
     }
     total = Math.max(0, total - stopShort);
-    index = 0; going = true; regain = 0; regains = 0; regainedAt = -9; still = 0; keepToLine = -1; direct = -1; directIndex = 0; markX = s.x; markZ = s.z; speed = pace; covered = 0; mark = 0; stalled = 0; offset = 0; lateral = 0;
+    index = 0; going = true; gliding = false; drift = 0; climbCheck = 0; climbing = false; regain = 0; regains = 0; regainedAt = -9; still = 0; keepToLine = -1; direct = -1; directIndex = 0; markX = s.x; markZ = s.z; speed = pace; covered = 0; mark = 0; stalled = 0; offset = 0; lateral = 0;
   }
 
   // Where the body is relative to one stretch: how far along (0..1), and how far to its right
@@ -58,6 +70,7 @@ export function createFollower(mover, world = {}) {
   function update(dt, { slow = 1, sidestep = 0 } = {}) {
     if (!going) return 'arrived';
     if (lengths.length === 0) { finish(dt); return 'arrived'; }
+    if (gliding) { gliding = false; offset = drift; direct = -1; regain = 0; still = 0; } // back from gliding: on from the same point
     // Which stretch of the route the body is on: move on once past its end,
     // or once alongside the next one (cutting a corner, or doubling back)
     let here = along(index);
@@ -108,8 +121,8 @@ export function createFollower(mover, world = {}) {
       }
     }
     const dx = tx - s.x, dz = tz - s.z, reach = Math.hypot(dx, dz);
-    // Ease down near the end, and never ask for more than reaches the aim point
-    const pace = Math.min(speed * slow, Math.max(0.45, remaining * 2.5), dt > 0 ? reach / dt : 0);
+    // Ease down near the end, and never ask for more than reaches the aim point; ease off for a sharp turn just ahead, and on stairs
+    const pace = Math.min(speed * slow * easing(dt), Math.max(0.45, remaining * 1.8), dt > 0 ? reach / dt : 0);
     mover.step(dt, { x: dx, z: dz, speed: pace });
     still = pace > 0.3 && s.moved < pace * dt * 0.05 ? still + dt : 0; // asked to walk, and going nowhere
     if (reach > 0.05 && pace > 0.05) turnToward(Math.atan2(dx, dz), dt);
@@ -117,6 +130,57 @@ export function createFollower(mover, world = {}) {
     // Progress is meters gained along the route, or the body really getting
     // somewhere (working its way round a corner the line cuts close to)
     if (covered > mark + 0.25 || (regains < 2 && regain <= 0 && Math.hypot(s.x - markX, s.z - markZ) > 0.4)) { mark = covered; markX = s.x; markZ = s.z; stalled = 0; } else stalled += dt;
+    return 'walking';
+  }
+
+  // Share of the pace to keep: less before a sharp turn in the route (the sharper and nearer, the slower), and on a stair or steep ramp
+  function easing(dt) {
+    let keep = 1;
+    for (let i = index; i + 1 < lengths.length && starts[i + 1] - covered < CORNER; i++) {
+      const before = starts[i + 1] - covered;
+      if (before < 0) continue;
+      const [ax, az] = points[i], [bx, bz] = points[i + 1], [cx, cz] = points[i + 2];
+      const turn = Math.acos(Math.max(-1, Math.min(1, ((bx - ax) * (cx - bx) + (bz - az) * (cz - bz)) / (lengths[i] * lengths[i + 1]))));
+      if (turn < 0.6 || lengths[i + 1] < 0.4) continue; // gentle, or a tiny jog in the line
+      const slowest = Math.max(0.55, 1 - turn * 0.28);
+      keep = Math.min(keep, 1 - (1 - slowest) * Math.min(1, (CORNER - before) / (CORNER - 0.6)));
+    }
+    climbCheck -= dt;
+    if (climbCheck <= 0 && world.surfaces) {
+      climbCheck = 0.25;
+      const ahead = pointAt(Math.min(total, covered + 1));
+      climbing = Math.abs(world.surfaces.heightAt(ahead.x, ahead.z, s.y + 0.3, 0.45) - s.y) > 0.12;
+    }
+    return climbing ? Math.min(keep, STAIR_PACE) : keep;
+  }
+
+  // Far from the player: slide along the route line at the student's pace (see the top of this file). -> 'walking' | 'arrived'
+  function glide(dt) {
+    if (!going) return 'arrived';
+    if (lengths.length === 0) { going = false; s.moved = 0; return 'arrived'; }
+    if (!gliding) {
+      // From walking with the mover: on from the nearest point of the line, with any sidestep fading out
+      gliding = true;
+      const here = along(index);
+      covered = Math.max(covered, starts[index] + here.t * lengths[index]);
+      drift = Math.max(-1.2, Math.min(1.2, here.side));
+    }
+    const fromX = s.x, fromZ = s.z;
+    let left = speed * dt;
+    while (left > 1e-6 && covered < total) {
+      const step = Math.min(left, 0.5);
+      left -= step;
+      covered = Math.min(total, covered + step);
+      while (index + 1 < lengths.length && starts[index + 1] <= covered) index++;
+      drift *= Math.max(0, 1 - step * 0.8);
+      const p = pointAt(covered);
+      mover.glideTo(p.x - p.uz * drift, p.z + p.ux * drift);
+      dirX = p.ux; dirZ = p.uz;
+    }
+    s.moved = Math.hypot(s.x - fromX, s.z - fromZ);
+    lateral = drift; mark = covered; markX = s.x; markZ = s.z; stalled = 0; still = 0;
+    if (s.moved > 1e-4) turnToward(Math.atan2(dirX, dirZ), dt);
+    if (total - covered <= ARRIVE) { going = false; return 'arrived'; }
     return 'walking';
   }
 
@@ -129,8 +193,9 @@ export function createFollower(mover, world = {}) {
   function finish(dt) { going = false; mover.step(dt, {}); }
 
   return {
-    start, update,
+    start, update, glide,
     stop() { going = false; },
+    get gliding() { return gliding; },
     stand(dt) { mover.step(dt, {}); }, // a frame of standing still (gravity still applies)
     forgive() { stalled = 0; mark = covered; markX = s.x; markZ = s.z; },
     get active() { return going; },

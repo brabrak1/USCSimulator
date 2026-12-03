@@ -77,10 +77,11 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 // The first campus students (src/npc/, SPEC Phase 16c). Development switches:
 // add ?npc=0 to the address for none, or ?npc=5 for another number (0 to 12).
 export const NPC = {
-  count: 150,
-  // ?npc=few (or some, default, busy) picks one of these; ?npc=17 gives exactly that many
-  presets: { off: 0, few: 40, some: 80, default: 150, busy: 200 },
-  maxCount: 200, // the most ?npc= will make
+  count: 400,
+  // ?npc=light (or medium, default, stress) picks one of these; ?npc=17 gives exactly that many.
+  // 600 is a stress setting: it runs, but 400 is what the drawing and thinking budgets are tuned for.
+  presets: { off: 0, light: 100, medium: 200, default: 400, stress: 600 },
+  maxCount: 600, // the most ?npc= will make
   seed: 'trojans-2026', // the same seed always gives the same students
   rate: 5, // campus seconds per real second, as TIME.rate (the students' timetables are worked out with it)
   startHour: 16, // the campus time students start at when none is given
@@ -91,14 +92,20 @@ export const NPC = {
   minTrip: 45, maxTrip: 950, // meters; shorter or longer trips are not chosen
   localTrip: 210, // most trips are up to about this long; the rest go farther (each student has their own share)
   memory: 6, // destinations a student remembers having just visited
-  routeVariety: 0.22, // how much students differ over routes of nearly the same length (0 = everyone takes the shortest)
+  routeVariety: 0.3, // how much students differ over routes of nearly the same length (0 = everyone takes the shortest; no route is more than this share longer)
+  linger: 150, // campus seconds at most a student takes to pack up and go when a block ends with time to spare (each their own)
   tries: 4, // candidate destinations checked per request
   otherDoor: 0.35, // how often a student heads for a door of the building other than the nearest one
   spawnSpread: 110, // meters apart students start, where the campus has room
-  speed: [1.45, 1.95], // walking pace, meters per second; each student has their own
+  speed: [1.7, 2.5], // walking pace, meters per second; each student has their own, for life
+  // How paces are spread: most students between 2.0 and 2.2 m/s, fewer toward either end
+  // (a bell round `typical` of width `spread`, with a share `even` spread evenly over the whole range)
+  paceShape: { typical: 2.1, spread: 0.12, even: 0.14 },
   pause: [6, 24], // seconds spent at a destination (Phase 16c roaming; kept for the destination chooser's checks)
   firstPause: [0.5, 25],
-  routeInterval: 0.12, // seconds between route searches across the whole population
+  routeInterval: 0.08, // seconds between route searches across the whole population
+  searchBudget: 1.5, // milliseconds of route searching a frame may take (a second search runs only if the first was quick)
+  routeCache: 4000, // routes remembered (per student, start and end): every day repeats, so day two finds most of them
   slots: 6, // the most waiting spots at one arrival point (see src/npc/waiting.js)
   space: 0.9, // meters kept from other people when passing (between body centers)
   patience: 4, // seconds without progress before a student counts as blocked
@@ -110,13 +117,32 @@ export const NPC = {
   // Drawing cost. mergedFigures: each student is one drawn object with a skeleton (1 draw call, plus
   // 1 per shadow range when near) instead of about 14 separate parts. false = the old way, for comparison.
   mergedFigures: true,
-  shadowRange: 45, // meters from the viewpoint within which a student casts a shadow
+  shadowRange: 45, // meters from the player within which a student casts a shadow (the near band)
   fullShadowRange: 12, // nearer than this the shadow is the figure's own; farther, a plain stand-in of one box per body part
   fullShadows: 6, // at most this many students cast their own full shadow (the nearest)
   shadowBudget: 30, // and at most this many cast a shadow at all
-  fullAnimationRange: 70, // beyond this, joints are posed every other frame
-  thinkRange: 160, // meters from the viewpoint beyond which students outdoors think every third frame
-  drawRange: 320, // meters from the viewpoint beyond which a student is not drawn at all (a pixel or two tall)
+  // Distance bands (src/npc/visuals.js), in meters. Each band is entered at its distance and left only
+  // `out` meters farther on, so nobody flickers between two bands at a boundary.
+  //   near: the full figure, posed every frame, with shadows; thinking every frame (avoidance and all)
+  //   mid:  the same figure without lettering or shadow, posed every other frame (and not while out of view)
+  //   far:  one plain figure among all distant students in a single drawn object (crowd.js), fading in and out
+  //   beyond: nothing drawn; the student's day and walk still go on, cheaply (see `sim`)
+  detail: {
+    walk: { near: 45, mid: 100, far: 180, out: [5, 10, 12], prepare: 125, maxNear: 40, maxFigures: 90 }, // measured from the player
+    map: { near: 30, mid: 75, far: 650, out: [5, 10, 40], prepare: 95, maxNear: 16, maxFigures: 40 }, // measured from the camera
+  },
+  // Thinking cost: students within `full` meters of the player (or the map camera) walk with the full
+  // mover, collision and avoidance; they leave it only beyond `fullOut`. Everyone else glides along their
+  // checked route (the same line, at their own pace) and is checked against their day less often.
+  sim: { full: 115, fullOut: 130, nearEvery: 1, midEvery: 2, farEvery: 3, beyondEvery: 6, insideEvery: 8 },
+  figureCache: 110, // figures kept (hidden) for students who walked out of range, so coming back costs nothing
+  buildBudget: 1.6, // milliseconds a frame may spend making figures (a few parts at a time)
+  firstShows: 2, // figures that may be drawn for the first time in one frame (each is set up on the graphics card then)
+  jumpBuildBudget: 8, // ...for a moment after the player jumps across campus (map view to walk mode)
+  fadeTime: 0.6, // seconds a distant figure takes to fade in or out at the edge of the far band
+  midPoseEvery: 2, // frames between poses for figures in the middle band
+  // Asking a student where they are going (src/npc/conversation.js)
+  talk: { reach: 2.5, cone: 0.85, bubble: 5, walkAway: 4, longest: 8, again: 4, safeSearch: 6 },
 };
 
 export const START = { x: 20, z: 8, yaw: 2.65 };

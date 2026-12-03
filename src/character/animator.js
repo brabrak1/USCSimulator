@@ -28,7 +28,9 @@ const NAMES = ['thighL', 'thighR', 'kneeL', 'kneeR', 'armL', 'armR', 'elbowL', '
 // walkSpeed: the ground speed at which this character takes full walking
 // strides. The player strides out at WALK_SPEED; someone strolling more
 // slowly passes their own pace, so their legs still match the ground covered.
-export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
+// stride: (speed) => meters for two walking steps at that speed (campus students lengthen
+// their stride as they speed up); without it, a fixed walking stride of 1.45 m (the player).
+export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null } = {}) {
   let phase = 0; // where we are in the stride (one full turn = two steps)
   let amount = 0; // 0 standing ... 1 fully walking or running
   let gait = 0; // 0 walk ... 1 run
@@ -41,10 +43,11 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
   const ground = {}, airborne = {}, pose = {}, acted = {};
   // The activity being blended in (or out): act 0 = none ... 1 = fully in it
   let activity = null, act = 0, seated = 0, seatHeight = 0.475, wantSeated = 0;
+  let reach = 1; // how much longer than the player's the current walking stride is (wider leg and arm swing)
 
   function groundPose() {
     const p = phase, a = amount, g = gait;
-    const swing = mix(0.46, 0.82, g) * a;
+    const swing = mix(0.46 * reach, 0.82, g) * a;
     const crouch = landing > 0 ? landingDepth * Math.sin(Math.PI * clamp(landing / 0.3, 0, 1)) : 0;
     const breath = Math.sin(time * 1.7);
     for (const [side, q] of [['L', p], ['R', p + Math.PI]]) {
@@ -78,7 +81,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
   }
 
   // How far the hip sits above the ankle for a leg bent this way
-  const reach = (thigh, knee) => BODY.thigh * Math.cos(thigh) + BODY.shin * Math.cos(thigh - knee);
+  const legReach = (thigh, knee) => BODY.thigh * Math.cos(thigh) + BODY.shin * Math.cos(thigh - knee);
 
   // Seated legs: thighs forward along the seat, shins down to the floor.
   // hip: the hip joints' height above the floor (figure meters)
@@ -123,8 +126,11 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
     const moving = motion.grounded && speed > 0.25;
     amount = toward(amount, moving ? clamp(speed / walkSpeed, 0.35, 1) : 0, moving ? 9 : 7, dt);
     gait = toward(gait, clamp((speed - walkSpeed) / (RUN_SPEED - walkSpeed), 0, 1), 6, dt);
-    // The stride follows the ground actually covered: a walking stride is about 1.45 m, a running one 3 m
-    if (motion.grounded) phase += (motion.moved / mix(1.45, 3.0, gait)) * Math.PI * 2;
+    // The stride follows the ground actually covered: a walking stride is about 1.45 m (longer for a brisk
+    // student: see stride), a running one 3 m
+    const walkStride = stride ? stride(speed) : 1.45;
+    reach = clamp(walkStride / 1.45, 1, 1.35);
+    if (motion.grounded) phase += (motion.moved / mix(walkStride, 3.0, gait)) * Math.PI * 2;
     if (amount < 0.02 && !moving) phase = toward(phase, Math.round(phase / Math.PI) * Math.PI, 6, dt); // come to rest with feet together
     if (motion.landed) { landing = 0.3; landingDepth = clamp((motion.landingSpeed - 2) / 9, 0.12, 0.6); }
     landing = Math.max(0, landing - dt);
@@ -146,7 +152,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
     j.hipL.rotation.x = -pose.thighL; j.hipR.rotation.x = -pose.thighR;
     j.kneeL.rotation.x = pose.kneeL; j.kneeR.rotation.x = pose.kneeR;
     // Feet: the one carrying weight stays flat on the ground; the other may hang a little
-    const reachL = reach(pose.thighL, pose.kneeL), reachR = reach(pose.thighR, pose.kneeR);
+    const reachL = legReach(pose.thighL, pose.kneeL), reachR = legReach(pose.thighR, pose.kneeR);
     const flatL = air > 0.5 ? 0.35 : reachL >= reachR ? 1 : 0.55, flatR = air > 0.5 ? 0.35 : reachR >= reachL ? 1 : 0.55;
     j.ankleL.rotation.x = (pose.thighL - pose.kneeL) * flatL + (1 - flatL) * 0.25;
     j.ankleR.rotation.x = (pose.thighR - pose.kneeR) * flatR + (1 - flatR) * 0.25;

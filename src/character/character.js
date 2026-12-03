@@ -5,7 +5,8 @@
 //   person.group            add this to the scene; move and turn it as needed
 //   person.update(dt, motion)   motion = the state reported by player/mover.js
 import * as THREE from 'three';
-import { buildModel } from './model.js';
+import { buildModelSteps } from './model.js';
+import { runSteps } from './merged.js';
 import { createAnimator } from './animator.js';
 
 // Small things held in the hand (Phase 17): one shared shape and material for
@@ -21,11 +22,21 @@ function phoneShape() {
 
 export { DEFAULT_LOOK } from './model.js';
 
+// How long a campus student's walking stride is at a given speed (meters for
+// two steps, in the figure's own measure). People lengthen their stride as
+// they walk faster, and quicken it less: about 1.45 m at 1.4 m/s, 1.9 m at
+// 2.1 m/s, 2.1 m at 2.5 m/s, so a brisk student takes about 130 steps a minute.
+export const studentStride = (speed) => Math.min(2.25, Math.max(1.3, 0.62 + 0.6 * speed));
+
 // options.merged: one drawn object per figure instead of one per body part
 // (for the many campus students; see merged.js). Nothing else differs.
-export function createCharacter(look = {}, options = {}) {
-  const model = buildModel(look, options);
-  const animator = createAnimator(model.joints);
+// options.stride: (speed) => stride length, for a stride that lengthens with
+// speed (studentStride); without it the stride is the player's fixed one.
+export const createCharacter = (look = {}, options = {}) => runSteps(createCharacterSteps(look, options));
+// The same, a few parts at a time (see buildModelSteps)
+export function* createCharacterSteps(look = {}, options = {}) {
+  const model = yield* buildModelSteps(look, options);
+  const animator = createAnimator(model.joints, options.stride ? { stride: options.stride } : {});
   animator.update(0, { moved: 0, grounded: true, vy: 0 });
   // A taller or shorter figure is the same skeleton scaled, so its stride
   // covers proportionally more or less ground: the animation is told the

@@ -20,7 +20,19 @@
 // The blocked-way rules are those of the first version: no progress for a
 // while, stop and wait, carry on; a second failure, walk back the way they
 // came and plan again from there; after a few failures, a long rest.
+//
+// Detail: near the player a student walks with the mover, collision and
+// avoidance ('full'); far away they glide along the same checked route at the
+// same pace ('light'), which costs a fraction as much (population.js decides).
+//
+// Asked where they are going (listen): a walking student finds a safe place
+// to stop within a few meters (level ground, not on a stair, not in a
+// doorway or a passage too narrow to get round them), eases to a halt and
+// turns to the player; standing students turn; seated ones stay seated.
+// Nothing about the trip changes: the route, the progress along it, the
+// seat held, and the day all carry on when the player lets them go.
 import { blockAt, blockAfter, absolute, timeOfDay, DAY, MIN } from './schedule.js';
+import { hash01 } from './random.js';
 
 const DOOR_SPEED = 0.9; // meters a second through a doorway
 const SIT_TIME = 1.1; // seconds to sit down or stand up
@@ -42,8 +54,9 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
   let stumble = null; // { vx, vz, time, resume }
   let bumps = []; // campus times a seated student was bumped into lately
   let hidden = false;
+  let listening = null; // being asked where they are going: { x, z } of who asks, and how stopping is going
   let attempts = 0, progressMark = 0, failures = 0, lastNow = null, retryAt = -Infinity;
-  const counts = { trips: 0, late: 0, lateBy: 0, blocked: 0, noRoute: 0, turnedBack: 0, rests: 0, entered: 0, sat: 0, bumped: 0, standIns: 0, departures: 0 };
+  const counts = { trips: 0, late: 0, lateBy: 0, blocked: 0, noRoute: 0, turnedBack: 0, rests: 0, entered: 0, sat: 0, bumped: 0, standIns: 0, departures: 0, asked: 0 };
   const log = []; // the latest few things that happened, for the console
 
   const key = (block, day) => `${day}:${block.index}`;
@@ -109,7 +122,10 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
     const start = absolute(asked.day * DAY, asked.block.start);
     const block = doing?.block;
     const endHere = block && block.kind !== 'home' ? absolute(doing.day * DAY, block.end) : Infinity;
-    departAt = early ? now : Math.min(start - travel, endHere);
+    // With time to spare they do not all walk out the moment a class ends: each takes their own while to pack
+    // up and go (the same for a student and block every day), never so long that it makes them late
+    const linger = (settings.linger ?? 0) * hash01(`${id}/linger/${block?.index ?? -1}`) ** 1.5;
+    departAt = early ? now : Math.min(start - travel, endHere + linger);
     early = false;
     trip.due = start;
   }
@@ -229,9 +245,43 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
     return 'stumbling';
   }
 
+  // ---------- being asked where they are going (conversation.js) ----------
+  // from: { x, z } of the person asking (called again each frame while they talk, as they move)
+  function listen(from, now) {
+    if (!listening) {
+      listening = { x: from.x, z: from.z, startCovered: follower.covered, stopping: false, walkOn: false, ease: 1 };
+      counts.asked++;
+      note('is asked where they are going', now);
+    } else { listening.x = from.x; listening.z = from.z; }
+  }
+  // The player has gone, or the longest pause is over: back to what they were doing
+  function stopListening(now) {
+    if (!listening) return;
+    listening = null;
+    if (state === 'walking') follower.forgive(); // the pause is not a blockage
+    note('carries on', now);
+  }
+  // Is where a walking student stands a fair place to stop for a moment?
+  function safeToStop() {
+    const b = body, dx = me.dirX, dz = me.dirZ;
+    if (trip?.exit?.type === 'door' && follower.covered < 3) return false; // just out of a door
+    if (trip?.end?.type === 'door' && follower.remaining < 3) return false; // about to go in
+    if (trip?.end?.type === 'seat' && follower.remaining < 2) return false; // stepping in among the chairs
+    const open = (x, z) => spacing.open(x, z, b.y);
+    for (const k of [-0.7, 0.7]) if (!open(b.x + dx * k, b.z + dz * k)) return false; // level and clear a step either way: not on a stair or ramp
+    const rx = -dz, rz = dx; // room to get round them on one side at least
+    return open(b.x + rx * 0.9, b.z + rz * 0.9) || open(b.x - rx * 0.9, b.z - rz * 0.9);
+  }
+  function faceListener(dt, rate = 4) {
+    let turn = Math.atan2(listening.x - body.x, listening.z - body.z) - follower.heading;
+    turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
+    follower.heading += turn * Math.min(1, dt * rate);
+  }
+
   // ---------- each frame ----------
   // now: campus seconds; others: people nearby as { id, x, z, vx, vz, yields } (see spacing.js)
-  function update(dt, now, others) {
+  // detail: 'full' near the player, 'light' far away (see the top of this file)
+  function update(dt, now, others, detail = 'full') {
     // The clock moved by much more than this frame's worth (set by hand): plans made for the old time are dropped
     if (lastNow !== null && Math.abs(now - lastNow - dt * settings.rate) > 10 * MIN) rethink(now);
     lastNow = now;
@@ -248,24 +298,45 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
       return;
     }
     if (state === 'walking') {
+      if (detail === 'light' && !listening) {
+        waitingFor = null;
+        if (follower.glide(dt) === 'arrived') return trip.returning ? strand(now) : arrive(now);
+        return;
+      }
       me.x = body.x; me.y = body.y; me.z = body.z; me.lateral = follower.lateral;
       ({ x: me.dirX, z: me.dirZ } = follower.direction);
       const advice = spacing.advise(me, others, dt);
       waitingFor = advice.waitingFor;
+      if (listening) {
+        // Asked a question: walk on to a safe place to stop (a few meters at most), then ease to a halt and turn to them
+        if (!listening.stopping && !listening.walkOn) {
+          if (safeToStop()) listening.stopping = true;
+          else if (follower.covered - listening.startCovered > (settings.talk?.safeSearch ?? 6)) listening.walkOn = true; // a long stair: answer on the way
+        }
+        if (listening.stopping) {
+          listening.ease = Math.max(0, listening.ease - dt / 0.5);
+          if (listening.ease > 0.02) follower.update(dt, { ...advice, slow: Math.min(advice.slow, listening.ease) });
+          else { follower.stand(dt); body.moved = 0; }
+          if (listening.ease < 0.5) faceListener(dt);
+          return;
+        }
+      }
       if (follower.update(dt, advice) === 'arrived') return trip.returning ? strand(now) : arrive(now);
       if (attempts && follower.covered - progressMark > 3) { attempts = 0; reason = null; }
       if (follower.stalled > settings.patience) block(waitingFor ? `waiting for ${waitingFor}, who is in the way` : `no progress at (${body.x.toFixed(1)}, ${body.z.toFixed(1)}): something solid is in the way`, now);
       return;
     }
     if (state === 'blocked' || state === 'resting') {
-      follower.stand(dt);
+      if (detail === 'full') follower.stand(dt);
+      if (listening) faceListener(dt);
       timer -= dt;
       if (timer <= 0) { if (state === 'resting') attempts = 0; recover(now); }
       return;
     }
     if (state === 'standing') {
-      follower.stand(dt);
-      if (facing !== null) { let turn = facing - follower.heading; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2; follower.heading += turn * Math.min(1, dt * 2.5); }
+      if (detail === 'full') follower.stand(dt);
+      if (listening) faceListener(dt, 3);
+      else if (facing !== null) { let turn = facing - follower.heading; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2; follower.heading += turn * Math.min(1, dt * 2.5); }
     }
     if (state === 'seated' || state === 'inside' || state === 'standing' || state === 'idle') plan(now);
   }
@@ -273,7 +344,7 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
   // Doing a block: ask for the next trip in good time, and leave when it is time
   let leaveEarly = false;
   function plan(now) {
-    if (trip) { if (now >= departAt) depart(now); return; }
+    if (trip) { if (now >= departAt && !listening) depart(now); return; } // answering the player first
     if (pending || now < retryAt) return;
     let day = Math.floor(now / DAY), current = blockAt(schedule, now);
     // Arrived early for the next block (in the gap before it, or after leaving the last one early): that is the block now
@@ -320,7 +391,12 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
   }
 
   const api = {
-    id, number, record, schedule, traits, pace, chooser, update, place, placeWalking, assign, bump, errand,
+    id, number, record, schedule, traits, pace, chooser, update, place, placeWalking, assign, bump, errand, listen, stopListening,
+    get listening() { return !!listening; },
+    get halted() { return !!listening && (state !== 'walking' || (listening.stopping && listening.ease <= 0.02)); }, // stood still for the player
+    get gliding() { return follower.gliding; },
+    get covered() { return follower.covered; },
+    get remaining() { return follower.remaining; },
     get state() { return state; },
     get activity() { return activity; },
     get hidden() { return hidden; },
@@ -344,7 +420,7 @@ export function createAgent({ id, number, record, schedule, pace: given, random,
       if (here?.type === 'seat') seats.release(here.seat.id, id);
       if (here?.type === 'spot') trips.release({ ok: true, end: { type: 'spot', node: here.node } }, id);
       seats.releaseOwner(id);
-      follower.stop(); move = null; state = 'gone'; here = null; trip = null;
+      follower.stop(); move = null; state = 'gone'; here = null; trip = null; listening = null;
     },
   };
   return api;

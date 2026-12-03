@@ -14,7 +14,8 @@ export function createDebug(app) {
     get grass() { return app.campus?.grass; },
     get students() { return app.students; }, // the campus students (src/npc/): __debug.students.info()
     clock: app.clock, dayNight: app.dayNight, surroundings: app.surroundings, // campus time, the light, the corner map and place names
-    restartStudents: app.restartStudents, // __debug.restartStudents(25) or ('busy'): a new population of that size
+    get talk() { return app.campusStudents; }, // asking students where they are going: __debug.talk.ask(), .conversation, .speech
+    restartStudents: app.restartStudents, // __debug.restartStudents(250) or ('stress'): a new population of that size
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown
     checkTour(steps = 60) {

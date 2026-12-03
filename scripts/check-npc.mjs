@@ -1,7 +1,9 @@
 // Checks the campus students (src/npc/) without a browser: their identities,
-// daily schedules, the seats they use, the campus clock they keep to, how they
-// share paths and stairs, what happens when the player walks into them, and a
-// long stretch of a campus day with everyone on the real campus.
+// daily schedules and walking pace, the seats they use, the campus clock they
+// keep to, how they share paths and stairs, what happens when the player walks
+// into them, how they are drawn by distance (and keep going when not drawn),
+// asking one where they are going, and a long stretch of a campus day with
+// everyone on the real campus.
 // Run with: node scripts/check-npc.mjs   (part of npm run check; add --report for a summary)
 import { readFile, readdir } from 'node:fs/promises';
 import { loadWorld, readData } from './nav/world.mjs';
@@ -18,11 +20,14 @@ const { createFollower } = await import('../src/npc/follower.js');
 const { createSeats } = await import('../src/npc/seats.js');
 const { createDestinations } = await import('../src/npc/destinations.js');
 const { createCampusPlaces, makeSchedule, fingerprint, blockAt, describe, DAY, HOUR, MIN } = await import('../src/npc/schedule.js');
-const { studentId, studentLook, ORIGINAL_STUDENTS } = await import('../src/npc/roster.js');
+const { studentId, studentLook, studentPace, ORIGINAL_STUDENTS } = await import('../src/npc/roster.js');
 const { createMover } = await import('../src/player/mover.js');
 const { createCollision } = await import('../src/controls/collision.js');
 const { createStudent } = await import('../src/character/student.js');
-const { createCharacter } = await import('../src/character/character.js');
+const { createCharacter, studentStride } = await import('../src/character/character.js');
+const { createVisuals, NEAR, MID, FAR, NONE } = await import('../src/npc/visuals.js');
+const { createConversation } = await import('../src/npc/conversation.js');
+const { readableName } = await import('../src/npc/intent.js');
 const { sharedCounts } = await import('../src/character/parts.js');
 const { furnitureSeats, createFurniture } = await import('../src/furniture.js');
 const { NPC, TIME, PLAYER } = await import('../src/config.js');
@@ -44,20 +49,45 @@ function run(population, start, seconds, { player = null, each = () => {}, rate 
 const at = (hour) => hour * HOUR;
 
 // ---------- who the students are ----------
-check('150 students by default; presets off, few, some, default, busy; at most 200', NPC.count === 150 && JSON.stringify(NPC.presets) === JSON.stringify({ off: 0, few: 40, some: 80, default: 150, busy: 200 }) && NPC.maxCount === 200);
+check('400 students by default; presets off, light, medium, default, stress; at most 600', NPC.count === 400 && JSON.stringify(NPC.presets) === JSON.stringify({ off: 0, light: 100, medium: 200, default: 400, stress: 600 }) && NPC.maxCount === 600);
 check('the campus clock runs at five times real time, and the students keep to the same rate', TIME.rate === 5 && NPC.rate === 5);
-check('student ids are stable and readable, two digits at least', studentId(7) === 'student-07' && studentId(41) === 'student-41' && studentId(150) === 'student-150');
-const looks = Array.from({ length: 200 }, (_, i) => studentLook(NPC.seed, i + 1));
-check('every student has their own appearance, the same every time it is asked for', looks.every((r, i) => JSON.stringify(r) === JSON.stringify(studentLook(NPC.seed, i + 1))) && new Set(looks.map((r) => JSON.stringify(r.options))).size === 200);
+check('student ids are stable and readable, two digits at least', studentId(7) === 'student-07' && studentId(41) === 'student-41' && studentId(150) === 'student-150' && studentId(600) === 'student-600');
+const looks = Array.from({ length: 600 }, (_, i) => studentLook(NPC.seed, i + 1));
+check('every one of 600 students has their own appearance, the same every time it is asked for', looks.every((r, i) => JSON.stringify(r) === JSON.stringify(studentLook(NPC.seed, i + 1))) && new Set(looks.map((r) => JSON.stringify(r.options))).size === 600);
 check('the original 40 come from appearance generator 1, the rest from the newest', looks.slice(0, ORIGINAL_STUDENTS).every((r) => r.generator === 1) && looks.slice(ORIGINAL_STUDENTS).every((r) => r.generator === 2));
+
+// ---------- walking pace ----------
+const paceOf = (n) => studentPace(NPC.seed, n, NPC).pace;
+{
+  const paces = Array.from({ length: 600 }, (_, i) => paceOf(i + 1)), share = (f) => paces.filter(f).length / paces.length;
+  const mean = paces.reduce((a, b) => a + b, 0) / paces.length;
+  check('walking speeds run from 1.7 to 2.5 m/s', NPC.speed[0] === 1.7 && NPC.speed[1] === 2.5 && paces.every((v) => v >= 1.7 && v <= 2.5));
+  check('most students walk at 2.0 to 2.2 m/s, fewer at either end', share((v) => v >= 2 && v <= 2.2) >= 0.5 && share((v) => v < 1.8) >= 0.02 && share((v) => v < 1.8) <= 0.08 && share((v) => v > 2.4) >= 0.02 && share((v) => v > 2.4) <= 0.08 && Math.abs(mean - 2.1) < 0.04, `${(share((v) => v >= 2 && v <= 2.2) * 100).toFixed(0)}% in 2.0-2.2, ${(share((v) => v < 1.8) * 100).toFixed(1)}% under 1.8, ${(share((v) => v > 2.4) * 100).toFixed(1)}% over 2.4, mean ${mean.toFixed(2)}`);
+  check('a student\'s pace is their own: the same every time, and differing between students', paces.every((v, i) => v === paceOf(i + 1)) && new Set(paces).size >= 595, `${new Set(paces).size} different`);
+  // Stride grows with pace, so the steps a second stay natural (about two a second) at every speed
+  const cadence = [1.7, 1.9, 2.1, 2.3, 2.5].map((v) => (2 * v) / studentStride(v));
+  check('stride lengthens with speed and steps stay between 1.9 and 2.5 a second', [1.7, 1.9, 2.1, 2.3, 2.5].every((v, i, l) => !i || studentStride(v) > studentStride(l[i - 1])) && cadence.every((c) => c >= 1.9 && c <= 2.5), cadence.map((c) => c.toFixed(2)).join(' '));
+  // The figure's legs: one full stride cycle for every studentStride meters walked, and a wider swing when faster
+  const strideOf = (pace) => {
+    const figure = createStudent(studentLook(NPC.seed, 41), { merged: true, stride: studentStride });
+    figure.setWalkSpeed?.(pace);
+    const hip = figure.group.getObjectByName('hipL'); let last = null, crossings = [], swing = 0, walked = 0;
+    for (let i = 0; i < 600; i++) { figure.update(DT, { moved: pace * DT, grounded: true, vy: 0 }); walked += pace * DT; const r = hip.rotation.x; if (i > 60) { swing = Math.max(swing, Math.abs(r)); if (last !== null && last < 0 && r >= 0) crossings.push(walked); } last = r; }
+    figure.dispose();
+    return { length: (crossings.at(-1) - crossings[0]) / (crossings.length - 1), swing };
+  };
+  const slow = strideOf(1.7), fast = strideOf(2.5);
+  check('a walking figure\'s legs cover the ground they move over (no sliding feet)', Math.abs(slow.length / studentStride(1.7) - 1) < 0.06 && Math.abs(fast.length / studentStride(2.5) - 1) < 0.06, `${slow.length.toFixed(2)} for ${studentStride(1.7).toFixed(2)}, ${fast.length.toFixed(2)} for ${studentStride(2.5).toFixed(2)}`);
+  check('...with a longer swing of the legs at a faster pace', fast.swing > slow.swing * 1.05, `${slow.swing.toFixed(3)} vs ${fast.swing.toFixed(3)}`);
+  report.push(`pace: ${(share((v) => v >= 2 && v <= 2.2) * 100).toFixed(0)}% at 2.0-2.2 m/s, ${(share((v) => v < 1.8) * 100).toFixed(1)}% under 1.8, ${(share((v) => v > 2.4) * 100).toFixed(1)}% over 2.4, mean ${mean.toFixed(2)}; stride ${slow.length.toFixed(2)} m at 1.7, ${fast.length.toFixed(2)} m at 2.5`);
+}
 
 // ---------- schedules ----------
 const placesPool = createDestinations(navigation, campus, createSpacing(campus, {}).open, NPC);
 const seatGroups = new Map(); for (const s of furnitureSeats()) { if (!seatGroups.has(s.group)) seatGroups.set(s.group, []); seatGroups.get(s.group).push(s); }
 const places = createCampusPlaces(placesPool.pool, seatGroups);
-const paceOf = (n) => { const { createRandom } = randomModule; return createRandom(`${NPC.seed}/behavior/${n}`).between(NPC.speed); };
 const randomModule = await import('../src/npc/random.js');
-const schedules = Array.from({ length: 200 }, (_, i) => makeSchedule(i + 1, NPC.seed, places, { pace: paceOf(i + 1), rate: NPC.rate }));
+const schedules = Array.from({ length: 600 }, (_, i) => makeSchedule(i + 1, NPC.seed, places, { pace: paceOf(i + 1), rate: NPC.rate }));
 const kinds = (s, k) => s.blocks.filter((b) => b.kind === k);
 const shapeProblems = [];
 for (const s of schedules) {
@@ -73,16 +103,16 @@ for (const s of schedules) {
   if (why.length) shapeProblems.push(`${n}: ${why.join(', ')}`);
 }
 check('every day has home or arrival at both ends, 2 to 4 classes, a meal, 1 or 2 study periods, a break, and an evening or departure', shapeProblems.length === 0, shapeProblems.slice(0, 5).join(' | '));
-check('no two of 200 days are the same', new Set(schedules.map(fingerprint)).size === 200);
+check('no two of 600 days are the same', new Set(schedules.map(fingerprint)).size === 600);
 // The same timetable moved by some minutes would have the same blocks in the same places for the same lengths
 const shifted = (s) => s.blocks.slice(1, -1).map((b) => `${b.kind}|${b.end - b.start}|${b.where.id ?? b.where.group}|${b.activity}`).join(';');
 const offsets = (s) => s.blocks.slice(1, -1).map((b, i, list) => (i ? b.start - list[i - 1].start : 0)).join();
-check('no day is another day moved by a few minutes', new Set(schedules.map(shifted)).size === 200 && new Set(schedules.map((s) => `${kinds(s, 'class').map((b) => b.where.id).join()}|${offsets(s)}`)).size === 200);
+check('no day is another day moved by a few minutes', new Set(schedules.map(shifted)).size === 600 && new Set(schedules.map((s) => `${kinds(s, 'class').map((b) => b.where.id).join()}|${offsets(s)}`)).size === 600);
 check('a student has the same day whatever the population size, and on every reload', makeSchedule(7, NPC.seed, places, { pace: paceOf(7), rate: NPC.rate }).blocks.map(describe).join() === schedules[6].blocks.map(describe).join());
 check('students keep their own preferences (what they eat, where they study, who they sit with)', new Set(schedules.map((s) => JSON.stringify([s.traits.meal, s.traits.study, s.traits.breakSpot, s.traits.evening, s.traits.company]))).size >= 30);
 // Feasibility on the real network: between blocks in two buildings (or outdoor places), the gap is long enough for the actual route at the student's own pace
 let gaps = 0; const tight = [];
-for (const s of schedules.slice(0, 150)) {
+for (const s of schedules) {
   const pace = paceOf(s.number);
   for (let i = 1; i < s.blocks.length; i++) {
     const a = s.blocks[i - 1], b = s.blocks[i];
@@ -96,7 +126,7 @@ for (const s of schedules.slice(0, 150)) {
   }
 }
 check('every gap between two places is long enough to walk the real route at the student\'s pace', tight.length === 0, `${tight.length} of ${gaps}: ${tight.slice(0, 3).join(' | ')}`);
-report.push(`schedules: 200 distinct days; ${gaps} walks between buildings checked against real routes`);
+report.push(`schedules: 600 distinct days; ${gaps} walks between buildings checked against real routes`);
 
 // ---------- seats ----------
 const seatList = furnitureSeats();
@@ -194,7 +224,7 @@ check('table chairs face their table; benches are for resting and the phone', se
   check(`all ${NPC.count} students are placed at 4 p.m.`, placed === NPC.count);
   check('at 4 p.m. some are indoors, some seated, some walking, as their days say', states.inside >= 30 && states.seated >= 5 && states.walking >= 5, JSON.stringify(states));
   check('everyone indoors is where their day has them (or home when it is full)', agents.filter((a) => a.state === 'inside').every((a) => { const b = blockAt(a.schedule, at(16)); return a.here.id === b.where.id || a.here.id === a.schedule.home.id || a.trip; }));
-  check('nobody starts near the player, overlapping someone, or inside a building', shown.every((a) => gap(a.body, you) >= NPC.spawnClearance.player - 0.01 && (a.state === 'seated' || !world.collision.isInsideBuilding(a.body.x, a.body.z)) && shown.every((o) => o === a || gap(a.body, o.body) >= 0.5)));
+  check('nobody starts near the player, overlapping someone, or inside a building', shown.every((a) => gap(a.body, you) >= NPC.spawnClearance.player - 0.01 && (a.state === 'seated' || !world.collision.isInsideBuilding(a.body.x, a.body.z, a.body.y)) && shown.every((o) => o === a || gap(a.body, o.body) >= 0.5)));
   const onSeats = agents.filter((a) => a.state === 'seated').map((a) => a.here.seat.id);
   check('nobody starts on a seat someone else has', new Set(onSeats).size === onSeats.length && onSeats.every((id, i) => afternoon.seats.holder(id) === agents.filter((a) => a.state === 'seated')[i].id));
   const night = make(NPC.count); night.spawn({ time: at(26) });
@@ -221,7 +251,7 @@ check('table chairs face their table; benches are for resting and the phone', se
   const after = departures() - mid, perStudent = Math.max(...population.agents.map((a) => a.counts.departures));
   check('when the clock is moved forward, nobody teleports', jumps === 0, `${jumps} jumps`);
   check('...students notice and walk to where they should be now, each leaving once', after >= 20 && perStudent <= 6, `${after} departures; most by one student ${perStudent}`);
-  check('...and nobody is left holding a seat they are not using or walking to', population.agents.every((a) => population.seats.held(a.id).every((id) => a.here?.seat?.id === id || a.trip?.end.seat?.id === id)));
+  check('...and nobody is left holding a seat they are not using or walking to (or sitting down on, or getting up from)', population.agents.every((a) => ['sitting', 'rising'].includes(a.state) || population.seats.held(a.id).every((id) => a.here?.seat?.id === id || a.trip?.end.seat?.id === id)));
   population.dispose();
   const late = make(NPC.count); late.spawn({ time: at(23.3) });
   let after24 = 0; const seen = new Map();
@@ -235,10 +265,11 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
 {
   const START = 8, HOURS = 10, population = make(NPC.count);
   population.spawn({ time: at(START) });
-  const agents = population.agents;
-  const last = new Map(agents.map((a) => [a.id, { x: a.body.x, z: a.body.z, hidden: a.hidden, t: 0, mx: a.body.x, mz: a.body.z }]));
+  const agents = population.agents, byId = new Map(agents.map((a) => [a.id, a]));
+  const last = new Map(agents.map((a) => [a.id, { x: a.body.x, z: a.body.z, hidden: a.hidden, t: 0, mx: a.body.x, mz: a.body.z, departures: a.counts.departures, here: a.here?.id ?? null }]));
+  const departures = []; // { time, from }: who set off from where, and when
   let jumps = 0, insideSolid = 0, lowest = 0, highest = 0, doubles = 0, close = 0, samples = 0, frames = 0, worst = 0, cost = 0, aboveGround = new Set();
-  const stranded = new Set(), following = new Map(), byHour = {}, heap = [];
+  const stranded = new Set(), following = new Map(), byHour = {}, heap = [], cached = [];
   global.gc?.(); const heapStart = process.memoryUsage().heapUsed;
   run(population, at(START), HOURS * 720, { each(t, time) {
     frames++;
@@ -246,6 +277,8 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
       const l = last.get(a.id), b = a.body;
       if (!a.hidden && !l.hidden && gap(b, l) > a.pace * DT * 1.6 + 0.05 && !['leaving', 'entering', 'sitting', 'rising', 'stumbling'].includes(a.state)) jumps++;
       l.x = b.x; l.z = b.z; l.hidden = a.hidden;
+      if (a.counts.departures !== l.departures) { l.departures = a.counts.departures; if (l.here) departures.push({ time, from: l.here }); }
+      l.here = a.here?.id ?? l.here;
       if (!a.hidden) { lowest = Math.min(lowest, b.y); highest = Math.max(highest, b.y); if (b.y > 0.5 && a.state === 'walking') aboveGround.add(a.id); }
     }
     if (frames % 30) return; // once a real second
@@ -254,7 +287,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
     for (const a of agents) {
       const b = a.body, l = last.get(a.id);
       if (a.state === 'seated') { if (on.has(a.here.seat.id)) doubles++; on.add(a.here.seat.id); }
-      if (!a.hidden && !['sitting', 'seated', 'rising', 'entering', 'leaving'].includes(a.state) && world.collision.isInsideBuilding(b.x, b.z)) insideSolid++;
+      if (!a.hidden && !['sitting', 'seated', 'rising', 'entering', 'leaving'].includes(a.state) && world.collision.isInsideBuilding(b.x, b.z, b.y)) insideSolid++; // at their own height: a terrace over a building is open ground
       if (['walking', 'blocked', 'resting'].includes(a.state)) { if (gap(b, { x: l.mx, z: l.mz }) > 1) { l.mx = b.x; l.mz = b.z; l.t = t; } else if (t - l.t > 300) stranded.add(a.id); } else { l.mx = b.x; l.mz = b.z; l.t = t; }
     }
     // Close passes, and walking on someone's heels
@@ -263,12 +296,12 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
       let leader = null;
       for (const h of population.nearby(g.body.x, g.body.z)) {
         if (h.id <= g.id || h.id === 'the player') continue;
-        const o = population.agents.find((x) => x.id === h.id); if (!o || o.hidden || Math.abs(o.body.y - g.body.y) > 1) continue;
+        const o = byId.get(h.id); if (!o || o.hidden || Math.abs(o.body.y - g.body.y) > 1) continue;
         if (gap(o.body, g.body) < 0.45) close++;
       }
       if (g.state !== 'walking') continue;
       for (const h of population.nearby(g.body.x, g.body.z)) {
-        const o = population.agents.find((x) => x.id === h.id); if (!o || o === g || o.state !== 'walking') continue;
+        const o = byId.get(h.id); if (!o || o === g || o.state !== 'walking') continue;
         const dx = o.body.x - g.body.x, dz = o.body.z - g.body.z, d = Math.hypot(dx, dz);
         if (d < 2.2 && (dx * Math.sin(g.heading) + dz * Math.cos(g.heading)) / d > 0.9 && Math.cos(o.heading - g.heading) > 0.9) { leader = o.id; break; }
       }
@@ -277,7 +310,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
     }
     const bucket = Math.floor((time % DAY) / 120) * 120, states = population.info().states; // two-minute buckets, summed
     const sum = (byHour[bucket] ??= { n: 0 }); sum.n++; for (const [k, v] of Object.entries(states)) sum[k] = (sum[k] ?? 0) + v;
-    if (samples % 720 === 0) { global.gc?.(); heap.push(process.memoryUsage().heapUsed); }
+    if (samples % 720 === 0) { global.gc?.(); heap.push(process.memoryUsage().heapUsed); cached.push(population.trips.routeCache.size); }
   } });
   const infos = population.info().students, sum = (k) => infos.reduce((n, i) => n + (i[k] || 0), 0);
   const trips = sum('trips'), lateTrips = sum('late'), blocks = agents.map((a) => a.schedule.blocks.filter((b) => b.start < at(START + HOURS) && b.end > at(START)).length);
@@ -294,10 +327,23 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
   check('students climb stairs to terraces on their way about campus', aboveGround.size >= 5, `${aboveGround.size}`);
   check('two students rarely come within 0.45 m of each other', close <= samples * 0.05, `${close} in ${samples} samples`);
   // The first hours fill route and seat caches (a three-day run levels off on the first day and stays flat after);
-  // what matters is that growth dies away rather than keeping pace with the day
+  // what matters is that growth dies away rather than keeping pace with the day. With hundreds of students the
+  // route cache (bounded at NPC.routeCache plans, 4 to 8 kB each with their routes) is still filling late in the
+  // first day, so what it added is allowed for. (Two days with 400: 83 to 123 MB over the first day as the cache
+  // fills, then 123.3 to 124.0 MB over the whole second day.)
   const step = heap.slice(1).map((h, i) => h - heap[i]), early = step.slice(0, 3).reduce((a, b) => a + b, 0), lateGrowth = step.slice(-3).reduce((a, b) => a + b, 0);
+  const cacheGrowth = cached.length > 3 ? (cached.at(-1) - cached.at(-4)) * 8000 : 0;
   if (!global.gc) console.log('  (memory not checked: run with node --expose-gc, as npm run check does)');
-  else check('memory levels off over the day instead of growing with it', heap.length < 7 || (lateGrowth < early / 2 && lateGrowth < 4e6), heap.map((h) => (h / 1e6).toFixed(1)).join(' '));
+  else check('memory levels off over the day instead of growing with it (apart from the bounded route cache)', heap.length < 7 || (lateGrowth - cacheGrowth < early / 2 && lateGrowth - cacheGrowth < 4e6), `${heap.map((h) => (h / 1e6).toFixed(1)).join(' ')} MB; route cache ${cached.join(' ')}`);
+  check('the route cache stays within its limit', cached.every((n) => n <= NPC.routeCache));
+  // Leaving independently: students who finish in the same place at the same time do not all set off together
+  departures.sort((a, b) => a.time - b.time);
+  let together = 0, groups = 0;
+  for (let i = 0; i < departures.length; i++) {
+    let n = 1; for (let j = i + 1; j < departures.length && departures[j].time - departures[i].time <= 5; j++) if (departures[j].from === departures[i].from) n++;
+    together = Math.max(together, n); if (n >= 3) groups++;
+  }
+  check('students leave on their own: never more than four from one place within the same real second', together <= 4 && departures.length >= NPC.count * 2, `${together} at most; ${groups} times three or more, of ${departures.length} departures`);
   // The day has a shape: crowds between classes, full tables at lunch, quiet evenings indoors
   const avg = (fromH, toH, key) => { const list = Object.entries(byHour).filter(([h]) => +h >= at(fromH) - 1e-6 && +h < at(toH) - 1e-6).map(([, l]) => l); return list.reduce((n, s) => n + (s[key] ?? 0), 0) / Math.max(1, list.reduce((n, s) => n + s.n, 0)); };
   // Hour-long classes end at ten to; the ten minutes before that are the middle of a class for most
@@ -306,7 +352,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
   check('tables are busier at lunch than first thing in the morning', avg(12, 13.5, 'seated') > avg(8, 9, 'seated') * 1.5, `${avg(12, 13.5, 'seated').toFixed(1)} vs ${avg(8, 9, 'seated').toFixed(1)}`);
   check('route searches stay in proportion to trips', population.info().searches <= trips * 1.3 + NPC.count, `${population.info().searches} for ${trips}`);
   report.push(`${HOURS} campus hours from ${START}:00, ${NPC.count} students: ${trips} trips, ${lateTrips} late, ${sum('blocked')} blockages, ${sum('turnedBack')} turned back, ${sum('sat')} sat down, ${sum('entered')} went indoors`);
-  report.push(`walking at class changes ${change.toFixed(1)}, during classes ${during.toFixed(1)}; seated at lunch ${avg(12, 13.5, 'seated').toFixed(1)}, early morning ${avg(8, 9, 'seated').toFixed(1)}; close passes ${close}; longest following ${longestFollow} s; heap ${heap.map((h) => (h / 1e6).toFixed(0)).join(' ')} MB`);
+  report.push(`walking at class changes ${change.toFixed(1)}, during classes ${during.toFixed(1)}; seated at lunch ${avg(12, 13.5, 'seated').toFixed(1)}, early morning ${avg(8, 9, 'seated').toFixed(1)}; close passes ${close}; longest following ${longestFollow} s; most leaving one place within a real second ${together}; heap ${heap.map((h) => (h / 1e6).toFixed(0)).join(' ')} MB; route cache ${population.trips.routeCache.size} (${population.trips.routeCache.hits} reused)`);
   check('every trip to a building ends at one of its verified doors', agents.every((a) => a.here?.type !== 'building' || a.schedule.blocks.some((b) => b.where.id === a.here.id) || a.here.id === a.schedule.home.id));
   population.dispose();
   check('removing the population gives back every seat and waiting spot', population.seats.reserved === 0 && population.destinations.pool.every((p) => p.arrivals.every((n) => population.destinations.waiting.occupied(n) === 0)));
@@ -389,7 +435,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
     let held = 0;
     for (let i = 0; i < 60; i++) { const back = step(player, mover, { x: wallCase.ux, z: wallCase.uz, speed: PLAYER.runSpeed ?? 6 }, true); if (back && Math.hypot(back.x, back.z) > 0.001) held++; }
     const p = world.collision.resolve(a.body.x, a.body.z, 0.3, 0.01, 1.7);
-    check('a student against a wall is never pushed into it; the player is held back instead', Math.hypot(p.x - a.body.x, p.z - a.body.z) < 0.01 && held > 0 && gap(player, a.body) > 0.45, `${held} frames held, ${gap(player, a.body).toFixed(2)} m apart`);
+    check('a student against a wall is never pushed into it; the player is held back instead', Math.hypot(p.x - a.body.x, p.z - a.body.z) < 0.01 && held > 0 && gap(player, a.body) > 0.45, `${held} frames held, ${gap(player, a.body).toFixed(2)} m apart; the student ${a.state}: ${a.log.slice(-3).join(' | ')}`);
     check('...and the pushed-back player is never put inside a wall either', (() => { const q = world.collision.resolve(player.x, player.z, PLAYER.radius ?? 0.3, player.y + 0.01, player.y + 1.7); return Math.hypot(q.x - player.x, q.z - player.z) < 0.02; })());
   } else check('a wall to push against was found', false);
   // At the edge of the Tutor terrace: never pushed off it
@@ -434,15 +480,26 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
 // ---------- figures: stable looks, one drawn object each, clean removal ----------
 {
   const scene = new THREE.Scene();
-  const population = createPopulation({ world: campus, navigation, scene, count: 6 });
+  const population = createPopulation({ world: campus, navigation, scene, count: 30 });
   population.spawn({ time: at(11.5) });
-  const records = population.agents.map((a) => JSON.stringify(a.record)), groups = population.students.map((s) => s.character.group);
+  // Figures are made only for students near the player: the player keeps close to the first student who is out of doors
+  const followed = population.agents.find((a) => !a.hidden) ?? population.agents[0];
+  const near = () => ({ x: followed.body.x + 3, y: followed.body.y, z: followed.body.z });
+  const records = population.agents.map((a) => JSON.stringify(a.record));
   population.setVisible(true);
-  run(population, at(11.5), 600);
-  check('appearance records and figures are unchanged after a morning of trips, seats and going indoors', population.agents.every((a, i) => JSON.stringify(a.record) === records[i]) && population.students.every((s, i) => s.character.group === groups[i] && s.character.group.parent === scene) && population.agents.some((a) => a.counts.trips >= 1));
-  check('figures follow their bodies', population.students.every(({ agent, character }) => agent.hidden || Math.abs(character.group.position.x - agent.body.x) < 1e-6));
-  check('table props appear only for students seated at tables', (() => { const props = scene.children.filter((c) => /^table /.test(c.name)); return props.length === 4; })());
-  const one = population.students[0].character, record = population.agents[0].record;
+  run(population, at(11.5), 2, { player: near });
+  const mine = population.studentOf(followed), group = mine.character?.group;
+  let drift = 0, lost = 0, wrongBand = 0; const closest = new Map();
+  run(population, at(11.5) + 2 * NPC.rate, 600, { player: near, each() {
+    const c = mine.character; if (!followed.hidden && c && c.group.parent === scene) drift = Math.max(drift, Math.abs(c.group.position.x - followed.body.x)); if (!followed.hidden && !(c && c.group.parent === scene)) lost++;
+    for (const s of population.students) { closest.set(s, Math.min(closest.get(s) ?? Infinity, s.away)); if (s.figure?.attached && s.away > NPC.detail.walk.mid + NPC.detail.walk.out[1]) wrongBand++; }
+  } });
+  const figured = population.students.filter((s) => s.character);
+  check('full figures are made only for students who come near the player, and are in the scene only while near', !!group && figured.every((s) => closest.get(s) <= NPC.detail.walk.prepare + 1) && wrongBand === 0 && figured.length < population.students.length, `${figured.length} figures; ${wrongBand} frames with one in the scene too far away`);
+  check('appearance records are unchanged after a morning of trips, seats and going indoors', population.agents.every((a, i) => JSON.stringify(a.record) === records[i]) && population.agents.some((a) => a.counts.trips >= 1));
+  check('a student close by keeps the same figure all morning, and it follows their body', mine.character?.group === group && drift < 1e-6 && lost === 0, `drift ${drift}, ${lost} frames without a figure`);
+  check('table props are drawn as one object per kind of thing', scene.children.filter((c) => /^table /.test(c.name)).length === 4);
+  const one = mine.character, record = followed.record;
   const parts = createStudent(record), merged = createStudent(record, { merged: true });
   const drawn = (figure) => { let n = 0; figure.group.traverse((o) => { if (o.isMesh && o.visible && o.name !== 'lettering') n++; }); return n; };
   const corners = (figure) => { let n = 0; figure.group.traverse((o) => { if (o.isMesh && o.name !== 'lettering' && o.name !== 'shadow stand-in' && o.name !== 'phone') n += o.geometry.attributes.position.count; }); return n; };
@@ -456,17 +513,193 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
   merged.merged.setShadow('full'); const full = [merged.merged.body.castShadow, merged.merged.shadow.visible];
   merged.merged.setShadow('simple'); const simple = [merged.merged.body.castShadow, merged.merged.shadow.visible];
   check('near and far shadows switch as told', full.join() === 'true,false' && simple.join() === 'false,true');
-  const keeper = createStudent(population.agents[0].record), player = createCharacter();
+  const keeper = createStudent(followed.record), player = createCharacter();
   let freedShared = 0;
   for (const figure of [keeper, player]) figure.group.traverse((o) => { if (o.isMesh) { o.geometry.addEventListener('dispose', () => freedShared++); o.material.addEventListener('dispose', () => freedShared++); } });
   const shared = JSON.stringify(sharedCounts());
   population.dispose(); parts.dispose(); merged.dispose();
-  check('removing the population takes its figures and props out of the scene', scene.children.length === 0 && population.students.length === 0);
+  check('removing the population takes its figures, the distant crowd and the props out of the scene', scene.children.length === 0 && population.students.length === 0);
   check('nothing shared with other characters is freed', freedShared === 0 && JSON.stringify(sharedCounts()) === shared);
   population.update(DT, { time: at(12) }); // harmless after removal
   const before = JSON.stringify(sharedCounts());
-  for (let i = 0; i < 3; i++) { const p = createPopulation({ world: campus, navigation, scene, count: 3 }); p.spawn({ time: at(12) }); run(p, at(12), 5); p.dispose(); }
+  for (let i = 0; i < 3; i++) { const p = createPopulation({ world: campus, navigation, scene, count: 3 }); p.spawn({ time: at(12) }); p.setVisible(true); run(p, at(12), 5, { player: () => ({ ...p.agents[0].body }) }); p.dispose(); }
   check('repeated making and removing does not grow the shared shapes or leave figures behind', JSON.stringify(sharedCounts()) === before && scene.children.length === 0);
+}
+
+// ---------- drawn by distance (visuals.js), with stand-in students and figures ----------
+{
+  const scene = new THREE.Scene();
+  let made = 0;
+  const makeSteps = function* () { made++; yield; const group = new THREE.Group(); group.add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial())); return { group, look: { scale: 1 }, merged: null, update() {}, setActivity() {}, setWalkSpeed() {}, dispose() { group.removeFromParent(); } }; };
+  const stand = (n, x, z = 0) => ({ agent: { id: studentId(n), number: n, record: studentLook(NPC.seed, n), body: { x, y: 0, z, moved: 0, grounded: true, vy: 0 }, heading: 0, pace: 2.1, state: 'walking', hidden: false, moving: true } });
+  const visuals = createVisuals({ scene, makeSteps, settings: NPC, capacity: 700 });
+  const frames = (list, n = 1, focus = { x: 0, y: 0, z: 0 }, mode = 'walk', visible = true) => { for (let i = 0; i < n; i++) visuals.update(list, { focus, mode, visible, dt: DT, time: 0 }); };
+  const W = NPC.detail.walk;
+  const spread = [10, 44, 60, 99, 120, 170, 200, 400].map((d, i) => stand(i + 1, d));
+  frames(spread, 60);
+  check('each distance has its kind of figure: full near, full but simpler in the middle, plain far off, none beyond', spread.map((s) => s.band).join() === [NEAR, NEAR, MID, MID, FAR, FAR, NONE, NONE].join() && spread.slice(0, 4).every((s) => s.figure?.attached) && spread.slice(4).every((s) => !s.figure?.attached) && visuals.crowd.count === 2, spread.map((s) => s.band).join());
+  check('no full figure is made for a student only to be hidden: none beyond the preparing distance', !spread[6].figure && !spread[7].figure && made <= 5, `${made} made`);
+  check('a student just inside the far band is prepared a full figure before reaching the middle one', !!spread[4].figure && spread[4].away < W.prepare);
+  // Hysteresis: a band is entered at its distance and left a few meters farther out
+  const walker = spread[1], path = [];
+  for (const x of [44, 48, 51, 47, 44.5, 99, 108, 111, 101, 99.5, 179, 190, 193, 185, 179.5]) { walker.agent.body.x = x; frames(spread, 2); path.push(walker.band); }
+  check('bands are left a few meters beyond where they are entered, so nobody flickers on a boundary', path.join() === [NEAR, NEAR, MID, MID, NEAR, MID, MID, FAR, FAR, MID, FAR, FAR, NONE, NONE, FAR].join(), path.join());
+  // Walking away and back: the figure is kept, not made again
+  walker.agent.body.x = 20; frames(spread, 30);
+  const kept = walker.figure, madeBefore = made;
+  walker.agent.body.x = 150; frames(spread, 10); const away = walker.figure?.attached;
+  walker.agent.body.x = 20; frames(spread, 10);
+  check('a figure is kept out of the scene after its student walks away, and used again when they come back', away === false && walker.figure === kept && walker.figure.attached && made === madeBefore);
+  // Fading in at the far edge
+  const fader = stand(30, 400); const list = [...spread, fader]; frames(list, 2);
+  fader.agent.body.x = 170; frames(list, 1); const first = fader.fade; frames(list, 30);
+  check('a plain figure fades in where it comes into view instead of appearing at once', first > 0 && first < 0.2 && fader.fade === 1, `${first} then ${fader.fade}`);
+  // Indoors: gone at once
+  fader.agent.hidden = true; frames(list, 1);
+  check('a student who goes indoors is drawn no more, at once', fader.band === NONE && fader.fade === 0);
+  // A crowd close by: the nearest keep full figures, within the limits; new ones join a few at a time
+  const crowd = Array.from({ length: 120 }, (_, i) => stand(100 + i, 2 + (i % 12) * 1.5, Math.floor(i / 12) * 1.5));
+  let mostNew = 0, prior = visuals.stats().attached;
+  for (let i = 0; i < 120; i++) { frames(crowd, 1); const st = visuals.stats(); mostNew = Math.max(mostNew, st.attached - prior); prior = st.attached; }
+  const st = visuals.stats();
+  check('in a crowd, full figures stay within the limits (40 near, 90 in all); the rest are drawn plainly', st.near <= W.maxNear && st.near + st.mid <= W.maxFigures && st.near + st.mid >= 60 && st.far + st.near + st.mid === 120, JSON.stringify({ near: st.near, mid: st.mid, far: st.far }));
+  check('a few new figures join the scene in a frame, not all of them at once', mostNew <= NPC.firstShows, `${mostNew} in one frame`);
+  check('kept figures stay within the limit', visuals.stats().figures <= NPC.figureCache, `${visuals.stats().figures}`);
+  // Map view: its own distances and a smaller limit
+  frames(crowd, 60, { x: 0, y: 40, z: 0 }, 'map');
+  const mapped = visuals.stats();
+  check('map view has its own, smaller limits on full figures', mapped.near <= NPC.detail.map.maxNear && mapped.near + mapped.mid <= NPC.detail.map.maxFigures && mapped.far + mapped.near + mapped.mid === 120, JSON.stringify({ near: mapped.near, mid: mapped.mid, far: mapped.far }));
+  frames(crowd, 1, { x: 0, y: 0, z: 0 }, 'walk', false);
+  check('nothing is drawn while students are not to be seen', visuals.stats().near + visuals.stats().mid + visuals.stats().far === 0 && visuals.shown.length === 0);
+  visuals.dispose();
+  check('taking the figures away leaves nothing in the scene', scene.children.length === 0);
+}
+
+// ---------- far from the player: a simpler way of walking, still on the way ----------
+{
+  const population = make(NPC.count); population.spawn({ time: at(11.83) });
+  let time = at(11.83);
+  // The player stands somewhere; most students are beyond the full-detail distance
+  const spot = population.agents.find((a) => !a.hidden && a.state === 'standing') ?? population.agents[0];
+  let player = { x: spot.body.x + 2, y: spot.body.y, z: spot.body.z };
+  const tick = () => { time += DT * NPC.rate; population.update(DT, { player, time }); };
+  for (let i = 0; i < 30; i++) tick();
+  const light = population.students.filter((s) => s.detail === 'light' && s.agent.state === 'walking' && s.agent.remaining > 150).slice(0, 12).map((s) => s.agent);
+  const startCovered = new Map(light.map((a) => [a.id, { covered: a.covered, trip: a.trip, at: { x: a.body.x, z: a.body.z } }]));
+  // (frames since a student last moved: distant students move every few frames, by the time owed since their last turn)
+  const last = new Map(population.agents.map((a) => [a.id, { x: a.body.x, z: a.body.z, hidden: a.hidden, frames: NPC.sim.beyondEvery }])); let jumps = 0, off = 0, buried = 0;
+  const watch = () => { for (const a of population.agents) { const l = last.get(a.id); l.frames++; if (a.hidden || l.hidden) { l.hidden = a.hidden; l.x = a.body.x; l.z = a.body.z; l.frames = NPC.sim.insideEvery; continue; } const d = gap(a.body, l); if (d > 0) { if (d > a.pace * DT * l.frames * 1.6 + 0.05 && !['leaving', 'entering', 'sitting', 'rising', 'stumbling'].includes(a.state)) jumps++; l.x = a.body.x; l.z = a.body.z; l.frames = 0; } } };
+  for (let i = 0; i < 20 * 30; i++) { tick(); watch(); for (const a of light) { if (a.hidden || a.state !== 'walking') continue; if (world.collision.isInsideBuilding(a.body.x, a.body.z, a.body.y)) off++; if (Math.abs(world.surfaces.heightAt(a.body.x, a.body.z, a.body.y + 0.3) - a.body.y) > 0.1) buried++; } }
+  const progress = light.filter((a) => startCovered.get(a.id).trip === a.trip && a.state === 'walking').map((a) => (a.covered - startCovered.get(a.id).covered) / (a.pace * 20));
+  check('students far from the player are simulated more simply: most are, and they think less often', light.length >= 8 && population.stats.fullDetail < population.stats.thinking, `${light.length} distant walkers; ${population.stats.fullDetail} of ${population.stats.thinking} thinking in full`);
+  check('...and still walk their route at their own pace', progress.length >= 5 && progress.every((p) => p > 0.8 && p < 1.05), progress.map((p) => p.toFixed(2)).join(' '));
+  check('...on the ground, never through a building', off === 0 && buried === 0, `${off} inside, ${buried} off the ground`);
+  // The player comes close to one of them: they go on from where they were, simulated in full again
+  const subject = light.find((a) => a.state === 'walking' && a.remaining > 60);
+  const before = { trip: subject.trip, covered: subject.covered, remaining: subject.remaining };
+  player = { x: subject.body.x - Math.sin(subject.heading) * 25, y: subject.body.y, z: subject.body.z - Math.cos(subject.heading) * 25 };
+  let fullAgain = false;
+  for (let i = 0; i < 10 * 30; i++) { tick(); watch(); if (population.studentOf(subject).detail === 'full') fullAgain = true; }
+  check('coming close to a distant student brings them back to full detail without a jump, on the same trip, further along', fullAgain && jumps === 0 && (subject.trip === before.trip ? subject.covered > before.covered : subject.counts.trips > 0) && !world.collision.isInsideBuilding(subject.body.x, subject.body.z, subject.body.y), `${jumps} jumps; covered ${before.covered.toFixed(1)} -> ${subject.covered.toFixed(1)}`);
+  report.push(`distant students: ${light.length} watched walking ${progress.map((p) => p.toFixed(2)).join('/')} of their pace; ${population.stats.fullDetail} of ${population.stats.thinking} thinking in full in the last frame`);
+  population.dispose();
+}
+
+// ---------- asking a student where they are going ----------
+{
+  const population = make(NPC.count); population.spawn({ time: at(11.83) });
+  let time = at(11.83) + 0;
+  const talk = createConversation(NPC.talk);
+  let player = { x: 0, y: 0, z: 0 }, yaw = 0, enabled = true;
+  const tick = () => { time += DT * NPC.rate; population.update(DT, { player, time }); return talk.update(DT, { population, player, facing: yaw, enabled }); };
+  const yawTo = (from, to) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  const place = (agent, distance, side = 0) => { const h = agent.heading + side; player = { x: agent.body.x + Math.sin(h) * distance, y: agent.body.y, z: agent.body.z + Math.cos(h) * distance }; yaw = yawTo(player, agent.body); };
+  for (let i = 0; i < 60; i++) tick();
+  const openAround = (a) => [0, 1, 2, 3, 4, 5, 6, 7].every((k) => { const x = a.body.x + Math.cos(k * 0.785) * 3, z = a.body.z + Math.sin(k * 0.785) * 3; return Math.abs(world.surfaces.heightAt(x, z, a.body.y + 0.3) - a.body.y) < 0.03 && !world.collision.isInsideBuilding(x, z, a.body.y); });
+  const lonely = (a) => population.nearby(a.body.x, a.body.z).filter((h) => h.id !== a.id && h.id !== 'the player').every((h) => gap(h, a.body) > 4);
+  const stander = population.agents.find((a) => a.state === 'standing' && openAround(a) && lonely(a));
+  check('a student standing on open ground was found to ask', !!stander);
+  // Who is offered: the student in front, within reach, not behind the player, not too far, never in map view
+  place(stander, 2); let view = tick();
+  const offered = view.target === stander && view.prompt;
+  yaw += Math.PI; view = tick(); const behind = view.target;
+  place(stander, 3); view = tick(); const far = view.target;
+  place(stander, 2); enabled = false; view = tick(); const inMap = view.target || view.prompt; enabled = true;
+  check('the prompt offers the student the player faces within 2.5 m, and nobody behind, farther, or in map view', offered && behind === null && far === null && !inMap, `${!!offered} ${behind?.id} ${far?.id} ${!!inMap}`);
+  // Never through a wall: a student just outside a building, the player just inside its wall
+  const touches = (x, z) => { const p = world.collision.resolve(x, z, 0.3, 0.01, 1.7); return Math.hypot(p.x - x, p.z - z) > 0.005; };
+  let wall = null;
+  for (const a of population.agents) { if (a.hidden || a.state !== 'standing' || Math.abs(a.body.y) > 0.03) continue; for (let k = 0; k < 8 && !wall; k++) { const ux = Math.cos(k * 0.785), uz = Math.sin(k * 0.785); for (let d = 0.5; d < 3; d += 0.05) { const x = a.body.x + ux * d, z = a.body.z + uz * d; if (touches(x, z)) { if (world.collision.isInsideBuilding(x + ux * 0.8, z + uz * 0.8)) wall = { a, x: x + ux * 0.8, z: z + uz * 0.8, d: d + 0.8 }; break; } } } if (wall) break; }
+  if (wall && wall.d < 2.5) { player = { x: wall.x, y: 0, z: wall.z }; yaw = yawTo(player, wall.a.body); check('never offered through a wall', population.talkTarget(player, yaw, () => true) !== wall.a); }
+  else { // a standing student, and a stand-in wall between them and the player
+    const blocking = { ...world, collision: { ...world.collision, raycast: () => 0.5 } };
+    const p2 = createPopulation({ world: { ...blocking, bounds: BOUNDS }, navigation, count: 40, makeCharacter: null }); p2.spawn({ time: at(11.83) });
+    const s2 = p2.agents.find((a) => a.state === 'standing'); const pl = { x: s2.body.x + 1.5, y: s2.body.y, z: s2.body.z };
+    check('never offered through a wall', !!s2 && p2.talkTarget(pl, yawTo(pl, s2.body), () => true) === null); p2.dispose();
+  }
+  // Asking a walking student: a truthful answer, a safe stop, facing the player, then on their way with nothing lost
+  const names = population.names;
+  const walkerOf = (taken = []) => population.agents.find((a) => a.state === 'walking' && a.trip && !taken.includes(a) && a.remaining > 40 && population.studentOf(a).detail === 'full' && openAround(a) && lonely(a));
+  const walker = walkerOf();
+  check('a walking student on open ground was found to ask', !!walker);
+  place(walker, 2.2); view = tick();
+  const trip = walker.trip, covered = walker.covered, seatHeld = trip.end.type === 'seat' ? trip.end.seat.id : null;
+  const expected = trip.end.type === 'door' ? names.building(trip.end.building) : trip.end.type === 'seat' ? names.seats(trip.end.seat.group) : names.place(trip.end.place);
+  const asked = view.target === walker && talk.ask();
+  const answer = talk.view().bubble;
+  check('asked, a walking student says where they are really going, by its readable name', asked && answer?.kind === 'going' && (expected ? answer.text === `I'm going to ${expected}.` : /^I'm going to /.test(answer.text)) && !/usc\/|place\/|_/.test(answer.text), answer?.text);
+  let halted = null, facing = 99, bubbleEnds = null, pauseEnds = null, again = null;
+  for (let t = 0; t < 9; t += DT) {
+    if (Math.abs(t - 2) < DT / 2) again = talk.ask(); // asking again does nothing
+    place(walker, Math.max(1.6, gap(player, walker.body)), 0); // the player stays close and keeps facing them
+    player = { ...player }; view = tick();
+    if (walker.halted && halted === null) halted = t;
+    if (walker.halted) facing = Math.abs(Math.atan2(Math.sin(walker.heading - Math.atan2(player.x - walker.body.x, player.z - walker.body.z)), Math.cos(walker.heading - Math.atan2(player.x - walker.body.x, player.z - walker.body.z))));
+    if (!view.bubble && bubbleEnds === null) bubbleEnds = t;
+    if (!walker.listening && pauseEnds === null) pauseEnds = t;
+  }
+  const safe = halted !== null && openAround(walker);
+  check('...stops within a couple of seconds, somewhere safe (level, open, not in a doorway), and turns to the player', halted !== null && halted < 2.5 && safe && facing < 0.35, `halted after ${halted?.toFixed(2)} s, facing off by ${facing.toFixed(2)}`);
+  check('the bubble stays about five seconds', bubbleEnds !== null && Math.abs(bubbleEnds - NPC.talk.bubble) < 0.1, `${bubbleEnds?.toFixed(2)} s`);
+  check('asking again while they answer gives no second bubble and no longer pause', again === false && pauseEnds !== null && pauseEnds <= NPC.talk.longest + 0.1, `paused ${pauseEnds?.toFixed(2)} s`);
+  for (let i = 0; i < 90; i++) { place(walker, 1.8, 0); tick(); }
+  check('...and goes on afterwards on the same trip, from where they stopped, keeping any seat they were walking to', !walker.listening && (walker.trip === trip ? walker.covered > covered : walker.counts.trips > 0) && (!seatHeld || population.seats.holder(seatHeld) === walker.id), `covered ${covered.toFixed(1)} -> ${walker.covered.toFixed(1)}`);
+  // Walking away ends it at once; asking someone else lets the first go; a mode change ends everything
+  const second = walkerOf([walker]);
+  place(second, 2.2); tick(); talk.ask();
+  player = { x: second.body.x + 4.5 * Math.sin(second.heading + 1.2), y: second.body.y, z: second.body.z + 4.5 * Math.cos(second.heading + 1.2) }; view = tick();
+  check('walking more than 4 m away ends the conversation at once', talk.active === null && !second.listening && !view.bubble);
+  const third = walkerOf([walker, second]), fourth = population.agents.find((a) => a.state === 'standing' && a !== stander && lonely(a));
+  let switched = false;
+  if (third && fourth) {
+    place(third, 2.2); tick(); talk.ask();
+    place(fourth, 2); view = tick();
+    switched = view.target === fourth && talk.ask() && !third.listening && fourth.listening && talk.active.agent === fourth;
+  }
+  check('asking someone else lets the first student go; only one answers at a time', switched);
+  talk.clear();
+  check('leaving walking mode ends any conversation', talk.active === null && !(fourth?.listening));
+  // Seated students say what they are doing there, and stay on their seat
+  const sitter = population.agents.find((a) => a.state === 'seated');
+  if (sitter) {
+    const seat = sitter.here.seat.id;
+    player = { x: sitter.body.x + Math.sin(sitter.here.seat.facing) * 1.4, y: sitter.body.y, z: sitter.body.z + Math.cos(sitter.here.seat.facing) * 1.4 }; yaw = yawTo(player, sitter.body);
+    const said = population.describe(sitter);
+    check('a seated student says what they are doing there, truthfully, and keeps their seat', said.kind === 'doing' && /^I'm (studying|eating|taking a break|hanging out)/.test(said.text) && population.seats.holder(seat) === sitter.id, said.text);
+  } else check('a seated student was found to ask', false);
+  check('readable place names: no codes, "the" where English wants it', readableName('Ronald Tutor Campus Center (TCC)') === 'the Ronald Tutor Campus Center' && readableName('Doheny Memorial Library') === 'Doheny Memorial Library' && readableName('Usc Village') === 'the USC Village');
+  report.push(`asking: "${answer?.text}" — stopped after ${halted?.toFixed(2)} s; bubble ${bubbleEnds?.toFixed(2)} s; pause ${pauseEnds?.toFixed(2)} s`);
+  population.dispose();
+}
+
+// ---------- the largest population ----------
+{
+  const population = make(NPC.presets.stress); population.spawn({ time: at(12) });
+  let doubles = 0;
+  run(population, at(12), 60, { each() { const on = new Set(); for (const a of population.agents) if (a.state === 'seated') { if (on.has(a.here.seat.id)) doubles++; on.add(a.here.seat.id); } } });
+  check(`all ${NPC.presets.stress} students of the stress setting are placed and keep to their days`, population.students.length === NPC.presets.stress && doubles === 0 && population.agents.some((a) => a.counts.trips > 0), `${population.students.length} placed`);
+  report.push(`stress setting: ${population.students.length} students placed at noon; ${JSON.stringify(population.info().states)}`);
+  population.dispose();
 }
 
 { // The code keeps to itself: no keyboard, pointer, or camera

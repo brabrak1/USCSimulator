@@ -18,6 +18,20 @@ export function createTrips({ navigation, world, destinations, seats, spacing, s
   const area = destinations.area;
   const level = (x, z, from = Infinity) => world.surfaces?.heightAt(x, z, from, 0.45) ?? 0;
   const profileFor = (agent) => ({ ...navigation.WALKER, weight: agent.chooser.weight });
+  // Routes are remembered per student, start and end: a student's leanings never change and every day
+  // repeats, so the same trip tomorrow needs no search. The oldest are forgotten first.
+  const cache = new Map(), limit = settings.routeCache ?? 4000;
+  const refKey = (ref) => (typeof ref === 'string' ? ref : ref.node ? `n:${ref.node}` : `${ref.x},${ref.z}`);
+  let hits = 0, misses = 0;
+  function findRoute(agent, from, to) {
+    const key = `${agent.id}|${refKey(from)}|${refKey(to)}`;
+    let found = cache.get(key);
+    if (found) { cache.delete(key); cache.set(key, found); hits++; return found; }
+    found = navigation.route(from, to, profileFor(agent));
+    misses++;
+    if (found.ok) { cache.set(key, found); if (cache.size > limit) cache.delete(cache.keys().next().value); }
+    return found;
+  }
 
   // Network points by grid square (for a student standing off the network)
   const grid = new Map();
@@ -85,18 +99,18 @@ export function createTrips({ navigation, world, destinations, seats, spacing, s
   function endOf(agent, block, random, start) {
     const w = block.where;
     if (w.type === 'door') { // one particular door (development and checks)
-      const route = navigation.route(start.ref, w.id, profileFor(agent));
+      const route = findRoute(agent, start.ref, w.id);
       if (!route.ok) return { failed: route };
       return { route, end: { type: 'door', door: w.id, building: w.building, to: threshold(w.id).to }, suffix: [] };
     }
     if (w.type === 'building') {
-      let route = navigation.route(start.ref, w.id, profileFor(agent));
+      let route = findRoute(agent, start.ref, w.id);
       if (!route.ok) return { failed: route };
       // People do not all use the nearest door: sometimes another verified door, if it is not much farther
       const dest = destinations.pool.byId.get(w.id);
       if (dest?.doors?.length > 1 && random.next() < settings.otherDoor) {
         const door = dest.doors[Math.floor(random.next() * dest.doors.length)];
-        if (doors.get(door).node !== route.to.node) { const other = navigation.route(start.ref, door, profileFor(agent)); if (other.ok && other.distance <= route.distance * 1.3 + 25) route = other; }
+        if (doors.get(door).node !== route.to.node) { const other = findRoute(agent, start.ref, door); if (other.ok && other.distance <= route.distance * 1.3 + 25) route = other; }
       }
       const door = route.to.door, t = threshold(door);
       return { route, end: { type: 'door', door, building: w.id, to: t.to }, suffix: [] };
@@ -107,19 +121,19 @@ export function createTrips({ navigation, world, destinations, seats, spacing, s
         const activity = seats.groups.get(group)?.some((s) => s.activities.includes(block.activity)) ? block.activity : 'sit-phone';
         const found = seats.choose(group, activity, agent.id, random, { prefer: agent.traits.company ? 'company' : null });
         if (!found) continue;
-        const route = navigation.route(start.ref, { node: found.access.node }, profileFor(agent));
+        const route = findRoute(agent, start.ref, { node: found.access.node });
         if (!route.ok) { seats.release(found.seat.id, agent.id); continue; }
         return { route, end: { type: 'seat', seat: found.seat, access: found.access, activity }, suffix: found.access.path.slice(1) };
       }
       return null; // every seat taken or out of reach: the caller finds somewhere to stand instead
     }
     // An outdoor place: a waiting spot at one of its arrival points
-    const route = navigation.route(start.ref, w.id, profileFor(agent));
+    const route = findRoute(agent, start.ref, w.id);
     if (!route.ok) return { failed: route };
     let spot = destinations.waiting.claim(route.to.node, agent.id);
     if (!spot) {
       const place = navigation.places.find((p) => p.id === w.id);
-      for (const node of place?.arrivals ?? []) { if (node === route.to.node) continue; spot = destinations.waiting.claim(node, agent.id); if (spot) { const other = navigation.route(start.ref, { node }, profileFor(agent)); if (other.ok) return { route: other, end: { type: 'spot', node, spot, place: w.id }, suffix: [[spot.x, spot.z]] }; destinations.waiting.release(node, agent.id); spot = null; } }
+      for (const node of place?.arrivals ?? []) { if (node === route.to.node) continue; spot = destinations.waiting.claim(node, agent.id); if (spot) { const other = findRoute(agent, start.ref, { node }); if (other.ok) return { route: other, end: { type: 'spot', node, spot, place: w.id }, suffix: [[spot.x, spot.z]] }; destinations.waiting.release(node, agent.id); spot = null; } }
     }
     if (!spot) return null;
     return { route, end: { type: 'spot', node: route.to.node, spot, place: w.id }, suffix: [[spot.x, spot.z]] };
@@ -206,5 +220,5 @@ export function createTrips({ navigation, world, destinations, seats, spacing, s
     return null;
   }
 
-  return { plan, release, placeFor, threshold, nearestNode };
+  return { plan, release, placeFor, threshold, nearestNode, get routeCache() { return { size: cache.size, hits, misses }; } };
 }

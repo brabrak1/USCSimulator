@@ -22,11 +22,12 @@ const HELP_HTML = `
       <p><b>Shift</b> sprint</p>
       <p><b>Space</b> jump</p>
       <p><b>V</b> third / first person</p>
+      <p><b>E</b> ask a student where they're going</p>
       <p><b>Esc</b> release pointer (click to look again)</p>
     </div>
   </div>
   <p class="both"><b>Tab</b> switch map / walk &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
-  <p class="both">One real second is one campus minute. The clock stops while this help is open.</p>
+  <p class="both">Campus time runs five times as fast as real time. The clock stops while this help is open.</p>
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 

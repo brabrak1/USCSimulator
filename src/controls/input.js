@@ -8,15 +8,19 @@ export const KEYS = {
   right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
-  flyUp: ['KeyE'],
+  flyUp: ['KeyE'], // map view
   flyDown: ['KeyQ'],
+  interact: ['KeyE'], // walk mode: ask the student you face where they are going
   toggleMode: ['Tab'],
   toggleView: ['KeyV'],
   help: ['KeyH'],
   minimap: ['KeyM'], // show or hide the corner map
   minimapSize: ['KeyN'], // larger or smaller corner map
 };
-const ACTION_OF = new Map(Object.entries(KEYS).flatMap(([action, codes]) => codes.map((code) => [code, action])));
+// A key can stand for more than one action when they never apply together (E flies up in map view
+// and asks a student a question in walk mode)
+const ACTIONS_OF = new Map();
+for (const [action, codes] of Object.entries(KEYS)) for (const code of codes) { if (!ACTIONS_OF.has(code)) ACTIONS_OF.set(code, []); ACTIONS_OF.get(code).push(action); }
 
 const held = new Set(); // key codes held down
 const pressed = new Set(); // actions pressed since last asked
@@ -31,16 +35,17 @@ function typing(event) {
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (event) => {
     if (typing(event) || suspended) return;
-    const action = ACTION_OF.get(event.code);
-    if (action && !event.repeat && !held.has(event.code)) pressed.add(action);
+    if (!event.repeat && !held.has(event.code)) for (const action of ACTIONS_OF.get(event.code) ?? []) pressed.add(action);
     held.add(event.code);
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
   window.addEventListener('blur', () => clearInput());
 }
 
-// The action a key event stands for (null when typing in a field, or for an unused key)
-export const actionFor = (event) => (typing(event) ? null : ACTION_OF.get(event.code) ?? null);
+// The action a key event stands for (null when typing in a field, or for an unused key); the first, where it has several
+export const actionFor = (event) => (typing(event) ? null : ACTIONS_OF.get(event.code)?.[0] ?? null);
+// Every action a key event stands for
+export const actionsFor = (event) => (typing(event) ? [] : ACTIONS_OF.get(event.code) ?? []);
 
 // True while any key of the action is held
 export const isHeld = (action) => !suspended && KEYS[action].some((code) => held.has(code));

@@ -36,7 +36,8 @@ const SHAPES = {
   drink: () => merge([cup(0.033, 0.04, 0.14, 0, 0.07, 0, '#F2EFE6'), cup(0.041, 0.041, 0.03, 0, 0.12, 0, '#5C3D27')]),
 };
 
-export function createProps(scene) {
+// prepare(mesh): lighting for each kind (shadows on the table things, like everything else)
+export function createProps(scene, prepare = null) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
   const meshes = {};
   for (const [name, make] of Object.entries(SHAPES)) {
@@ -44,6 +45,7 @@ export function createProps(scene) {
     mesh.name = `table ${name}s`; mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true;
     meshes[name] = mesh;
     scene.add(mesh);
+    prepare?.(mesh);
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   return {
@@ -61,6 +63,7 @@ export function createProps(scene) {
       }
       for (const [kind, mesh] of Object.entries(meshes)) { mesh.count = used[kind]; mesh.instanceMatrix.needsUpdate = true; }
     },
+    meshes: Object.values(meshes),
     dispose() { for (const mesh of Object.values(meshes)) { mesh.removeFromParent(); mesh.geometry.dispose(); } material.dispose(); },
   };
 }

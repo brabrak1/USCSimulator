@@ -14,8 +14,18 @@ const SHADOW_FIT = 0.9; // each box is a little smaller than its part, so the sh
 
 const PAD = 0.45; // meters added round the standing figure, so a swinging arm or a stride is never culled
 
+// Runs a list of steps (a generator) to the end and gives back what it returns
+export function runSteps(steps) {
+  let result = steps.next();
+  while (!result.done) result = steps.next();
+  return result.value;
+}
+
 // model: what buildModel() returned, built with bones for joints and not yet posed
-export function mergeFigure(model) {
+export const mergeFigure = (model) => runSteps(mergeFigureSteps(model));
+// The same, a few parts at a time: it pauses (yields) between parts, so the
+// campus can make a figure over several frames without a long one (visuals.js)
+export function* mergeFigureSteps(model) {
   const { group } = model;
   const scale = group.scale.x;
   group.scale.setScalar(1);
@@ -35,7 +45,10 @@ export function mergeFigure(model) {
   const skinIndex = new Uint8Array(total * 4), skinWeight = new Uint8Array(total * 4);
   const p = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3();
   let at = 0;
+  let done = 0;
   for (const part of parts) {
+    if (done && done % 4 === 0) yield;
+    done++;
     const g = part.geometry, joint = bones.indexOf(part.parent);
     turn.getNormalMatrix(part.matrixWorld);
     for (let i = 0; i < g.attributes.position.count; i++, at++) {
@@ -56,6 +69,7 @@ export function mergeFigure(model) {
   geometry.boundingSphere.radius += PAD;
   geometry.computeBoundingBox();
   geometry.boundingBox.expandByScalar(PAD);
+  yield;
 
   // The shadow stand-in: a box round each part
   const boxes = new THREE.BufferGeometry(), corners = [], owners = [], faces = [];

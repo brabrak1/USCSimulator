@@ -14,7 +14,7 @@ import { addAerialOverlay } from './aerial-overlay.js';
 import { createCharacter } from './character/character.js';
 import { createMapControls } from './controls/map-controls.js';
 import { createWalkControls } from './controls/walk-controls.js';
-import { actionFor, suspendInput, clearInput } from './controls/input.js';
+import { actionsFor, suspendInput, clearInput } from './controls/input.js';
 import { createHud } from './ui/hud.js';
 import { createIntro } from './ui/intro.js';
 import { createTour } from './tour.js';
@@ -33,7 +33,7 @@ let state = 'loading';
 // ---------- campus time (clock.js) ----------
 // One clock for the whole campus. It runs only while the visitor is exploring:
 // not behind the loading screen or the menu, not while help is open, and not
-// while the browser tab is hidden. Development: ?time=21.5 and ?timescale=600.
+// while the browser tab is hidden. Development: ?time=21.5 and ?timescale=60.
 const clock = createClock({
   startHour: query.has('time') ? Number(query.get('time')) || 0 : TIME.startHour,
   rate: query.has('timescale') ? Number(query.get('timescale')) || TIME.rate : TIME.rate,
@@ -83,7 +83,7 @@ const hud = createHud({
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
-    if (open) clock.pause('help'); else clock.resume('help');
+    if (open) { clock.pause('help'); students.quiet(); } else clock.resume('help');
     suspendInput(open);
     if (open && document.pointerLockElement === canvas) document.exitPointerLock();
     updateHint();
@@ -167,8 +167,8 @@ async function load() {
 }
 
 // The campus students, each keeping to their own day on the campus clock (campus-students.js).
-// Development switches: ?npc=0 turns them off, ?npc=25 sets how many (up to 200), ?npc=off / few / some / default / busy use a preset.
-const students = createCampusStudents({ scene, camera, lighting, clock, count: query.has('npc') ? query.get('npc') : undefined });
+// Development switches: ?npc=0 turns them off, ?npc=250 sets how many (up to 600), ?npc=off / light / medium / default / stress use a preset.
+const students = createCampusStudents({ scene, camera, lighting, clock, hud, renderer, count: query.has('npc') ? query.get('npc') : undefined });
 walkControls.setPeople((player, before, dt, running) => students.contact(player, before, dt, running));
 
 // ---------- exploring ----------
@@ -176,6 +176,7 @@ function enterMap() {
   const { x, z } = walkControls.position;
   const rotation = walkControls.yaw; // keep facing the same way
   walkControls.exit();
+  students.quiet(); // no prompt or bubble in map view
   mode = 'map';
   mapControls.enabled = true;
   mapControls.lookAt(x, z, 150, rotation, 0.9); // above your current position
@@ -270,8 +271,9 @@ canvas.addEventListener('dblclick', (event) => {
 // Nothing here fires while typing in a text field.
 window.addEventListener('keydown', (event) => {
   if (state !== 'exploring') return; // the intro's own buttons handle keys until then
-  const action = actionFor(event);
+  const actions = actionsFor(event), action = actions[0];
   if (!action) return;
+  if (actions.includes('interact') && mode === 'walk' && !hud.helpOpen && !event.repeat) { students.ask(); return; } // E: ask the student you face where they are going
   if (action === 'toggleMode' || action === 'jump') event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
   if (event.repeat) return;
   if (action === 'help') {
@@ -322,7 +324,8 @@ renderer.setAnimationLoop(() => {
     }
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
     // Students carry on by themselves; like everything else they hold still while help is open
-    if (!hud.helpOpen) students.update(dt, walkControls.position);
+    if (!hud.helpOpen) students.update(dt, walkControls.position, mode);
+    students.talk(dt, { walking: mode === 'walk' && !hud.helpOpen, player: walkControls.position, yaw: walkControls.yaw });
     surroundings.update(dt, { walking: mode === 'walk', player: walkControls.position, heading: walkControls.yaw, view: camera.position, viewHeading: mapControls.yaw, quiet: hud.helpOpen });
   }
   dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
@@ -365,7 +368,7 @@ if (query.has('debug')) {
   import('./debug.js').then(({ createDebug }) => {
     window.__debug = createDebug({
       scene, camera, renderer, mapControls, walkControls, character, tour, startExploring,
-      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
+      get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, campusStudents: students, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
       freeze() { tour.stop(); mapControls.enabled = false; state = 'frozen'; },
     });
   });

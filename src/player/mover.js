@@ -176,5 +176,18 @@ export function createMover(world = {}, options = {}) {
     for (let i = 0; i < steps; i++) { slide(dx / steps, dz / steps); if (state.grounded) settle(); }
   }
 
-  return { state, step, teleport, nudge, setWorld(next) { world = next; }, jumpSpeed };
+  // Set straight down at (x, z), on whatever is underfoot within a step of where the feet are now
+  // (campus students far from the player glide along their checked route this way: npc/follower.js)
+  function glideTo(x, z) {
+    const moved = Math.hypot(x - state.x, z - state.z);
+    state.x = x; state.z = z;
+    const ground = groundAt(x, z, state.y);
+    if (Number.isFinite(ground) && Math.abs(ground - state.y) <= c.stepUp + c.stepDown) state.y = ground;
+    state.vx = state.vz = state.vy = 0;
+    state.grounded = true;
+    state.moved = moved;
+    sinceGrounded = 0;
+  }
+
+  return { state, step, teleport, nudge, glideTo, setWorld(next) { world = next; }, jumpSpeed };
 }

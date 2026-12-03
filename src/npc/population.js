@@ -6,20 +6,27 @@
 //   trips.js      the route and the seat or spot for each trip
 //   follower.js   walking a route with the game's mover and collision
 //   seats.js      the benches and table chairs, and who holds which
-//   character/    the generated figure and its animation
+//   visuals.js    what they look like on screen, by distance (figures only for those close enough)
+//   intent.js     what they say when asked where they are going
 // Nothing here reads the keyboard or the camera. The game hands in the
-// player's position (for personal space and bumping into people), a
-// viewpoint (for drawing cost), and the campus time.
+// player's position (personal space, bumping into people, asking them
+// things), a viewpoint (map view), and the campus time.
 //
-// Cost (Phase 17, 150 students by default): neighbors are found through a
-// grid of 4 m squares rebuilt each frame, so each student looks only at the
-// people near them; students far from the viewpoint think every few frames
-// (the time is carried over, so they cover the same ground); students inside
-// buildings are only checked against their timetable. Route searches are
-// handed out one at a time. Drawing: only the nearest students cast shadows,
-// far ones are posed less often, and students inside are not drawn.
+// Every student is kept, all the time: their identity, look, pace, day, and
+// where they are on it. What costs (the full figure, the mover and collision,
+// avoiding people) is spent by distance from the player (or the map camera):
+//   * within 115 m (left at 130 m) a student walks with the full mover and
+//     avoidance, every frame within 45 m and every other frame beyond;
+//   * farther out they glide along their checked route at their own pace,
+//     every third frame (every sixth beyond 180 m), and keep to their day;
+//   * indoors they are only checked against their timetable, every eighth frame.
+// The time is carried over whenever a frame is skipped, so everyone covers
+// the same ground and keeps the same day whatever their detail. Neighbors are
+// found through a grid of 4 m squares (no one looks at the whole population),
+// route searches are handed out a frame's budget at a time, and figures are
+// made between frames (visuals.js).
 import { createMover } from '../player/mover.js';
-import { createStudent } from '../character/student.js';
+import { createStudentSteps } from '../character/student.js';
 import { createRandom } from './random.js';
 import { createDestinations } from './destinations.js';
 import { createFollower } from './follower.js';
@@ -29,75 +36,70 @@ import { createChooser } from './choices.js';
 import { createSeats } from './seats.js';
 import { createTrips } from './trips.js';
 import { createProps } from './props.js';
+import { createVisuals } from './visuals.js';
+import { createPlaceNames, describeIntent } from './intent.js';
 import { createCampusPlaces, makeSchedule, blockAt, blockAfter, absolute, DAY, MIN } from './schedule.js';
-import { studentId, studentLook } from './roster.js';
+import { studentId, studentLook, studentPace } from './roster.js';
 import { furnitureSeats } from '../furniture.js';
 import { NPC, PLAYER } from '../config.js';
 
 const CELL = 4; // meters: the neighbor grid
 const BODY = PLAYER.radius; // every student's body is the player's size
+const TALKABLE = new Set(['walking', 'standing', 'seated', 'blocked', 'resting']); // can be asked where they are going
 
 // world: { collision, surfaces, bounds } as the player's mover uses.
 // navigation: the service from src/nav/navigation.js.
-// scene and onAdd are optional (checks run without drawing anything).
-export function createPopulation({ world, navigation, scene = null, onAdd = null, count = NPC.count, settings = NPC, makeCharacter = createStudent, seats: seatList = furnitureSeats() }) {
+// scene is optional (checks run without drawing anything). onAdd(group): each new figure (shadows);
+// prepareCrowd(mesh): the distant figures (lighting). makeSteps: makes one figure a few parts at a time.
+export function createPopulation({ world, navigation, scene = null, onAdd = null, onFirstFigure = null, prepareCrowd = null, count = NPC.count, settings = NPC, makeCharacter = undefined, makeSteps = createStudentSteps, seats: seatList = furnitureSeats() }) {
   settings = { ...settings }; // a copy of its own: the clock's rate is followed below
+  if (makeCharacter === null) makeSteps = null; // checks: no figures at all
+  else if (makeCharacter) makeSteps = function* (record, options) { return makeCharacter(record, options); }; // a plain maker: all at once
   const spacing = createSpacing(world, { space: settings.space });
   const destinations = createDestinations(navigation, world, spacing.open, settings);
   const seats = createSeats({ seats: seatList, world, navigation, area: destinations.area });
   const trips = createTrips({ navigation, world, destinations, seats, spacing, settings });
   const places = createCampusPlaces(destinations.pool, seats.groups);
-  const props = scene && makeCharacter ? createProps(scene) : null;
-  const students = []; // { agent, character, ... }
+  const names = createPlaceNames(navigation);
+  const drawing = !!(scene && makeSteps);
+  const props = drawing ? createProps(scene, prepareCrowd) : null;
+  const visuals = drawing ? createVisuals({ scene, onAdd, onFirstFigure, prepareCrowd, makeSteps, settings, capacity: Math.max(1, count) }) : null;
+  const students = []; // { agent, pick, detail, ... } (visuals.js adds what it draws them with)
   const queue = []; // agents waiting for a route
-  const bodies = []; // everyone outdoors this frame, for personal space
-  const grid = new Map();
-  let clock = 0, frame = 0, nextSearch = 0, searches = 0, longestQueue = 0, visible = false, shortBy = 0, slowestSearch = 0;
+  const queued = new Set();
+  const bodies = []; // everyone outdoors this frame, for personal space (one reused record per student)
+  const grid = new Map(), usedCells = [];
+  const agentById = new Map(), studentOf = new Map();
+  let clock = 0, frame = 0, nextSearch = 0, searches = 0, longestQueue = 0, visible = false, shortBy = 0, slowestSearch = 0, searchMs = 0;
   let playerBody = null, campusTime = (settings.startHour ?? 16) * 3600;
+  const playerRecord = { id: 'the player', x: 0, z: 0, vx: 0, vz: 0, yields: false, free: false, parked: false, full: true };
   const stats = { contacts: 0, pushes: 0, resisted: 0, separations: 0, seatedBumps: 0 };
 
-  const requestRoute = (agent) => { if (!queue.includes(agent)) queue.push(agent); longestQueue = Math.max(longestQueue, queue.length); };
+  const requestRoute = (agent) => { if (queued.has(agent)) return; queued.add(agent); queue.push(agent); longestQueue = Math.max(longestQueue, queue.length); };
 
   // ---------- making the students ----------
   // time: the campus time they start at (seconds since the first midnight).
   // keepClear: [{ x, z, radius }] spots nobody may start standing at (the player);
   // allow(x, z): an extra test for anyone who would be visible there.
-  // later: make the figures afterwards, a few at a time (dress), instead of all at once here
-  function spawn({ time = campusTime, keepClear = [], allow = () => true, later = false } = {}) {
+  function spawn(options = {}) { const steps = spawnSteps(options); while (!steps.next().done); return students.length; }
+  // The same, one student at a time (the game makes them between frames while the intro plays)
+  function* spawnSteps({ time = campusTime, keepClear = [], allow = () => true } = {}) {
     campusTime = time;
     for (let n = 1; n <= count; n++) {
       const id = studentId(n);
       const record = studentLook(settings.seed, n);
-      const behavior = createRandom(`${settings.seed}/behavior/${n}`);
-      const pace = behavior.between(settings.speed);
+      const { pace, random: behavior } = studentPace(settings.seed, n, settings); // their own pace, for life
       const schedule = makeSchedule(n, settings.seed, places, { pace, rate: settings.scheduleRate ?? NPC.rate }); // the same day whatever the clock's speed
       const chooser = createChooser(`${settings.seed}/student/${n}`, settings); // lasting tastes, from a seed of their own
       const mover = createMover(world);
       const agent = createAgent({ id, number: n, record, schedule, pace, random: behavior, chooser, mover, follower: createFollower(mover, world), spacing, settings, requestRoute, trips, seats, shift: (agent, dx, dz) => shift(agent, dx, dz) });
       const pick = createRandom(`${settings.seed}/trips/${id}`);
-      if (!placeByTime(agent, pick, time, keepClear, allow)) { shortBy++; continue; }
-      const student = { agent, character: null, pick, shadow: null, away: 0, owedTime: 0, owedMeters: 0, owedThink: 0, turn: n, look: null };
-      students.push(student);
-      if (!later) dressOne(student);
+      if (!placeByTime(agent, pick, time, keepClear, allow)) { shortBy++; yield; continue; }
+      const student = { agent, pick, detail: 'full', owedThink: 0, turn: n, figure: null, character: null, band: 3, fade: 0, away: Infinity };
+      student.near = { id, x: 0, z: 0, vx: 0, vz: 0, yields: true, parked: false, free: false, full: true };
+      students.push(student); agentById.set(id, agent); studentOf.set(agent, student);
+      yield;
     }
-    return students.length;
-  }
-  // Builds a student's figure (its look never changes; only when it is made)
-  function dressOne(student) {
-    if (student.character || !makeCharacter) return;
-    const character = student.character = makeCharacter(student.agent.record, { merged: settings.mergedFigures });
-    character.setWalkSpeed?.(student.agent.pace);
-    character.group.visible = false;
-    pose(student, 0);
-    scene?.add(character.group);
-    onAdd?.(character.group);
-    character.group.visible = visible && !student.agent.hidden;
-  }
-  // Makes figures for students who have none yet, for at most `ms` milliseconds. -> how many are still to make
-  function dress(ms = 8) {
-    const until = now() + ms; let left = 0;
-    for (const student of students) { if (student.character || !makeCharacter) continue; if (now() < until) dressOne(student); else left++; }
-    return left;
   }
   // Puts one student where their day has them now: inside, seated, standing about, or part of the way along a walk
   function placeByTime(agent, pick, time, keepClear, allow) {
@@ -142,68 +144,17 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     const [x, z] = points.at(-1); return { x, z };
   };
 
-  // ---------- drawing ----------
-  // What the figure is doing, from what the student is doing
-  function activityOf(agent) {
-    const s = agent.state;
-    if (s === 'stumbling') return { kind: 'stagger', seat: null };
-    if (s === 'seated' || s === 'sitting') { const seat = agent.here?.seat ?? agent.seat; return seat ? { kind: agent.activity ?? 'sit', seat: seat.y - agent.body.y } : null; }
-    if (s === 'standing' && agent.activity === 'phone') return { kind: 'phone', seat: null };
-    return null;
-  }
-  function pose(student, dt) {
-    const { agent, character } = student, b = agent.body;
-    character.group.position.set(b.x, b.y, b.z);
-    character.group.rotation.y = agent.heading;
-    character.setActivity?.(activityOf(agent));
-    character.update(dt, b);
-  }
-  // Far-off figures have their joints posed every other frame; the time and
-  // ground covered in the skipped frame are carried over, so strides still match.
-  const carried = { moved: 0, grounded: true, vy: 0, landed: false, landingSpeed: 0 };
-  function poseFar(student, dt) {
-    const { agent, character } = student, b = agent.body, group = character.group;
-    group.position.set(b.x, b.y, b.z);
-    group.rotation.y = agent.heading;
-    student.owedTime += dt; student.owedMeters += b.moved;
-    if ((frame + student.turn) % 2) return;
-    character.setActivity?.(activityOf(agent));
-    carried.moved = student.owedMeters; carried.grounded = b.grounded; carried.vy = b.vy;
-    character.update(student.owedTime, carried);
-    student.owedTime = 0; student.owedMeters = 0;
-  }
-  // Shadows go to the nearest students only: their own up close, a plain stand-in farther off, none beyond
-  function detail(viewpoint) {
-    const shown = [];
-    for (const student of students) {
-      if (!student.character) continue;
-      const b = student.agent.body, group = student.character.group;
-      const away = viewpoint ? Math.hypot(b.x - viewpoint.x, b.y - viewpoint.y, b.z - viewpoint.z) : 0;
-      student.away = away;
-      group.visible = visible && !student.agent.hidden && away <= settings.drawRange;
-      if (group.visible) shown.push(student);
-    }
-    shown.sort((a, b) => a.away - b.away);
-    shown.forEach((student, rank) => {
-      const shadow = rank < settings.fullShadows && student.away <= settings.fullShadowRange ? 'full' : rank < settings.shadowBudget && student.away <= settings.shadowRange ? 'simple' : 'none';
-      setShadow(student, shadow);
-    });
-    for (const student of students) if (student.character && !student.character.group.visible) setShadow(student, 'none');
-    return shown.length;
-  }
-  function setShadow(student, shadow) {
-    if (shadow === student.shadow) return;
-    student.shadow = shadow;
-    const merged = student.character.merged, group = student.character.group;
-    if (merged) merged.setShadow(shadow);
-    else group.traverse((part) => { if (part.isMesh) part.castShadow = shadow === 'full'; });
-    group.traverse((part) => { if (part.name === 'lettering' || part.name === 'phone') part.castShadow = false; }); // flat on the body or tiny: no shadow of their own
-  }
-
   // ---------- the neighbor grid ----------
   function rebuildGrid() {
-    grid.clear();
-    for (const b of bodies) { const key = cellKey(b.x, b.z); let list = grid.get(key); if (!list) grid.set(key, list = []); list.push(b); }
+    for (const list of usedCells) list.length = 0;
+    usedCells.length = 0;
+    for (const b of bodies) {
+      const key = cellKey(b.x, b.z);
+      let list = grid.get(key);
+      if (!list) grid.set(key, list = []);
+      if (!list.length) usedCells.push(list);
+      list.push(b);
+    }
   }
   const cellKey = (x, z) => (Math.floor(x / CELL) + 4096) * 8192 + (Math.floor(z / CELL) + 4096);
   const near = [];
@@ -246,7 +197,6 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     for (const other of nearby(x, z)) if (other.id !== agent.id && Math.hypot(other.x - x, other.z - z) < BODY * 2 - 0.06) return false;
     return true;
   }
-  const agentById = new Map();
   // The player has just moved: where they overlap a student, the student is
   // pushed back (harder at a run) and staggers for a moment; where the student
   // cannot be moved (seated, in a doorway, against a wall), the player is held.
@@ -295,11 +245,12 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     return result;
   }
   // Students who still overlap after steering (a squeeze in a narrow place) are eased apart, a little each frame
+  // (only near the player: far away nobody can see it, and they glide along their routes anyway)
   function separate() {
     for (const a of bodies) {
-      if (a.id === 'the player' || !a.free) continue;
+      if (a.id === 'the player' || !a.free || !a.full) continue;
       for (const b of nearby(a.x, a.z)) {
-        if (b === a || b.id === 'the player' || (b.free && b.id < a.id)) continue;
+        if (b === a || b.id === 'the player' || !b.full || (b.free && b.id < a.id)) continue;
         const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), gap = BODY * 2 - 0.08;
         if (d >= gap || d < 1e-6) continue;
         const push = Math.min(0.04, (gap - d) / (b.free ? 2 : 1));
@@ -310,66 +261,109 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     }
   }
 
+  // ---------- asking a student where they are going ----------
+  // The one student the player is facing and close enough to ask (or null): within `reach` meters, inside
+  // the cone of the player's view, on the same level, with no wall between. accept(agent): extra condition.
+  function talkTarget(player, yaw, accept = () => true) {
+    if (!player) return null;
+    const talk = settings.talk ?? NPC.talk;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw); // the way the player's view faces (walk-controls.js)
+    let best = null, bestScore = Infinity;
+    for (const other of nearby(player.x, player.z)) {
+      if (other.id === 'the player') continue;
+      const agent = agentById.get(other.id);
+      if (!agent || agent.hidden || !TALKABLE.has(agent.state) || !accept(agent)) continue;
+      const b = agent.body, dx = b.x - player.x, dz = b.z - player.z, d = Math.hypot(dx, dz);
+      if (d > talk.reach || Math.abs(b.y - player.y) > 1) continue;
+      const angle = d < 0.05 ? 0 : Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d)));
+      if (angle > talk.cone) continue;
+      if (world.collision && world.collision.raycast(player.x, player.z, b.x, b.z, player.y + 1.2, b.y + 1.2) < 0.999) continue; // a wall between
+      const score = d + angle * 1.5;
+      if (score < bestScore) { bestScore = score; best = agent; }
+    }
+    return best;
+  }
+
   // ---------- each frame ----------
   // dt: real seconds (0 while paused: nothing happens). time: campus seconds.
-  // player: { x, y, z } or null. viewpoint: { x, y, z } of whoever is looking.
-  function update(dt, { player = null, viewpoint = null, time = null, rate = null } = {}) {
+  // player: { x, y, z } or null. viewpoint: { x, y, z } of the camera.
+  // mode: 'walk' (detail is measured from the player) or 'map' (from the camera).
+  // inView(x, y, z): whether a point is on screen (optional; figures out of view are posed less).
+  function update(dt, { player = null, viewpoint = null, time = null, rate = null, mode = 'walk', inView = null } = {}) {
     if (!(dt > 0) || !students.length) return;
     if (rate > 0) settings.rate = rate; // the clock was sped up or slowed down (development)
     clock += dt; frame++;
     campusTime = time ?? campusTime + dt * settings.rate;
-    // Route searches are handed out one at a time, spaced apart; in quiet frames a seat's approach is planned ahead
+    // Route searches: one at least every routeInterval, more in the same frame while they are quick and many are waiting.
+    // In quiet frames a seat's approach is planned ahead.
+    searchMs = 0;
     if (!queue.length || clock < nextSearch) seats.warmUp();
     if (queue.length && clock >= nextSearch) {
-      const agent = queue.shift();
-      nextSearch = clock + settings.routeInterval;
-      if (agent.pending) {
-        searches++;
-        const started = now();
-        const student = students.find((s) => s.agent === agent);
-        agent.assign(trips.plan(agent, agent.pending.block, student.pick), campusTime);
-        slowestSearch = Math.max(slowestSearch, now() - started);
+      const started = now();
+      for (let n = 0; queue.length && (n === 0 || (queue.length > 4 && now() - started < (settings.searchBudget ?? 1.5) * 0.5)); ) {
+        const agent = queue.shift(); queued.delete(agent);
+        if (!agent.pending) continue;
+        searches++; n++;
+        const t = now();
+        agent.assign(trips.plan(agent, agent.pending.block, studentOf.get(agent).pick), campusTime);
+        slowestSearch = Math.max(slowestSearch, now() - t);
       }
+      searchMs = now() - started;
+      nextSearch = clock + settings.routeInterval;
     }
     // Everyone outdoors, where they are and how they move
+    const focus = mode === 'map' ? (viewpoint ?? player) : (player ?? viewpoint);
+    const sim = settings.sim ?? NPC.sim;
     bodies.length = 0;
-    for (const { agent } of students) {
+    for (const student of students) {
+      const { agent } = student;
+      // Detail: full near the focus, light far from it (left a little farther out than it is entered)
+      const b = agent.body, away = focus ? (mode === 'map' ? Math.hypot(b.x - focus.x, b.y - focus.y, b.z - focus.z) : Math.hypot(b.x - focus.x, b.z - focus.z)) : 0;
+      student.simAway = away;
+      student.detail = !focus || agent.listening || away < sim.full || (student.detail === 'full' && away < sim.fullOut) ? 'full' : 'light';
       if (agent.hidden) continue;
-      const b = agent.body, moving = b.moved / dt;
-      bodies.push({ id: agent.id, x: b.x, z: b.z, vx: agent.moving ? Math.sin(agent.heading) * moving : 0, vz: agent.moving ? Math.cos(agent.heading) * moving : 0, yields: true, parked: agent.state === 'seated' || agent.state === 'standing', free: ['walking', 'standing', 'stumbling', 'blocked', 'resting'].includes(agent.state) });
+      const r = student.near, moving = b.moved / dt;
+      r.x = b.x; r.z = b.z;
+      r.vx = agent.moving ? Math.sin(agent.heading) * moving : 0; r.vz = agent.moving ? Math.cos(agent.heading) * moving : 0;
+      const state = agent.state;
+      r.parked = state === 'seated' || state === 'standing' || agent.halted;
+      r.free = state === 'walking' || state === 'standing' || state === 'stumbling' || state === 'blocked' || state === 'resting';
+      r.full = student.detail === 'full';
+      bodies.push(r);
     }
     if (player) {
-      const vx = playerBody ? (player.x - playerBody.x) / dt : 0, vz = playerBody ? (player.z - playerBody.z) / dt : 0;
-      playerBody = { x: player.x, z: player.z };
-      bodies.push({ id: 'the player', x: player.x, z: player.z, vx, vz, yields: false, free: false });
+      const p = playerRecord;
+      p.vx = playerBody ? (player.x - playerBody.x) / dt : 0; p.vz = playerBody ? (player.z - playerBody.z) / dt : 0;
+      playerBody = playerBody ?? { x: 0, z: 0 }; playerBody.x = player.x; playerBody.z = player.z;
+      p.x = player.x; p.z = player.z;
+      bodies.push(p);
     } else playerBody = null;
     rebuildGrid();
-    const focus = viewpoint ?? player;
-    let thinking = 0;
+    const thinkStart = now();
+    let thinking = 0, full = 0;
     for (const student of students) {
-      const { agent } = student, b = agent.body;
+      const { agent } = student, away = student.simAway;
       // Far away or indoors: think less often, with the time carried over
-      const away = focus ? Math.hypot(b.x - focus.x, b.z - focus.z) : 0;
-      const every = agent.hidden ? 8 : away > settings.thinkRange ? 3 : 1;
+      const every = agent.hidden ? sim.insideEvery : student.detail === 'full' ? (away < (settings.detail?.walk?.near ?? 45) ? sim.nearEvery : sim.midEvery) : away < (settings.detail?.walk?.far ?? 180) ? sim.farEvery : sim.beyondEvery;
       student.owedThink += dt;
       if (every > 1 && (frame + student.turn) % every) continue;
-      agent.update(student.owedThink, campusTime, nearby(b.x, b.z));
+      const b = agent.body;
+      agent.update(student.owedThink, campusTime, student.detail === 'full' && !agent.hidden ? nearby(b.x, b.z) : [], student.detail);
       student.owedThink = 0; thinking++;
+      if (student.detail === 'full') full++;
     }
     separate();
-    let shown = 0;
-    if (makeCharacter) {
-      for (const student of students) {
-        if (student.agent.hidden || !student.character) continue;
-        if (student.away > settings.fullAnimationRange) poseFar(student, dt);
-        else { pose(student, dt + student.owedTime); student.owedTime = 0; student.owedMeters = 0; }
-      }
-      shown = detail(viewpoint);
-      props?.update(students.filter((s) => s.agent.state === 'seated' && s.character?.group.visible && s.away < 60 && s.agent.here?.seat.table).map((s) => ({ kind: propFor(s.agent), seat: s.agent.here.seat })).filter((p) => p.kind));
+    const drawStart = now();
+    if (visuals) {
+      visuals.update(students, { focus: mode === 'map' ? viewpoint ?? player : player ?? viewpoint, mode, visible, dt, time: campusTime, inView });
+      props?.update(visuals.shown.filter((s) => s.figure && s.agent.state === 'seated' && s.away < 60 && s.agent.here?.seat.table).map((s) => ({ kind: propFor(s.agent), seat: s.agent.here.seat })).filter((p) => p.kind));
     }
-    lastFrame = { thinking, shown, outdoors: bodies.length - (player ? 1 : 0) };
+    const end = now();
+    lastFrame = { thinking, fullDetail: full, outdoors: bodies.length - (player ? 1 : 0), searchMs, thinkMs: drawStart - thinkStart, drawMs: end - drawStart };
+    worst.search = Math.max(worst.search, searchMs); worst.think = Math.max(worst.think, drawStart - thinkStart); worst.draw = Math.max(worst.draw, end - drawStart);
   }
-  let lastFrame = { thinking: 0, shown: 0, outdoors: 0 };
+  let lastFrame = { thinking: 0, fullDetail: 0, outdoors: 0, searchMs: 0, thinkMs: 0, drawMs: 0 };
+  const worst = { search: 0, think: 0, draw: 0 }; // the slowest frame's share of each, for measuring
   const propFor = (agent) => (agent.activity === 'eat' ? 'meal' : agent.activity === 'study' ? (agent.number % 3 === 0 ? 'book' : 'laptop') : agent.activity === 'sit-phone' || agent.activity === 'sit' ? (agent.number % 4 === 0 ? 'drink' : null) : null);
   const now = () => (globalThis.performance ?? Date).now();
 
@@ -377,8 +371,8 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   // its own, to a destination ('usc/TCC'), a door ('usc/BuildingEntrance/2183')
   // or a place. The route is found and checked like any other; nothing is moved.
   // Afterwards they return to their day as if late.
-  function send(studentId, target) {
-    const student = students.find((s) => s.agent.id === studentId), agent = student?.agent;
+  function send(id, target) {
+    const agent = agentById.get(id), student = agent && studentOf.get(agent);
     if (!agent || !['inside', 'seated', 'standing'].includes(agent.state) || agent.trip || agent.pending) return { ok: false, reason: 'not-available' };
     const door = navigation.data.accessPoints.find((ap) => ap.id === target);
     const where = door ? { type: 'door', id: target, building: door.building } : target.startsWith('place/') ? { type: 'place', id: target } : { type: 'building', id: target };
@@ -390,27 +384,35 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   }
   const timeOfDayOf = (s) => ((s % DAY) + DAY) % DAY;
 
-  function setVisible(show) {
-    visible = show;
-    for (const { agent, character } of students) if (character) character.group.visible = show && !agent.hidden;
-  }
+  function setVisible(show) { visible = show; }
 
   // Takes every student away and gives back every seat and waiting spot.
   // Shapes, the body material, and lettering are shared with the player and the preview, so none of those are freed here.
   function dispose() {
-    for (const { agent, character } of students) { agent.leave(); character?.dispose(); }
-    students.length = 0; queue.length = 0; agentById.clear(); shoves.clear();
+    for (const { agent } of students) agent.leave();
+    visuals?.dispose();
+    students.length = 0; queue.length = 0; queued.clear(); agentById.clear(); studentOf.clear(); shoves.clear();
+    bodies.length = 0; grid.clear(); usedCells.length = 0;
     props?.dispose();
   }
 
   const api = {
-    spawn, dress, update, contact, setVisible, dispose, send, destinations, seats, trips, places,
+    spawn, spawnSteps, update, contact, setVisible, dispose, send, talkTarget, destinations, seats, trips, places, names,
+    // What a student would say if asked where they are going now (intent.js)
+    describe: (agent) => describeIntent(agent, names),
+    // A student by id, and their record of everything drawn for them (figure, band, ...)
+    agent: (id) => agentById.get(id) ?? null,
+    studentOf: (agent) => studentOf.get(agent) ?? null,
     get students() { return students; },
     get agents() { return students.map((s) => s.agent); },
     get visible() { return visible; },
     get time() { return campusTime; },
-    get stats() { return { ...stats, ...lastFrame, searches, longestQueue, waitingForRoute: queue.length, slowestSearch }; },
+    get visuals() { return visuals; },
+    // Everything drawn for the students that is always in the scene (for preparing shaders ahead of time)
+    get drawn() { return [...(visuals ? [visuals.crowd.mesh] : []), ...(props?.meshes ?? [])]; },
+    get stats() { return { ...stats, ...lastFrame, worst: { ...worst }, ...(visuals?.stats() ?? {}), shown: visuals ? visuals.shown.length : 0, searches, longestQueue, waitingForRoute: queue.length, slowestSearch, routeCache: trips.routeCache }; },
     nearby: (x, z) => [...nearby(x, z)],
+    resetWorst() { worst.search = worst.think = worst.draw = 0; },
     // For the console and the checks: what everyone is doing
     info: () => {
       const states = {}, activities = {};
@@ -418,8 +420,5 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
       return { count: students.length, shortBy, searches, waitingForRoute: queue.length, longestQueue, destinations: destinations.pool.length, seats: seats.info(), states, activities, students: students.map((s) => s.agent.info()) };
     },
   };
-  // Kept up to date as students are made
-  const push = students.push.bind(students);
-  students.push = (...items) => { for (const s of items) agentById.set(s.agent.id, s.agent); return push(...items); };
   return api;
 }

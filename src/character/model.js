@@ -13,7 +13,7 @@ import { BODY, piece, box, ball, shade, bodyMaterial, partShape, letteringMateri
 import { HAIR } from './recipes-hair.js';
 import { TOPS, BOTTOMS, SHOES } from './recipes-clothes.js';
 import { BACKPACKS, ACCESSORIES, HEADWEAR, BAGS } from './recipes-extras.js';
-import { mergeFigure } from './merged.js';
+import { mergeFigureSteps, runSteps } from './merged.js';
 
 export { BODY };
 
@@ -69,7 +69,10 @@ function hairPieces(look, hy) {
 
 // merged: draw the whole figure as one object (see merged.js). The joints,
 // the look, and the animation are the same either way.
-export function buildModel(options = {}, { merged = false } = {}) {
+export const buildModel = (options = {}, flags = {}) => runSteps(buildModelSteps(options, flags));
+// The same, a few parts at a time: it pauses (yields) after each body part, so
+// a campus student's figure can be made over several frames (npc/visuals.js)
+export function* buildModelSteps(options = {}, { merged = false } = {}) {
   const look = { ...DEFAULT_LOOK, ...options };
   const B = BODY, material = bodyMaterial();
   const topColors = { main: look.top, second: look.topSecond ?? look.top, trim: look.topTrim ?? shade(look.top, 0.78), stripe: look.topStripe };
@@ -106,6 +109,7 @@ export function buildModel(options = {}, { merged = false } = {}) {
   // --- Hips ---
   pelvis.add(part('hips', key(look.bottomShape, look.pants), () => bottom.hips(), [look.build * look.hips, 1, look.build]));
 
+  yield;
   // --- Chest: the top, the neck, a backpack, anything worn round the neck ---
   const spine = joint('spine', pelvis, 0, B.spine, 0);
   const bag = BAGS[look.bag];
@@ -134,6 +138,7 @@ export function buildModel(options = {}, { merged = false } = {}) {
     }
   }
 
+  yield;
   // --- Head: face, ears, hair, anything worn on the head ---
   const head = joint('head', spine, 0, B.neck, 0);
   const hy = B.headCenter, brow = shade(look.hair, 1.1);
@@ -154,6 +159,7 @@ export function buildModel(options = {}, { merged = false } = {}) {
     ...(hat ? hat(hy, look.headwearColor ?? '#3A3C42') : []),
   ]));
 
+  yield;
   // --- Arms ---
   const arm = (side, name) => {
     const shoulder = joint(`shoulder${name}`, spine, side * B.shoulderHalf * chestWide[0], B.shoulder - 0.01, 0);
@@ -162,7 +168,10 @@ export function buildModel(options = {}, { merged = false } = {}) {
     elbow.add(part(`forearm${name}`, key(topKey, look.skin), () => top.forearm(look.skin, side), limbWide));
     return { shoulder, elbow };
   };
-  const armL = arm(1, 'L'), armR = arm(-1, 'R');
+  const armL = arm(1, 'L');
+  yield;
+  const armR = arm(-1, 'R');
+  yield;
 
   // --- Legs and shoes ---
   const leg = (side, name) => {
@@ -175,9 +184,12 @@ export function buildModel(options = {}, { merged = false } = {}) {
     ankle.add(part('shoe', key(look.shoeShape, shoeColors.upper, shoeColors.sole, shoeColors.accent), () => (SHOES[look.shoeShape] ?? SHOES.sneaker)(shoeColors)));
     return { hip, knee, ankle };
   };
-  const legL = leg(1, 'L'), legR = leg(-1, 'R');
+  const legL = leg(1, 'L');
+  yield;
+  const legR = leg(-1, 'R');
+  yield;
 
-  const single = merged ? mergeFigure({ group, material }) : null;
+  const single = merged ? yield* mergeFigureSteps({ group, material }) : null;
   if (scratch) { for (const geometry of scratch.values()) geometry.dispose(); scratch.clear(); } // copied into the merged shape
 
   return {

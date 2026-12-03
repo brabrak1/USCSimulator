@@ -429,6 +429,7 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 | 16b | Student appearance catalog and generator | 8h character | **Implemented and tested** |
 | 16c | Visible students walking routes | 16a, 16b | **Implemented and tested**: 40 students across the campus and the Village |
 | 17 | NPC routines driven by the clock | 12, 16c | **Implemented and tested**: 150 students with daily schedules, seats, and contact |
+| 17b | Larger population drawn by distance; asking a student where they are going | 17 | **Implemented, tested, and measured**: 400 students by default (600 as a stress setting), distance bands, E to ask |
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
@@ -940,7 +941,7 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget. Met, and extended to 40 across the campus.
 
 ### Phase 17: NPC routines on the clock
-**Status: implemented and tested; watched in the browser at lunchtime with 150 students.** 150 students by default, each with a persistent identity, an appearance from the extended catalog, and a repeatable day of their own on the campus clock. They walk to classes and go in at verified doors, eat and study at the Tutor, Village, and Fertitta tables, rest on the Hecuba benches, use their phones, keep out of each other's way, and react when the player walks or runs into them.
+**Status: implemented and tested; watched in the browser at lunchtime with 150 students.** *Phase 17b raised the default to 400, changed the walking pace to 1.7 to 2.5 m/s, and replaced the drawing and thinking distances in the Performance paragraph below with distance bands; the rest stands.* 150 students by default, each with a persistent identity, an appearance from the extended catalog, and a repeatable day of their own on the campus clock. They walk to classes and go in at verified doors, eat and study at the Tutor, Village, and Fertitta tables, rest on the Hecuba benches, use their phones, keep out of each other's way, and react when the player walks or runs into them.
 
 **Who** (`src/npc/roster.js`)
 - `NPC.count` 150. Presets for `?npc=`: off 0, few 40, some 80, default 150, busy 200; any number up to `NPC.maxCount` 200.
@@ -1024,7 +1025,7 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - *Observed in the game* (headless Chrome, `?npc=150&time=12.3`): lunch at the Tutor and Village tables with students eating, studying, and on their phones, props on the tables; two strangers at the ends of a Hecuba bench, backpacks clear of the backrest; students leaving the benches together after a break (which first showed them converging on one network point and turning back; fixed by the straight-line exit); a student staggering when run into, the player held 0.6 m off once they braced, then the student walking on; first-person and third-person views. Pictures are in the session's scratch folder, not in the repository.
 
 **Limitations and what is not done**
-- Every student is still a full merged figure: there are no instanced or simplified distant figures. At 150 to 200 this measured within budget (above), so it was not needed, but it is the next step for more.
+- Every student is still a full merged figure: there are no instanced or simplified distant figures. At 150 to 200 this measured within budget (above), so it was not needed, but it is the next step for more. *(Done in Phase 17b.)*
 - Classes and indoor blocks are not shown: students go in at a verified door and are hidden until they come out.
 - Every day is the same weekday; there are no weekends, events, or weather.
 - Students do not walk in groups or talk; "company" only steers someone toward a table where others already sit.
@@ -1034,6 +1035,100 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - Seats in walkways are left unused rather than the furniture or walkways being moved.
 - Measured on one computer (an Apple silicon Mac, headless Chrome with frame-rate limits off).
 - ✅ **Done when:** the same campus hour always produces the same kind of activity, and pausing the clock pauses routines. Met: days repeat exactly, and nothing moves while the clock is stopped.
+
+### Phase 17b: A larger population, drawn by distance, and asking where they are going
+**Status: implemented and tested; measured against the Phase 17 game on the same views.** 400 students by default (up from 150). Every student is still simulated all day, but only those near the player get a full figure; farther out they are drawn as one instanced crowd, and beyond 180 m not at all. The player can ask a student where they are going (E). Students walk faster (1.7 to 2.5 m/s) and leave on their own.
+
+**Population** (`NPC` in `src/config.js`)
+- `NPC.count` 400. Presets for `?npc=`: off 0, light 100, medium 200, default 400, stress 600 (an optional stress setting); any number up to `NPC.maxCount` 600.
+- Students 1 to 150 keep their Phase 17 ids, looks, and preferences; 151 to 600 come from the same seeded generators (looks from generator 2, days from `makeSchedule`). Student *n* is the same person, with the same day, at any population size and on every reload.
+- Days are made with the student's pace (a slot is only used if the walk to it fits), so the faster paces remade them: for students 1 to 150 the classes are the same for 136, and the flexible blocks (meal, study, breaks) moved for all.
+- 600 schedules are distinct, none is another shifted by some minutes, and every gap between two places (1,906 in 600 days) is long enough to walk the real route at the student's own pace.
+- Students are placed a few milliseconds at a time between frames (`spawnSteps`), so 400 or 600 do not stall the intro.
+
+**Records and figures are separate** (`src/npc/population.js`, `src/npc/visuals.js`)
+- The student record (identity, look, day, trip, body) is kept for everyone. Figures are made only for students close enough to need them, a few body parts at a time (about 6 ms in 12 steps, at most 1.6 ms of making a frame, 8 ms for 0.6 s after the player jumps across campus), nearest first, starting at 125 m so the figure is ready before the student is clearly visible.
+- Figures are kept, out of the scene, after their student walks away (up to 110), and used again when they come back; a student's look never changes, so a kept figure is always the right one. Figures are made ahead of time only while there is room to keep them, so a crowd cannot push the number past the limit.
+- A figure's first drawing sets it up on the graphics card, and being in the scene is not enough: one behind the camera waits until the player turns round. So at most two new figures join the scene a frame, each drawn that frame wherever it is; until their turn they are drawn as part of the crowd. (Before this fix, turning round after a jump drew 33 figures for the first time in one 150 ms frame.)
+
+**Distance bands in walking mode** (`NPC.detail.walk`, measured from the player)
+
+| Band | Distance | Figure | Animation | Shadows | Simulation |
+|---|---|---|---|---|---|
+| Near | under 45 m | full merged figure with lettering | every frame | own shadow for the nearest 6 within 12 m, a box stand-in for up to 30 | full: mover, collision, avoidance, every frame |
+| Middle | 45 to 100 m | the same figure, no lettering | every other frame, none while off screen (strides carried over) | none | full, every other frame |
+| Far | 100 to 180 m | one instanced low-poly figure per student in their own skin, hair, top, trousers, and shoe colors | limbs swung in the shader from the ground actually covered; seated students folded | none | light beyond 115 m (below), every third frame |
+| Beyond | over 180 m | nothing drawn | | | light, every sixth frame |
+
+- Each band is left a few meters farther out than it is entered (50, 110, 192 m), so a student walking along a boundary never flickers. Plain figures fade in and out over 0.6 s (dithered) at the far edge; a student who goes indoors disappears at once, as before.
+- Caps: at most 40 near figures and 90 full figures in all; past those, the nearest keep theirs and the rest are drawn plainly.
+- **Map view** has its own numbers, measured from the camera: near under 30 m, middle under 75 m, far under 650 m, at most 16 near and 40 full figures. The plain crowd stays visible from altitude.
+- All far figures together are one draw call (`src/npc/crowd.js`). The crowd's shader, the table props, and a throwaway figure holding a phone (with both kinds of shadow) are compiled behind the menu.
+
+**Simulation by distance** (`NPC.sim`)
+- Within 115 m of the player (left at 130 m), and whenever a student is being asked something, students are simulated in full as in Phase 17: mover, collision, steering round each other, stairs.
+- Beyond that they glide along their checked route polyline at their own pace (`follower.glide`, `mover.glideTo`): the same route, the same arrival, the ground height followed, their lane offset easing back to the line. They keep their schedule, trips, seats, and doors; the neighbor grid and separation skip them.
+- Coming back into range is seamless: the same trip, further along, on the ground, never inside a building (checked in `check-npc`).
+- Route searches are shared out one every 0.08 s, with more in the same frame while many are waiting and the frame's searching is under 0.75 ms. Plans are cached per student, start and end (4,000 at most): every day repeats, so on the second day most trips are found in the cache.
+
+**Leaving on their own** (`agent.js assign`)
+- When a block ends with time to spare, each student takes their own while to pack up and go: up to 150 campus seconds (`NPC.linger`), the same for a student and block every day, never so long that it makes them late. In the ten-hour check, at most 3 students leave one place within the same real second (9 before this), and nobody walks on another's heels for more than 6 s.
+
+**Walking pace** (`studentPace` in `src/npc/roster.js`, `studentStride` in `src/character/character.js`)
+- 1.7 to 2.5 m/s (Phase 17: 1.45 to 1.95). Each student's pace is fixed for life: a bell around 2.1 m/s mixed with a little of the whole range, so 55% walk at 2.0 to 2.2 m/s, about 2% under 1.8, and 2.5% over 2.4 (600 students, mean 2.10).
+- Stride lengthens with pace (0.62 + 0.6 × speed m, 1.64 m at 1.7 and 2.12 m at 2.5), so steps stay at 2.1 to 2.4 a second; the legs swing wider at a faster pace. The figure's legs cover the ground it moves over at every pace (measured against the stride to within 2%).
+- Students slow for sharp corners within 2.5 m, to 80% on stairs and ramps, as they come to a seat or door, in crowds (as before), and when stopping for the player. Trip timing uses each student's own pace.
+- The clock still runs at 5x; nothing in the change needed it to move.
+
+**Asking a student where they are going** (`src/npc/conversation.js`, `src/npc/intent.js`, `src/ui/speech.js`)
+- Walking mode only. Within 2.5 m, the nearest student the player faces (within about 49° of the view), on the same level, with no wall between, gets the prompt "E — Ask where they're going". One at a time; never in map view, menus, or help.
+- Pressing E: a walking student walks on to a safe place to stop (not within 3 m of a door they are leaving or entering, not stepping in among chairs, level ground a step either way, room to get round them on one side), eases to a halt over half a second, and turns to face the player. If no safe place comes within 6 m (a long stair), they answer on the way.
+- The answer is one sentence from fixed patterns, made from what the simulation has them doing: "I'm going to Leavey Library." (the real place, by its readable name), "I'm finding another way to Taper Hall." (rerouting), "I'm trying to get to …" (held up), "I'm about to head to …" (planning), "I'm studying here.", "I'm eating here.", "I'm taking a break.", "I'm hanging out here."
+- The bubble sits above the student's head, follows them, and is hidden while they are behind a wall or off screen. It lasts 5 s. Walking more than 4 m away ends the conversation at once; either way the student carries on after 8 s at most, on the same trip from where they stopped, keeping any seat they were walking to. Asking again while they answer does nothing (no second bubble, no longer pause); asking someone else lets the first go; the same student is not offered again for 4 s. Switching to map view or opening help ends any conversation.
+
+**Performance**
+
+**Measured** on an Apple M5 MacBook Pro (16 GB), the real game in headless Chrome 158 with Metal (ANGLE), frame-rate limits off, 1280 by 760, at 12:18 (lunch, the busiest hour). The Phase 17 game (150 by default) was served from a copy of the previous commit and run alternately with this one on the same views and routes (`perf2.mjs` in the session's scratch folder): **walk** follows the real route from McCarthy Quad toward Pardee Plaza for 35 s; **plaza** walks from Associates Park to the Tutor plaza tables for 28 s, crossing every band; **crowd** stands among the Tutor tables for 10 s; **map** zooms map view from 120 m to 900 m and back over 12 s; **stress** sends everyone free within 160 m to Alumni Park and stands in the middle for 40 s (reported separately). Frame times are the time between frames; "students" is the CPU time of the students' whole update (thinking, route searches, figures, crowd) in a frame.
+
+*Plugged in* (the target comparison: Phase 17 at its default of 150 against this phase's default of 400):
+
+| Scene | Phase 17, 150: frame median / p95 / worst (ms) | Phase 17b, 400: frame median / p95 / worst (ms) | Change in median / p95 | Students' update avg (ms), 150 → 400 | Draw calls, 150 → 400 |
+|---|---|---|---|---|---|
+| walk | 5.10 / 6.40 / 12.1 | 5.00 / 6.30 / 12.0 | −2% / −2% | 0.32 → 0.30 | 254 → 224 |
+| plaza | 4.10 / 5.30 / 11.3 | 4.50 / 5.50 / 10.0 | +10% / +4% | 0.32 → 0.47 | 267 → 318 |
+| crowd | 4.00 / 4.30 / 7.9 | 4.30 / 4.70 / 7.9 | +8% / +9% | 0.32 → 0.50 | 284 → 384 |
+| map | 4.70 / 5.30 / 9.8 | 3.90 / 5.00 / 9.1 | −17% / −6% | 0.31 → 0.23 | 191 → 185 |
+| stress | 5.80 / 6.50 / 19.7 (23 gathered) | 5.20 / 6.30 / 19.3 (58 gathered) | −10% / −3% | 0.50 → 0.52 | 248 → 273 |
+
+- **The target is met for ordinary walking** (at most +10% median and p95 at 400 over the old default): walking is 2% faster in both, because only 17 to 60 full figures are drawn instead of all 150. Approaching and standing in the busiest plaza come to +8 to +10% in the median and +4 to +9% at p95, inside the target but close to it: there the near band is full (40 near and up to 90 full figures), and the 120 or so students around are drawn and thought about.
+- **On battery in Low Power Mode** (the laptop switched to it partway through the runs; every count of both versions was then run again under it, so these compare with each other but not with the table above; frame pacing is uneven in this mode and single runs vary by about 10%). Frame median / p95 in ms:
+
+  | Scene | 17: 100 | 17: 150 | 17: 200 | 17b: 100 | 17b: 200 | 17b: 400 | 17b: 600 (stress) |
+  |---|---|---|---|---|---|---|---|
+  | walk | 11.2 / 14.6 | 12.0 / 15.3 | 12.9 / 15.8 | 11.5 / 14.4 | 11.7 / 14.7 | 11.0 / 14.1 | 11.8 / 14.8 |
+  | plaza | 9.0 / 11.0 | 9.8 / 12.0 | 10.9 / 12.8 | 5.6 / 6.8 | 6.2 / 12.7 | 10.8 / 13.3 | 12.3 / 17.1 |
+  | crowd | 8.9 / 10.2 | 9.2 / 11.3 | 10.9 / 12.5 | 6.6 / 8.5 | 8.9 / 10.8 | 11.1 / 13.7 | 14.0 / 17.8 |
+  | map | 6.2 / 10.4 | 6.8 / 11.2 | 6.5 / 11.5 | 11.2 / 12.9 | 11.2 / 13.1 | 6.3 / 10.4 | 5.7 / 10.3 |
+  | stress | 12.7 / 14.1 | 6.8 / 13.9 | 13.2 / 15.3 | 13.2 / 14.8 | 13.1 / 14.8 | 12.9 / 14.7 | 13.1 / 16.2 |
+
+  With the processor slowed, walking at 400 still matches or beats the old default (11.0 / 14.1 against 12.0 / 15.3), but **standing in the Tutor plaza crowd at 400 is 21% slower in both median and p95 (11.1 / 13.7 against 9.2 / 11.3): the target is not met there on a slowed processor.** The students' update is what grows (4.2 ms a frame at 400 in the crowd against 1.9 ms at 150): about 110 students are thought about in full around the plaza. At 600 the crowd scene is 52% slower than the old default (14.0 / 17.8). The 17b map runs at 100 and 200 came out slower than at 400 and 600, which points to the mode's frame pacing rather than the students (their update was 0.5 to 1.0 ms there).
+- **Spikes:** worst frames are the same as Phase 17's. The two fixed while measuring: a 138 ms frame when a student holding a phone was first drawn (the phone's shader is now compiled behind the menu), and a 155 ms frame on turning round after a jump, when 33 figures were drawn for the first time together (now two a frame). The slowest route search in the browser was 2.1 ms (one every 0.08 s; more only while each is quick); making figures takes at most 1.6 ms a frame (2.9 ms worst measured, after a jump).
+- **Memory and churn:** figures are kept and reused (110 at most), so walking back and forth makes none; in the 40 s gathering 130 figures were made in all for 110 kept. Headless, the heap grows over the first campus day as plans are cached and stays flat on the second (above).
+- Headless (no drawing), 400 students cost 0.18 ms a frame with the player standing on campus (most students light), 0.46 ms with everyone in full.
+
+**Verification**
+- *Tested* (`scripts/check-npc.mjs`, 129 checks, part of `npm run check`, about 80 s): defaults and presets; 600 stable, distinct looks; the pace distribution, stride and steps a second, the figure's legs against the stride, a wider swing when faster; 600 distinct, unshifted, walkable days; a ten-hour campus day with 400 students (2,143 trips, 2 late, nobody stranded, no seat with two people, nobody through a building or teleported, the longest heel-following 6 s, at most 3 leaving one place within a real second, memory levelling off apart from the bounded route cache); figures only near the player, kept and following their body; bands by distance with stand-in students, hysteresis at every boundary, no figure made only to be hidden, a figure prepared before the middle band, kept figures reused, the far fade, indoors at once, the caps in a crowd of 120, at most two new figures a frame, the figure limit, map view's limits, nothing drawn when hidden, clean removal; distant students walking their route at exactly their pace on the ground, and returning to full detail without a jump; asking (who is offered, nobody behind, farther, in map view, or through a wall; the truthful answer by name; a safe stop within half a second, facing the player; the 5 s bubble and 8 s pause; asking again; going on with the same trip and seat; walking away; switching; leaving walking mode; a seated student's answer; readable names); 600 students at noon. The other checks (`npm run check`) all pass, including the navigation checks at the new speeds.
+- *Two campus days with 400 (scratch script):* the heap rises from 83 to 123 MB over the first day as the route cache fills, then stays between 123.2 and 124.0 MB over the whole second day.
+- *Observed in the game* (headless Chrome, `?npc=400&time=12.3`): the prompt and the bubble ("I'm going to McCarthy Quad.") on a student who stopped and turned to the player, then walked on after 8 s; a sightline with full, middle, and plain figures; plain figures at the Tutor plaza from about 135 m; map view at 140 m with the crowd at the tables and no prompt. Pictures are in the session's scratch folder, not in the repository.
+
+**Limitations and what is not done**
+- **Busy places on a slow processor:** in the Tutor plaza crowd at 400 the students' update takes 0.5 ms a frame plugged in but 4.2 ms in Low Power Mode, and the frame time rises 21% over Phase 17's default there (8 to 10% plugged in). Thinking less often for middle-band students who are seated or standing would be the next saving.
+- **600 (stress):** in Low Power Mode, crowds at 600 cost about 50% more than Phase 17's default; it is a stress setting, not a recommended one.
+- Middle-band figures are the same detailed figures as near ones (about 21,000 vertices each) with cheaper animation and no shadow or lettering; a simplified middle figure would cut drawing further.
+- Distant students glide along their route without steering round each other, so two far-off walkers can overlap until they come within 115 m. Nobody can see this: plain figures beyond 100 m are a few pixels high.
+- Answers are about the next place only; students do not explain their day or talk to each other.
+- The route cache is per student (routes differ by preference), so it rarely helps on the first day; it takes 4 to 8 kB a plan.
+- Measured on one computer, an Apple M5 MacBook Pro with 16 GB, in headless Chrome with frame-rate limits off; slower computers and integrated graphics were not tested.
 
 ### Phase 18: Multiplayer
 **Status: planned.** Other players shown with the same character, movement, and equipment state; one shared clock anchor; markers on the minimap. Design only until Phases 12 to 15 are done.
