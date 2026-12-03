@@ -169,5 +169,12 @@ export function createMover(world = {}, options = {}) {
     jumpWanted = 0;
   }
 
-  return { state, step, teleport, setWorld(next) { world = next; }, jumpSpeed };
+  // Shoved along the ground by (dx, dz) (someone the body walked into would not give way): the
+  // same small sliding steps as walking, so walls, ledges and edges stop it the same way
+  function nudge(dx, dz) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / MAX_STEP));
+    for (let i = 0; i < steps; i++) { slide(dx / steps, dz / steps); if (state.grounded) settle(); }
+  }
+
+  return { state, step, teleport, nudge, setWorld(next) { world = next; }, jumpSpeed };
 }

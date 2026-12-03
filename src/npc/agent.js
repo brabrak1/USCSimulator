@@ -1,147 +1,353 @@
-// One campus student's behavior: where they are, where they are going, and
-// what they do when something goes wrong. It decides; it does not search for
-// routes (destinations.js), steer (follower.js), or draw (population.js).
+// One campus student's behavior (Phase 17): following their own day
+// (schedule.js) on the campus clock. It decides; it does not search for routes
+// (trips.js), steer (follower.js), or draw (population.js).
 //
-//   idle -> choosing -> walking -> waiting -> choosing -> ...
-//                          |
-//                       blocked -> walking (carry on, or turn back) ... -> resting
+//   inside ── leaving ──┐                       ┌── entering ── inside
+//   seated ── rising ───┼── walking (blocked) ──┼── sitting ─── seated
+//   standing ───────────┘                       └────────────── standing
+//   any walking or standing state ── stumbling (bumped) ── back to it
 //
-// A student never teleports and never walks through anything: every meter is
-// walked with the game's mover. If a way is blocked they stop, wait a little,
-// carry on, and on a second failure walk back the way they came and pick
-// somewhere else. After a few failures they stand still for a long rest.
+// While doing a block (inside a building, on a seat, standing at a spot) the
+// student plans the trip to the next block ahead of time: once the route is
+// known, the departure time is worked out from the route's real length and
+// the student's own pace, converted to campus time, with their own margin.
+// Late (the route took longer than planned, the clock was moved, or the
+// student was held up): they go straight away and do what is left of the
+// block. Every meter is walked: nobody teleports. Going in or out of a door,
+// and sitting down or standing up, are short scripted movements between two
+// checked points (door-front and doorway, approach point and seat).
+//
+// The blocked-way rules are those of the first version: no progress for a
+// while, stop and wait, carry on; a second failure, walk back the way they
+// came and plan again from there; after a few failures, a long rest.
+import { blockAt, blockAfter, absolute, timeOfDay, DAY, MIN } from './schedule.js';
 
-export function createAgent({ id, record, random, chooser, mover, follower, spacing, destinations, settings, requestRoute }) {
-  const pace = random.between(settings.speed);
+const DOOR_SPEED = 0.9; // meters a second through a doorway
+const SIT_TIME = 1.1; // seconds to sit down or stand up
+const LEAD = 12 * MIN; // campus seconds before the estimated departure that the route is planned
+
+export function createAgent({ id, number, record, schedule, pace: given, random, chooser, mover, follower, spacing, settings, requestRoute, trips, seats, shift = null }) {
+  const pace = given ?? random.between(settings.speed);
   const body = mover.state;
+  const traits = schedule.traits;
   const me = { id, x: 0, y: 0, z: 0, dirX: 0, dirZ: 1, lateral: 0, pace, lane: chooser.traits.lane };
-  let facing = null; // the way to turn while waiting, or null
   let state = 'idle', timer = 0, reason = null, waitingFor = null;
-  let at = null; // { id, node }: the destination and arrival point the student stands at
-  let tail = []; // from where they stand to that arrival point (they may be at a waiting spot short of it)
-  let trip = null, attempts = 0, progressMark = 0, failures = 0;
-  const avoid = []; // destinations that recently could not be reached
-  const counts = { trips: 0, longTrips: 0, blocked: 0, noRoute: 0, turnedBack: 0, rests: 0 };
-  const remember = (destination) => { if (!destination) return; avoid.push(destination); while (avoid.length > 3) avoid.shift(); };
+  let here = null; // where they are while doing a block: { type: 'building' | 'seat' | 'spot' | 'loose', ... }
+  let doing = null; // { block, day }: the block being done here (null while travelling)
+  let activity = null; // what the figure is doing: 'inside', 'eat', 'study', 'sit', 'sit-phone', 'phone', 'stand' or null
+  let trip = null; // the trip under way, or planned and waiting for its departure time
+  let pending = null; // { block, day } a route has been asked for
+  let departAt = Infinity; // campus seconds
+  let move = null; // a scripted movement: { from, to, time, length, then }
+  let stumble = null; // { vx, vz, time, resume }
+  let bumps = []; // campus times a seated student was bumped into lately
+  let hidden = false;
+  let attempts = 0, progressMark = 0, failures = 0, lastNow = null, retryAt = -Infinity;
+  const counts = { trips: 0, late: 0, lateBy: 0, blocked: 0, noRoute: 0, turnedBack: 0, rests: 0, entered: 0, sat: 0, bumped: 0, standIns: 0, departures: 0 };
+  const log = []; // the latest few things that happened, for the console
 
-  // Put the student on a verified arrival point before they are first shown
-  function place(spot, heading) {
-    mover.teleport(spot.x, spot.z);
-    follower.heading = heading;
-    at = { id: spot.destination, node: spot.node };
-    destinations.head(at.id);
-    tail = [[body.x, body.z]];
-    state = 'idle'; timer = random.between(settings.firstPause);
+  const key = (block, day) => `${day}:${block.index}`;
+  const note = (text, now) => { log.push(`${now == null ? '' : clockText(now)} ${text}`); while (log.length > 8) log.shift(); };
+  const samePlace = (a, b) => a.type === b.type && (a.id ?? a.group) === (b.id ?? b.group);
+  // Does where the student is now serve this block? (the same building, seat group, or place)
+  // (Having arrived for the block counts, even where the trip ended somewhere else because the seats were full.)
+  const serves = (block, day) => here && doing !== null && ((doing.block === block && doing.day === day) ||
+    (here.type === 'building' && block.where.type === 'building' && here.id === block.where.id) ||
+    (here.type === 'seat' && block.where.type === 'seats' && here.group === block.where.group) ||
+    (here.type === 'spot' && block.where.type === 'place' && here.place === block.where.id));
+
+  // ---------- placing at the start ----------
+  // placement: from trips.placeFor (or null: stand where they are put)
+  function place(placement, block, now, heading = 0) {
+    here = placement.here; doing = { block, day: Math.floor(now / DAY) };
+    const { x, z, y } = placement.at;
+    mover.teleport(x, z, y ?? Infinity);
+    if (placement.seated) { body.x = x; body.z = z; body.y = y ?? body.y; }
+    follower.heading = placement.heading ?? heading;
+    hidden = !!placement.hidden;
+    activity = placement.activity ?? block.activity;
+    state = placement.hidden ? 'inside' : placement.seated ? 'seated' : 'standing';
+    if (placement.seated) counts.sat++;
+    lastNow = now;
+  }
+  // Placed on the way somewhere, part of the way along a planned trip
+  function placeWalking(plan, share, now) {
+    trip = plan; here = null; doing = null; activity = null; hidden = false;
+    const points = plan.points;
+    let left = plan.distance * share, i = 1;
+    for (; i < points.length; i++) { const l = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]); if (left <= l) break; left -= l; }
+    i = Math.min(i, points.length - 1);
+    const [ax, az] = points[i - 1], [bx, bz] = points[i], l = Math.hypot(bx - ax, bz - az) || 1;
+    const x = ax + ((bx - ax) * left) / l, z = az + ((bz - az) * left) / l;
+    mover.teleport(x, z);
+    follower.heading = Math.atan2(bx - ax, bz - az);
+    follower.start([[body.x, body.z], ...points.slice(i)], { pace });
+    state = 'walking'; departAt = now; lastNow = now; counts.departures++;
   }
 
-  function choose() { state = 'choosing'; requestRoute(api); }
-
+  // ---------- planning ----------
+  let early = false; // the planned trip is to be taken straight away
+  function ask(block, day) { pending = { block, day }; requestRoute(api); }
   // The answer to a route request (from population.js, a little later)
-  function assign(plan) {
-    if (state !== 'choosing') { if (plan.ok) { destinations.waiting.release(plan.node, id); destinations.depart(plan.destination.id); } return; }
+  function assign(plan, now) {
+    const asked = pending;
+    pending = null;
+    if (!asked) { trips.release(plan, id); return; }
     if (!plan.ok) {
       counts.noRoute++; failures++;
       reason = `no route (${plan.reason}): ${plan.detail}`;
-      remember(plan.destination);
-      if (plan.reason === 'no-candidates') avoid.length = 0; // everything has been tried: next time, start afresh
-      state = 'idle'; timer = random.between(settings.noRouteCooldown) * Math.min(4, failures); // ask less and less often
+      retryAt = now + Math.min(4, failures) * 2 * MIN; // ask less and less often
+      note(`no route to ${asked.block.kind}: ${plan.reason}`, now);
       return;
     }
-    failures = 0; reason = null; attempts = 0; progressMark = 0;
-    trip = { destination: plan.destination, node: plan.node, spot: plan.spot, distance: plan.route.distance, long: plan.long, origin: at, originTail: tail, returning: false };
-    // From where they stand to the arrival point they are at, along the route, then to their waiting spot
-    follower.start([...tail, ...plan.route.points, [plan.spot.x, plan.spot.z]], { pace });
-    facing = null;
+    failures = 0; reason = null;
+    if (plan.block !== plan.original) counts.standIns++;
+    trip = { ...plan, day: asked.day };
+    // Leave so as to arrive on time: the route's real length at this student's pace, on the campus clock,
+    // with the scripted bits (doorways, sitting down) and their own margin
+    const travel = (plan.distance / pace + 4) * settings.rate + traits.margin;
+    const start = absolute(asked.day * DAY, asked.block.start);
+    const block = doing?.block;
+    const endHere = block && block.kind !== 'home' ? absolute(doing.day * DAY, block.end) : Infinity;
+    departAt = early ? now : Math.min(start - travel, endHere);
+    early = false;
+    trip.due = start;
+  }
+
+  // ---------- leaving and arriving ----------
+  function depart(now) {
+    counts.departures++; trip.left = now;
+    attempts = 0; progressMark = 0;
+    note(`leaves for ${trip.block.kind} (${trip.block.activity})`, now);
+    const first = trip.points;
+    if (here?.type === 'building') {
+      // Out through the door: appear in the doorway and step out to the door-front
+      const from = trip.exit.from, to = { x: first[0][0], z: first[0][1] };
+      mover.teleport(from.x, from.z); hidden = false;
+      follower.heading = Math.atan2(to.x - from.x, to.z - from.z);
+      startMove(from, to, 'leaving', () => startWalking());
+    } else if (here?.type === 'seat') {
+      // Stand up and step back to the approach point, then walk on
+      const seat = here.seat, approach = here.access.approach;
+      activity = null;
+      startMove({ x: body.x, z: body.z }, approach, 'rising', () => { seats.release(seat.id, id); startWalking(); }, SIT_TIME);
+    } else {
+      if (here?.type === 'spot') trips.release({ ok: true, end: { type: 'spot', node: here.node } }, id);
+      startWalking();
+    }
+    here = null; doing = null;
+  }
+  function startWalking() {
+    activity = null;
+    follower.start([[body.x, body.z], ...trip.points], { pace });
     state = 'walking';
   }
-
-  function arrive() {
-    if (trip.returning) {
-      // Back where the trip began: give up the spot held at the place never reached
-      destinations.waiting.release(trip.node, id);
-      destinations.depart(trip.destination.id);
-      remember(trip.destination.id);
-      at = trip.origin; tail = trip.originTail;
-    } else {
-      const { spot } = trip;
-      destinations.waiting.release(trip.origin.node, id);
-      destinations.depart(trip.origin.id);
-      destinations.arrived(trip.destination.id);
-      chooser.remember(trip.destination.id);
-      at = { id: trip.destination.id, node: trip.node };
-      tail = spot.number === 0 ? [[body.x, body.z]] : [[body.x, body.z], [spot.node.x, spot.node.z]];
-      // Stand loosely facing the others who wait here (or back the way they came), each in their own way
-      const toward = spot.number === 0 ? follower.heading + Math.PI : Math.atan2(spot.node.x - body.x, spot.node.z - body.z);
-      facing = toward + chooser.traits.turn;
-      counts.trips++;
-      if (trip.long) counts.longTrips++;
+  function arrive(now) {
+    const end = trip.end, block = trip.block;
+    counts.trips++;
+    const due = trip.due ?? now;
+    if (now > due + MIN) {
+      counts.late++; counts.lateBy += now - due;
+      const left = trip.left ?? now, planned = (trip.distance / pace + 4) * settings.rate;
+      note(`late by ${Math.round((now - due) / MIN)} min (left ${clockText(left)}, walk planned ${Math.round(planned / MIN)} min, took ${Math.round((now - left) / MIN)})`, now);
     }
-    trip = null; attempts = 0;
-    state = 'waiting'; timer = random.between(settings.pause);
+    doing = { block: trip.original ?? block, day: trip.day }; // the block of their day this trip was for (a stand-in place counts)
+    activity = block.activity;
+    if (end.type === 'door') {
+      here = { type: 'building', id: end.building, door: end.door };
+      startMove({ x: body.x, z: body.z }, end.to, 'entering', () => { hidden = true; state = 'inside'; counts.entered++; activity = 'inside'; });
+    } else if (end.type === 'seat') {
+      here = { type: 'seat', seat: end.seat, access: end.access, group: end.seat.group };
+      activity = end.activity;
+      follower.heading = end.seat.facing; // turned to sit as they step in
+      startMove({ x: body.x, z: body.z }, { x: end.seat.x, z: end.seat.z }, 'sitting', () => { state = 'seated'; counts.sat++; }, SIT_TIME);
+    } else {
+      here = { type: 'spot', node: end.node, spot: end.spot, place: end.place };
+      state = 'standing';
+      facing = Math.atan2(end.spot.node.x - body.x, end.spot.node.z - body.z) + chooser.traits.turn;
+    }
+    note(`arrives: ${block.kind} ${activity}`, now);
+    trip = null; departAt = Infinity;
+  }
+  let facing = null;
+
+  // A scripted movement between two checked points, at walking speed or over a set time
+  function startMove(from, to, name, then, time = null) {
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    move = { from, to, length, time: time ?? Math.max(0.2, length / DOOR_SPEED), t: 0, then };
+    state = name;
+  }
+  function stepMove(dt) {
+    move.t += dt;
+    const k = Math.min(1, move.t / move.time);
+    const x = move.from.x + (move.to.x - move.from.x) * k, z = move.from.z + (move.to.z - move.from.z) * k;
+    body.moved = Math.hypot(x - body.x, z - body.z);
+    body.x = x; body.z = z; body.vy = 0; body.grounded = true;
+    if (state === 'leaving' || state === 'entering') { if (move.length > 0.05) follower.heading = Math.atan2(move.to.x - move.from.x, move.to.z - move.from.z); }
+    else if (state === 'rising' && here === null) { /* stands up facing the table, then turns to walk */ }
+    if (k >= 1) { const then = move.then; move = null; then(); }
   }
 
-  function block(why) {
+  // ---------- trouble on the way ----------
+  function block(why, now) {
     counts.blocked++; attempts++; reason = why;
-    if (attempts > settings.retries) { state = 'resting'; timer = settings.rest; counts.rests++; }
+    if (attempts > settings.retries) { state = 'resting'; timer = settings.rest; counts.rests++; note('rests: every way on is blocked', now); }
     else { state = 'blocked'; timer = random.between(settings.cooldown); }
   }
-
-  function recover() {
+  function recover(now) {
     if (attempts >= 2 && !trip.returning) {
-      // Second failure on the way out: walk back along the ground already covered
+      // Second failure: walk back along the ground already covered, then plan again from there
       trip.returning = true; counts.turnedBack++;
-      follower.start(follower.walkedBack(), { pace });
+      follower.start(follower.walkedBack(settings.backOff ?? 6), { pace });
+      note('turns back', now);
     } else follower.forgive();
     progressMark = follower.covered;
     state = 'walking';
   }
+  // Back where the turned-back trip began: give up what it held and stand there (planned again from here)
+  function strand(now) {
+    trips.release(trip, id);
+    trip = null; here = { type: 'loose' }; doing = null; activity = 'stand'; state = 'standing';
+    retryAt = now + random.between(settings.cooldown) * settings.rate;
+  }
 
-  // others: everyone nearby as { id, x, z, vx, vz, yields } (see spacing.js)
-  function update(dt, others) {
+  // ---------- being bumped (see contact in population.js) ----------
+  // push: meters a second, away from whoever bumped them; seconds: how long they are off balance
+  function bump(vx, vz, seconds, now) {
+    counts.bumped++;
+    if (state === 'seated' || state === 'sitting' || state === 'rising') {
+      // Seated people are not slid about. Bumped into again and again, they get up and go on with their day early
+      bumps = bumps.filter((t) => now - t < 2 * MIN); bumps.push(now);
+      if (state === 'seated' && bumps.length >= 3 && !trip && !pending) { bumps = []; note('has had enough of being bumped and gets up', now); leaveEarly = true; }
+      return 'seated';
+    }
+    if (state === 'inside' || state === 'leaving' || state === 'entering') return 'ignored';
+    if (stumble) { stumble.vx = vx; stumble.vz = vz; stumble.time = Math.max(stumble.time, seconds); return 'stumbling'; }
+    stumble = { vx, vz, time: seconds, resume: state };
+    state = 'stumbling';
+    note('is bumped', now);
+    return 'stumbling';
+  }
+
+  // ---------- each frame ----------
+  // now: campus seconds; others: people nearby as { id, x, z, vx, vz, yields } (see spacing.js)
+  function update(dt, now, others) {
+    // The clock moved by much more than this frame's worth (set by hand): plans made for the old time are dropped
+    if (lastNow !== null && Math.abs(now - lastNow - dt * settings.rate) > 10 * MIN) rethink(now);
+    lastNow = now;
+
+    if (move) { stepMove(dt); return; }
+    if (state === 'stumbling') {
+      // Pushed back over open, level ground only (population.js checks every step); the push dies away
+      const dx = stumble.vx * dt, dz = stumble.vz * dt, made = shift ? shift(api, dx, dz) : 0;
+      body.moved = Math.hypot(dx, dz) * made; body.vy = 0; body.grounded = true;
+      if (made === 0) { stumble.vx = 0; stumble.vz = 0; }
+      stumble.vx *= Math.max(0, 1 - dt * 5); stumble.vz *= Math.max(0, 1 - dt * 5);
+      stumble.time -= dt;
+      if (stumble.time <= 0) { state = stumble.resume; stumble = null; if (state === 'walking') { follower.start(follower.ahead(), { pace }); follower.forgive(); } }
+      return;
+    }
     if (state === 'walking') {
       me.x = body.x; me.y = body.y; me.z = body.z; me.lateral = follower.lateral;
       ({ x: me.dirX, z: me.dirZ } = follower.direction);
       const advice = spacing.advise(me, others, dt);
       waitingFor = advice.waitingFor;
-      if (follower.update(dt, advice) === 'arrived') return arrive();
-      if (attempts && follower.covered - progressMark > 3) { attempts = 0; reason = null; } // properly under way again
-      if (follower.stalled > settings.patience) {
-        block(waitingFor ? `waiting for ${waitingFor}, who is in the way` : `no progress at (${body.x.toFixed(1)}, ${body.z.toFixed(1)}): something solid is in the way`);
-      }
+      if (follower.update(dt, advice) === 'arrived') return trip.returning ? strand(now) : arrive(now);
+      if (attempts && follower.covered - progressMark > 3) { attempts = 0; reason = null; }
+      if (follower.stalled > settings.patience) block(waitingFor ? `waiting for ${waitingFor}, who is in the way` : `no progress at (${body.x.toFixed(1)}, ${body.z.toFixed(1)}): something solid is in the way`, now);
       return;
     }
-    follower.stand(dt);
-    if (facing !== null && state === 'waiting') { // turn to it gently
-      let turn = facing - follower.heading;
-      turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
-      follower.heading += turn * Math.min(1, dt * 2.5);
+    if (state === 'blocked' || state === 'resting') {
+      follower.stand(dt);
+      timer -= dt;
+      if (timer <= 0) { if (state === 'resting') attempts = 0; recover(now); }
+      return;
     }
-    timer -= dt;
-    if (timer > 0 || state === 'choosing') return;
-    if (state === 'idle' || state === 'waiting') choose();
-    else if (state === 'blocked') recover();
-    else if (state === 'resting') { attempts = 0; recover(); }
+    if (state === 'standing') {
+      follower.stand(dt);
+      if (facing !== null) { let turn = facing - follower.heading; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2; follower.heading += turn * Math.min(1, dt * 2.5); }
+    }
+    if (state === 'seated' || state === 'inside' || state === 'standing' || state === 'idle') plan(now);
+  }
+
+  // Doing a block: ask for the next trip in good time, and leave when it is time
+  let leaveEarly = false;
+  function plan(now) {
+    if (trip) { if (now >= departAt) depart(now); return; }
+    if (pending || now < retryAt) return;
+    let day = Math.floor(now / DAY), current = blockAt(schedule, now);
+    // Arrived early for the next block (in the gap before it, or after leaving the last one early): that is the block now
+    { const ahead = blockAfter(schedule, current), aheadDay = ahead.index === 0 ? day + 1 : day;
+      if (doing && doing.block === ahead && doing.day === aheadDay) { current = ahead; day = aheadDay; } }
+    if (leaveEarly) { // off to the next block now, whenever it starts
+      leaveEarly = false;
+      const next = blockAfter(schedule, current);
+      if (!samePlace(next.where, current.where)) { ask(next, next.index === 0 ? day + 1 : day); early = true; return; }
+    }
+    // Somewhere that does not serve the block they should be at (late, the clock moved, plans changed): go now
+    if (!serves(current, day)) {
+      if (doing && samePlace(doing.block.where, current.where)) { doing = { block: current, day }; return; }
+      // That block is already over (they were held up, or the clock moved): on to the next one instead
+      if (timeOfDay(now) >= current.end) { const next = blockAfter(schedule, current); return ask(next, next.index === 0 ? day + 1 : day); }
+      return ask(current, day);
+    }
+    if (doing.block !== current || doing.day !== day) { doing = { block: current, day }; if (current.activity !== 'inside' && here?.type !== 'building') activity = here?.type === 'seat' && !here.seat.activities.includes(current.activity) ? 'sit-phone' : current.activity; }
+    const next = blockAfter(schedule, current);
+    const nextDay = next.index === 0 ? day + 1 : day;
+    if (samePlace(next.where, current.where)) return; // nothing to walk to (home tonight and home tomorrow morning)
+    const startsIn = absolute(nextDay * DAY, next.start) - now;
+    // A rough walk time (twice the straight line at the slowest pace) decides when to ask; the real one decides when to leave
+    if (startsIn <= LEAD + estimate(next) + (traits.margin ?? 0)) ask(next, nextDay);
+  }
+  // A generous walk time to a block: the straight line stretched by 80% (campus paths wind), at 90% of their pace
+  const estimate = (block) => {
+    const crow = block.at ? Math.hypot(block.at.x - body.x, block.at.z - body.z) : 600;
+    return ((crow * 1.8 + 40) / (pace * 0.9) + 4) * settings.rate;
+  };
+
+  // The clock was set by hand: drop what was planned for the old time; anyone doing something carries on
+  // until they see it is the wrong time, then walks (no one is moved)
+  function rethink(now) {
+    if (pending) pending = null;
+    if (trip && state !== 'walking' && state !== 'leaving' && state !== 'rising' && !move) { trips.release(trip, id); trip = null; departAt = Infinity; }
+    retryAt = -Infinity;
+    note('notices the time has changed', now);
+  }
+
+  // Development and checks: a trip handed over from outside (population.send), taken at once
+  function errand(plan, now) {
+    trip = { ...plan, day: Math.floor(now / DAY), due: now }; departAt = now; pending = null;
   }
 
   const api = {
-    id, record, pace, chooser, update, place, assign,
-    // Development: accept a trip handed over from outside, if standing somewhere (see population.send)
-    take(plan) { if (state !== 'idle' && state !== 'waiting') return false; state = 'choosing'; assign(plan); return state === 'walking'; },
+    id, number, record, schedule, traits, pace, chooser, update, place, placeWalking, assign, bump, errand,
     get state() { return state; },
-    get reason() { return reason; }, // the latest problem, in words; null when all is well
-    get at() { return at; },
+    get activity() { return activity; },
+    get hidden() { return hidden; },
+    get here() { return here; },
+    get doing() { return doing; },
     get trip() { return trip; },
-    get avoid() { return avoid; },
+    get pending() { return pending; },
+    get departAt() { return departAt; },
+    get reason() { return reason; },
     get body() { return body; },
     get heading() { return follower.heading; },
+    get seat() { return here?.type === 'seat' ? here.seat : trip?.end.type === 'seat' ? trip.end.seat : null; },
+    get moving() { return state === 'walking' || state === 'stumbling' || !!move; },
+    get log() { return log; },
+    counts,
     // Everything needed to understand what this student is doing
-    info: () => ({ id, state, reason, at: at?.id, to: trip?.destination.id ?? null, returning: !!trip?.returning, left: trip ? Math.round(follower.remaining) : 0, attempts, ...counts, x: +body.x.toFixed(2), y: +body.y.toFixed(2), z: +body.z.toFixed(2) }),
-    // Lets go of every waiting spot (used when the population is removed)
+    info: () => ({ id, state, activity, reason, doing: doing ? `${doing.block.kind} ${doing.block.activity}` : null, at: here?.type === 'building' ? here.id : here?.type === 'seat' ? here.seat.id : here?.type === 'spot' ? here.place : here?.type ?? null, to: trip ? `${trip.block.kind} at ${trip.end.building ?? trip.end.seat?.id ?? trip.end.place}` : null, departs: Number.isFinite(departAt) ? clockText(departAt) : null, left: state === 'walking' ? Math.round(follower.remaining) : 0, ...counts, x: +body.x.toFixed(2), y: +body.y.toFixed(2), z: +body.z.toFixed(2) }),
+    // Lets go of every seat and waiting spot (used when the population is removed)
     leave() {
-      if (trip) { destinations.waiting.release(trip.node, id); destinations.waiting.release(trip.origin.node, id); destinations.depart(trip.destination.id); destinations.depart(trip.origin.id); }
-      else if (at) { destinations.waiting.release(at.node, id); destinations.depart(at.id); }
-      follower.stop(); state = 'gone';
+      if (trip) trips.release(trip, id);
+      if (here?.type === 'seat') seats.release(here.seat.id, id);
+      if (here?.type === 'spot') trips.release({ ok: true, end: { type: 'spot', node: here.node } }, id);
+      seats.releaseOwner(id);
+      follower.stop(); move = null; state = 'gone'; here = null; trip = null;
     },
   };
   return api;
 }
+
+const clockText = (seconds) => { const t = timeOfDay(seconds), m = Math.floor(t / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };

@@ -10,6 +10,12 @@
 //   * Fertitta Hall: a few umbrella tables on the terrace by the north door.
 // Each kind of object is one shared shape drawn many times (instancing), so
 // all of it costs four draw calls.
+//
+// Seats (Phase 17): every chair and bench place is also handed out as data a
+// campus student can use (furnitureSeats below): where the seat is, how high,
+// which way a sitter faces, and where to stand before sitting down and after
+// getting up. They come from the very placements and transforms the drawing
+// uses (placement()), so a seat is always where its chair is drawn.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STATUE_SPOTS } from './landmarks/statue-spots.js';
@@ -64,36 +70,100 @@ function colored(geometry, hex) {
 const box = (w, h, d, x, y, z, hex) => colored(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
 const tube = (r0, r1, h, x, y, z, hex, sides = 10) => colored(new THREE.CylinderGeometry(r1, r0, h, sides).translate(x, y, z), hex);
 
+// The shapes' own measurements, shared by the drawing and the seats
+const CHAIR = { count: 4, radius: 0.85, seat: 0.45 + 0.025, size: 0.4 }; // seat top 0.475 m
+const TABLE_TOP = 0.76;
+// Seat top 0.48 m. Two places, one at each end: strangers leave the middle free (and the figures, arms
+// and all, are too broad for three abreast). Hips sit forward of the bench's middle so a backpack clears the backrest.
+const BENCH = { seat: 0.45 + 0.03, places: [-0.62, 0.62], length: 1.8, hips: 0.09 };
+const chairAngle = (i) => (i / CHAIR.count) * Math.PI * 2 + Math.PI / 4;
+
 // A round table, four chairs, and the umbrella pole
 function tableSet() {
   const parts = [tube(0.06, 0.06, 0.72, 0, 0.36, 0, DARK, 6), tube(0.5, 0.5, 0.04, 0, 0.74, 0, DARK, 12), tube(0.03, 0.03, 1.8, 0, 1.65, 0, DARK, 5)];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * 0.85, z = Math.sin(a) * 0.85;
-    parts.push(box(0.4, 0.05, 0.4, x, 0.45, z, DARK), box(0.4, 0.4, 0.04, x + Math.cos(a) * 0.19, 0.67, z + Math.sin(a) * 0.19, DARK).rotateY(0));
+  for (let i = 0; i < CHAIR.count; i++) {
+    const a = chairAngle(i), x = Math.cos(a) * CHAIR.radius, z = Math.sin(a) * CHAIR.radius;
+    parts.push(box(CHAIR.size, 0.05, CHAIR.size, x, 0.45, z, DARK), box(0.4, 0.4, 0.04, x + Math.cos(a) * 0.19, 0.67, z + Math.sin(a) * 0.19, DARK).rotateY(0));
   }
   return mergeGeometries(parts);
 }
 
 function bench() {
   return mergeGeometries([
-    box(1.8, 0.06, 0.5, 0, 0.45, 0, WOOD), box(1.8, 0.45, 0.06, 0, 0.72, -0.24, WOOD),
+    box(BENCH.length, 0.06, 0.5, 0, 0.45, 0, WOOD), box(BENCH.length, 0.45, 0.06, 0, 0.72, -0.24, WOOD),
     box(0.08, 0.45, 0.5, -0.8, 0.22, 0, METAL), box(0.08, 0.45, 0.5, 0.8, 0.22, 0, METAL),
   ]);
 }
 
+// Benches facing the Hecuba statue from four sides
+const BENCHES = [0, 1, 2, 3].map((i) => {
+  const a = PLAZA_TURN + Math.PI / 4 + (i * Math.PI) / 2;
+  const statue = STATUE_SPOTS.hecuba;
+  return { x: statue.x + Math.sin(a) * 6.5, z: statue.z + Math.cos(a) * 6.5, turn: a + Math.PI };
+});
+
+// Where one drawn copy stands: the transform its instance is drawn with
+const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+const placement = (spot) => new THREE.Matrix4().compose(new THREE.Vector3(spot.x, 0, spot.z), new THREE.Quaternion().setFromAxisAngle(UP, spot.turn ?? PLAZA_TURN), ONE);
+// A point given in a piece's own meters, through its placement -> { x, z }
+const through = (matrix, lx, lz) => { const v = new THREE.Vector3(lx, 0, lz).applyMatrix4(matrix); return { x: v.x, z: v.z }; };
+// The heading (as characters use it: atan2 of the direction's x and z) of a direction given in a piece's own meters
+const headingThrough = (matrix, lx, lz) => { const o = through(matrix, 0, 0), p = through(matrix, lx, lz); return Math.atan2(p.x - o.x, p.z - o.z); };
+
+// Every seat a campus student can use:
+//   { id, furniture, kind: 'chair' | 'bench', group, x, z, y (seat top), facing,
+//     approach: { x, z } (where to stand before sitting and after getting up),
+//     table: { x, z, top } | null, activities: [...] }
+// x, z is where a sitter's hips are; facing is the way they face (atan2(dx, dz)).
+// Approach points are a body's width clear of the seat's own table or bench;
+// whether they can actually be walked to is decided by the students' seat code
+// (src/npc/seats.js), which plans and checks every approach.
+export function furnitureSeats() {
+  const seats = [];
+  TABLES.forEach((spot, t) => {
+    const m = placement(spot), group = tableGroup(spot);
+    for (let i = 0; i < CHAIR.count; i++) {
+      const a = chairAngle(i), cx = Math.cos(a), cz = Math.sin(a);
+      const at = through(m, cx * (CHAIR.radius - 0.12), cz * (CHAIR.radius - 0.12)); // hips forward of the chair's middle, so a backpack clears the back
+      seats.push({
+        id: `furniture/table-${t}/chair-${i}`, furniture: `furniture/table-${t}`, kind: 'chair', group,
+        ...at, y: CHAIR.seat, facing: headingThrough(m, -cx, -cz),
+        approach: through(m, cx * 1.55, cz * 1.55),
+        table: { ...through(m, 0, 0), top: TABLE_TOP },
+        activities: ['study', 'eat', 'sit-phone', 'sit'],
+      });
+    }
+  });
+  BENCHES.forEach((spot, b) => {
+    const m = placement(spot);
+    BENCH.places.forEach((lx, i) => {
+      seats.push({
+        id: `village/bench-${b}/place-${i}`, furniture: `village/bench-${b}`, kind: 'bench', group: 'hecuba-benches',
+        ...through(m, lx, BENCH.hips), y: BENCH.seat, facing: headingThrough(m, 0, 1),
+        approach: through(m, lx * 1.25, 1.1),
+        table: null,
+        activities: ['sit', 'sit-phone'],
+      });
+    });
+  });
+  return seats;
+}
+// Which plaza a table belongs to (used to name places students choose between)
+function tableGroup(spot) {
+  if (Math.hypot(spot.x - FOUNTAIN.x, spot.z - FOUNTAIN.z) < 60) return 'village-plaza';
+  if (Math.hypot(spot.x - TUTOR_PLACE.x, spot.z - TUTOR_PLACE.z) < 80) return 'tutor-plaza';
+  return 'fertitta-terrace';
+}
+
 export function createFurniture() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   const group = new THREE.Group();
   group.name = 'furniture';
   const outlines = [];
   const instanced = (name, geometry, spots, mat = material) => {
     const mesh = new THREE.InstancedMesh(geometry, mat, spots.length);
     mesh.name = name;
-    spots.forEach((spot, i) => {
-      matrix.compose(new THREE.Vector3(spot.x, 0, spot.z), turn.setFromAxisAngle(up, spot.turn ?? PLAZA_TURN), one);
-      mesh.setMatrixAt(i, matrix);
-    });
+    spots.forEach((spot, i) => mesh.setMatrixAt(i, placement(spot)));
     mesh.computeBoundingSphere(); // covers every copy, so the whole set is skipped when off screen
     group.add(mesh);
     return mesh;
@@ -109,14 +179,10 @@ export function createFurniture() {
   TABLES.forEach((p, i) => outlines.push({ id: `furniture/table-${i}`, height: 0.8, rings: [square(p, 0.6)] }));
 
   // Benches facing the Hecuba statue from four sides, and bins beside two of them
-  const statue = STATUE_SPOTS.hecuba;
-  const benches = [0, 1, 2, 3].map((i) => {
-    const a = PLAZA_TURN + Math.PI / 4 + (i * Math.PI) / 2;
-    return { x: statue.x + Math.sin(a) * 6.5, z: statue.z + Math.cos(a) * 6.5, turn: a + Math.PI };
-  });
+  const benches = BENCHES;
   instanced('benches', bench(), benches);
   benches.forEach((p, i) => outlines.push({ id: `village/bench-${i}`, height: 0.9, rings: [square(p, 0.7)] }));
   const bins = [at(-11, 10.5), at(11.5, 10.5), at(-9, -10.5), at(13.5, -10.5), { x: benches[0].x + 1.6, z: benches[0].z }, { x: benches[2].x - 1.6, z: benches[2].z }];
   instanced('bins', tube(0.28, 0.3, 0.95, 0, 0.475, 0, '#2F4A3A', 10), bins);
-  return { group, outlines, castsShadow: [canopies] };
+  return { group, outlines, castsShadow: [canopies], seats: furnitureSeats() };
 }

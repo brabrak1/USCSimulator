@@ -50,13 +50,16 @@ export function bodyMaterial() {
 }
 
 const shapes = new Map(); // key -> finished part shape
-// A finished part (several pieces merged, optionally widened), made once per distinct recipe
-export function partShape(key, makePieces, [sx = 1, sy = 1, sz = 1] = []) {
-  let geometry = shapes.get(key);
+// A finished part (several pieces merged, optionally widened), made once per distinct recipe.
+// scratch: a Map for a figure that is about to be merged into one shape (merged.js). Its parts are only
+// read once, so a part not already shared is made there instead and freed with it, rather than kept for
+// the life of the page (150 campus students would otherwise keep over a thousand parts nobody draws).
+export function partShape(key, makePieces, [sx = 1, sy = 1, sz = 1] = [], scratch = null) {
+  let geometry = shapes.get(key) ?? scratch?.get(key);
   if (!geometry) {
     geometry = mergeGeometries(makePieces());
     if (sx !== 1 || sy !== 1 || sz !== 1) geometry.scale(sx, sy, sz);
-    shapes.set(key, geometry);
+    (scratch ?? shapes).set(key, geometry);
   }
   return geometry;
 }

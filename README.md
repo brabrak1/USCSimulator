@@ -10,8 +10,8 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **Walk around** in third or first person. Buildings block you and you can jump. You can climb the grand stair of the Tutor Campus Center to its terrace and upper arcade, the courtyard stairs of Dauterive Hall, and the steps of Doheny Library and the Alumni House, and walk under Dauterive's arcade.
 - **See real places.** Buildings stand on their real footprints, and trees stand where USC's tree inventory records them, in the recorded species.
 - **Recognize landmarks.** About twenty buildings are modeled by hand from photographs, including Doheny Library, Bovard, Tutor Campus Center, Heritage Hall, USC Village, Fertitta Hall, Leavey Library, Cinematic Arts, and the Bloom Football Performance Center. Six statues stand on their pedestals, Tommy Trojan among them.
-- **Share the campus with students.** Forty generated students walk between buildings, libraries, residence halls, and plazas across the campus and the Village, each with their own look, pace, and favorite kinds of place.
-- **Watch the day go by.** A campus clock runs at one campus minute per real second, starting at 4 p.m. The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again about every 24 minutes. Slow clouds drift overhead, white by day, warm at sunset, and dim at night.
+- **Share the campus with students.** 150 generated students each live their own day on the campus clock: classes in real buildings, lunch at the Tutor and Village tables, study periods, breaks on the benches, an evening out, and home again. They head off between classes, sit down to eat, study or check their phones, step round each other, and give way (or stagger) when you walk or run into them.
+- **Watch the day go by.** A campus clock runs five times as fast as real time, starting at 4 p.m.: a campus hour is twelve real minutes, and a whole day about two hours. (Walking and animation always run at real speed.) The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again. Slow clouds drift overhead, white by day, warm at sunset, and dim at night.
 - **Keep your bearings.** A map in the top right corner shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
@@ -51,12 +51,12 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run nav` | Rebuilds the walking network for future characters (`public/data/nav.json`) |
 | `npm run check-nav` | Runs only the navigation checks and lists the routes walked |
 | `npm run check-appearance` | Runs only the student appearance checks |
-| `npm run check-npc` | Runs only the campus student checks, with a summary of a 45-minute simulated run |
+| `npm run check-npc` | Runs only the campus student checks, with a summary of a ten-hour simulated campus day |
 | `npm run check-stairs` | Runs only the stair and raised-area checks |
 | `npm run check-time` | Runs only the clock, day/night, and place-name checks |
 | `npm run check-exteriors` | Runs only the checks that the rebuilt building exteriors are solid and open roofs are open |
 
-Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus, `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=600` runs it ten times faster, and `?npc=0` turns off the students who walk around campus (`?npc=25` sets how many; `?npc=few`, `some`, and `busy` are presets of 15, 25, and 60).
+Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus (`?students=new` shows every clothing option added in Phase 17, `?students=campus&n=150` the campus students themselves, with sitting, studying, eating, and phone poses), `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=60` runs it at a campus minute per real second, and `?npc=0` turns off the campus students (`?npc=25` sets how many, up to 200; `?npc=off`, `few`, `some`, `default`, and `busy` are presets of 0, 40, 80, 150, and 200).
 
 ### Commands that need extra files
 
@@ -78,7 +78,7 @@ src/                the app
   character/        the student: shape, look, and animation; the catalog and generator for other students' looks
   player/           movement: walking, gravity, jumping, stairs
   nav/              walking network, doors, and routes for campus characters
-  npc/              the students who walk around campus: choices, route following, waiting spots, personal space
+  npc/              the campus students: who they are, their daily schedules, trips, seats, route following, personal space
   controls/         keyboard, cameras, collision
   vegetation/       trees, lawns, and planting beds
   ui/               on-screen controls and the intro
@@ -97,11 +97,11 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, forty students walking between them, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, the Coliseum with its sunken bowl, peristyle, and tower, the track stadium, Rawlinson Stadium, a corner map, and place names shown on arrival.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, 150 students with daily schedules who use it and sit at the tables and benches, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, the Coliseum with its sunken bowl, peristyle, and tower, the track stadium, Rawlinson Stadium, a corner map, and place names shown on arrival.
 
-Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students do not physically bump into each other or follow a daily schedule, and there are no lamps or lit windows at night yet (the night is moonlit).
+Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students only go indoors at verified doors and are not shown inside, and there are no lamps or lit windows at night yet (the night is moonlit).
 
-Planned, in order: lamps at their real locations, a rideable bicycle, more students with daily routines, and multiplayer. Details are in [SPEC.md](SPEC.md).
+Planned, in order: lamps at their real locations, a rideable bicycle, and multiplayer. Details are in [SPEC.md](SPEC.md).
 
 ## Data and credits
 

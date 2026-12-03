@@ -140,7 +140,17 @@ export function createFollower(mover, world = {}) {
     get covered() { return covered; }, get remaining() { return total - covered; },
     get stalled() { return stalled; }, // seconds since the last real progress
     // The way back: from where the body stands to where this route began
-    walkedBack() { return points ? [[s.x, s.z], ...points.slice(0, index + 1).reverse()] : [[s.x, s.z]]; },
+    // Back along the ground already covered, at most `most` meters (a few steps back, not the whole way)
+    walkedBack(most = Infinity) {
+      if (!points) return [[s.x, s.z]];
+      const out = [[s.x, s.z]];
+      let left = most;
+      for (let i = index; i >= 0 && left > 0; i--) {
+        const [px, pz] = out.at(-1), [qx, qz] = points[i], l = Math.hypot(qx - px, qz - pz);
+        if (l <= left) { out.push(points[i]); left -= l; } else { const k = left / l; out.push([px + (qx - px) * k, pz + (qz - pz) * k]); left = 0; }
+      }
+      return out;
+    },
     // What is left: from where the body stands to the route's last point
     ahead() { return points ? [[s.x, s.z], ...points.slice(index + 1)] : [[s.x, s.z]]; },
   };

@@ -26,6 +26,7 @@ export function createWalkControls(camera, domElement, character) {
   let firstPerson = false;
   let enabled = false;
   let scripted = null; // automated checks can steer the character directly (see `drive` below)
+  let people = null; // (player, before, dt, running) => { x, z } the player is pushed back by, from bumping into people (setPeople)
 
   // Mouse or trackpad movement while the pointer is captured
   document.addEventListener('mousemove', (event) => {
@@ -65,7 +66,13 @@ export function createWalkControls(camera, domElement, character) {
       jump: wasPressed('jump'),
     };
     if (scripted?.jump) scripted = { ...scripted, jump: false }; // a scripted jump is one press
+    const beforeX = player.x, beforeZ = player.z;
     mover.step(dt, intent);
+    if (people) {
+      // Walking into someone: they give way if they can; what they cannot give pushes the player back (walls still stop it)
+      const back = people(player, { x: beforeX, z: beforeZ }, dt, (intent.speed ?? 0) > WALK_SPEED + 0.01);
+      if (back && (back.x || back.z)) mover.nudge(back.x, back.z);
+    }
     if (intent.x || intent.z) {
       // Turn the body smoothly toward the movement direction (shortest way round)
       const wanted = Math.atan2(intent.x, intent.z);
@@ -107,6 +114,7 @@ export function createWalkControls(camera, domElement, character) {
   return {
     update, enter, exit, toggleFirstPerson, capturePointer,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
+    setPeople(fn) { people = fn; },
     get enabled() { return enabled; },
     get position() { return player; },
     get yaw() { return yaw; },

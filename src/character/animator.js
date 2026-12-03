@@ -3,6 +3,18 @@
 // Driven only by what the body actually did (meters covered, on the ground
 // or not, vertical speed), never by which keys are held: pushing into a wall
 // covers no ground, so the legs stop.
+//
+// Activities (Phase 17) are laid over that with setActivity({ kind, seat }):
+//   sit        seated, resting, hands on the lap
+//   study      seated at a table, leaning over a book or laptop
+//   eat        seated at a table, one hand going to the mouth now and then
+//   sit-phone  seated, looking down at a phone held in both hands
+//   phone      standing, looking at a phone
+//   stagger    knocked off balance for a moment (bumped into)
+// `seat` is the height of the seat in the figure's own meters (null standing).
+// Seated legs are worked out so the feet rest on the floor whatever the
+// seat height and the figure's size. The blend in and out takes about a second,
+// so sitting down and standing up are smooth.
 import { BODY } from './parts.js';
 import { WALK_SPEED, RUN_SPEED } from '../config.js';
 
@@ -26,7 +38,9 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
   let landingDepth = 0;
   let time = 0;
   let pelvisY = null;
-  const ground = {}, airborne = {}, pose = {};
+  const ground = {}, airborne = {}, pose = {}, acted = {};
+  // The activity being blended in (or out): act 0 = none ... 1 = fully in it
+  let activity = null, act = 0, seated = 0, seatHeight = 0.475, wantSeated = 0;
 
   function groundPose() {
     const p = phase, a = amount, g = gait;
@@ -66,6 +80,41 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
   // How far the hip sits above the ankle for a leg bent this way
   const reach = (thigh, knee) => BODY.thigh * Math.cos(thigh) + BODY.shin * Math.cos(thigh - knee);
 
+  // Seated legs: thighs forward along the seat, shins down to the floor.
+  // hip: the hip joints' height above the floor (figure meters)
+  function seatedLegs(hip) {
+    let thigh = 1.42; // a little below level, as the thighs rest on the seat's front edge
+    let drop = hip - BODY.thigh * Math.cos(thigh) - BODY.ankle; // knee height above the ankle's place
+    if (drop > BODY.shin) { thigh = Math.acos(clamp((hip - BODY.ankle - BODY.shin) / BODY.thigh, 0, 1)); drop = BODY.shin; } // a high seat: thighs slope down
+    const shin = Math.acos(clamp(drop / BODY.shin, 0, 1)); // the shin's angle forward of upright
+    return { thigh, knee: thigh - shin };
+  }
+
+  // The pose of the current activity (angles as in groundPose)
+  function activityPose(kind) {
+    const t = time, sit = kind !== 'phone' && kind !== 'stagger';
+    const legs = seatedLegs(seatHeight + 0.075);
+    const p = acted;
+    for (const name of NAMES) p[name] = 0;
+    if (sit) { p.thighL = legs.thigh; p.thighR = legs.thigh; p.kneeL = legs.knee; p.kneeR = legs.knee; }
+    else { const g = ground; for (const name of ['thighL', 'thighR', 'kneeL', 'kneeR']) p[name] = g[name]; }
+    p.armOut = 0.08;
+    const breath = Math.sin(t * 1.7);
+    if (kind === 'sit') { // resting: leaning back a little, hands on the thighs, looking about now and then
+      p.armL = p.armR = 0.42; p.elbowL = p.elbowR = 0.75; p.lean = -0.06 + 0.01 * breath; p.nod = 0.02; p.turn = 0.35 * Math.sin(t * 0.21) * Math.max(0, Math.sin(t * 0.07));
+    } else if (kind === 'study') { // over a book or laptop on the table, writing or typing
+      p.armL = 0.6; p.armR = 0.56 + 0.04 * Math.sin(t * 3.1); p.elbowL = 0.7; p.elbowR = 0.78 + 0.05 * Math.sin(t * 2.3); p.lean = 0.24; p.nod = 0.32 + 0.04 * Math.sin(t * 0.4); p.turn = 0.05 * Math.sin(t * 0.13);
+    } else if (kind === 'eat') { // one forearm on the table; the other hand to the mouth every few seconds
+      const bite = Math.max(0, Math.sin(t * 1.05)) ** 3;
+      p.armL = 0.6; p.elbowL = 0.75; p.armR = mix(0.6, 0.5, bite); p.elbowR = mix(0.8, 2.2, bite); p.lean = 0.14 - 0.05 * bite; p.nod = 0.12 - 0.12 * bite; p.turn = 0.08 * Math.sin(t * 0.17);
+    } else if (kind === 'sit-phone' || kind === 'phone') { // a phone held in front in both hands, head down; thumb taps
+      p.armL = 0.42; p.armR = 0.48; p.elbowL = 1.55; p.elbowR = 1.6 + 0.04 * Math.sin(t * 6.3); p.armOut = 0.2; p.lean = sit ? 0.1 : 0.04; p.nod = 0.42 + 0.03 * Math.sin(t * 0.5);
+    } else if (kind === 'stagger') { // knocked back: leaning away, arms thrown out for balance
+      p.armL = p.armR = 0.35; p.elbowL = p.elbowR = 0.6; p.armOut = 0.75; p.lean = -0.22; p.nod = -0.12; p.twist = 0.12 * Math.sin(t * 9);
+    }
+    return p;
+  }
+
   // motion: { moved, grounded, vy, landed, landingSpeed } for this frame (as mover.js reports it)
   function update(dt, motion) {
     time += dt;
@@ -83,6 +132,15 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
 
     const g = groundPose(), a = airPose(motion.vy ?? 0);
     for (const name of NAMES) pose[name] = mix(g[name], a[name], air);
+    // Activities blend in over about a second (a stagger in a fraction of one)
+    const quick = activity?.kind === 'stagger' || (activity === null && lastKind === 'stagger');
+    act = toward(act, activity ? 1 : 0, quick ? 10 : 3.2, dt);
+    seated = toward(seated, wantSeated, quick ? 10 : 3.2, dt);
+    if (act < 0.002 && !activity) { act = 0; lastKind = null; }
+    if (act > 0 && lastKind) {
+      const p = activityPose(lastKind);
+      for (const name of NAMES) pose[name] = mix(pose[name], p[name], act);
+    }
 
     const j = joints;
     j.hipL.rotation.x = -pose.thighL; j.hipR.rotation.x = -pose.thighR;
@@ -98,17 +156,24 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED } = {}) {
     j.spine.rotation.set(pose.lean, pose.twist, 0);
     j.pelvis.rotation.set(0, -pose.twist * 0.5, pose.sway);
     j.head.rotation.set(pose.nod, pose.turn - pose.twist * 0.6, 0);
-    // Hips ride at the height that puts the lower foot exactly on the ground
+    // Hips ride at the height that puts the lower foot exactly on the ground; seated, on the seat
     const standing = BODY.ankle + Math.max(reachL, reachR);
-    const wanted = mix(standing, BODY.ankle + BODY.thigh + BODY.shin - 0.03, air);
+    const wanted = mix(mix(standing, seatHeight + 0.075, seated), BODY.ankle + BODY.thigh + BODY.shin - 0.03, air);
     pelvisY = pelvisY === null ? wanted : toward(pelvisY, wanted, 30, dt);
     j.pelvis.position.y = pelvisY;
   }
 
+  let lastKind = null;
   return {
     update,
     setWalkSpeed(value) { walkSpeed = value; },
+    // activity: { kind, seat } or null (see the top of this file)
+    setActivity(next) {
+      activity = next?.kind ? next : null;
+      if (activity) { lastKind = activity.kind; if (activity.seat != null) seatHeight = activity.seat; }
+      wantSeated = activity && activity.seat != null && !['phone', 'stagger'].includes(activity.kind) ? 1 : 0;
+    },
     // For checks: what the animation is doing right now
-    get status() { return { amount, gait, air, landing, phase, speed }; },
+    get status() { return { amount, gait, air, landing, phase, speed, activity: activity?.kind ?? null, act, seated, pelvis: pelvisY }; },
   };
 }

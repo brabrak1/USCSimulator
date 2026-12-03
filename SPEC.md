@@ -428,7 +428,7 @@ Everything from here down is **planned** unless a status line says otherwise. Th
 | 16a | Navigation foundation (network, doors, routes) | 8h movement | **Implemented and tested** |
 | 16b | Student appearance catalog and generator | 8h character | **Implemented and tested** |
 | 16c | Visible students walking routes | 16a, 16b | **Implemented and tested**: 40 students across the campus and the Village |
-| 17 | NPC routines driven by the clock | 12, 16c | Planned |
+| 17 | NPC routines driven by the clock | 12, 16c | **Implemented and tested**: 150 students with daily schedules, seats, and contact |
 | 18 | Multiplayer | 12 (shared clock), 15 (equipment state) | Planned |
 
 Still open from earlier phases and kept on the list: the Coliseum, Mudd Hall, and the remaining landmark gaps (Phase 8 and section 6), sloping terrain (Phase 8b), the Tutor plaza lamp posts (to be re-placed under Phase 13's rule), and the open points listed per landmark in `LANDMARKS.md`.
@@ -589,13 +589,13 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 **Status: implemented and tested; a full day watched in the browser.** Lamps are not part of this phase (Phase 13).
 
 **Clock** (`src/clock.js`: one module, no drawing; everything else reads it)
-- **One real second is one campus minute**, so a campus day lasts 24 real minutes. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
+- **Campus time runs five times as fast as real time** (Phase 17; it was one campus minute per real second until then), so a campus hour is twelve real minutes and a day about two hours. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
 - The time is worked out from an anchor (a campus time, the real moment it was set, and the speed), never added up frame by frame. It cannot drift, and a second clock given the same anchor tells the same time, which is what a server will later hand to every player.
 - **It runs only while the visitor is exploring.** It is stopped behind the loading screen, the intro and its menu, and an error screen; while help is open; and while the browser tab is hidden. Each is a separate reason, and time resumes exactly where it stopped once every reason has gone.
 - **Separate from movement time.** Walking, jumping, animation, students, water, and grass use real frame time. Changing the clock's speed changes none of them.
-- It offers: the campus time, the day count, how dark it is (0 to 1), the part of the day (dawn, day, sunset, twilight, night), whether lamps should be lit, and notices when the hour, the part of the day, or the lamps signal changes. The lamps signal turns on at 0.4 dark and off at 0.3, so it cannot flicker at the boundary. Nothing listens to it yet: it is there for Phase 13, and the hour notices for Phase 17.
+- It offers: the campus time, the day count, how dark it is (0 to 1), the part of the day (dawn, day, sunset, twilight, night), whether lamps should be lit, and notices when the hour, the part of the day, or the lamps signal changes. The lamps signal turns on at 0.4 dark and off at 0.3, so it cannot flicker at the boundary. The students (Phase 17) read the campus time and its rate every frame; the notices are there for Phase 13.
 - **On-screen clock:** a small pill in the top left with 12-hour campus time and a dot that is sun-gold by day and moon-blue at night, on its own dark background so it reads at any hour.
-- Development: `?time=21.5` starts at 9:30 p.m.; `?timescale=600` runs ten times faster; with `?debug`, `__debug.clock.setHour(6.5)` and `.setRate(900)`.
+- Development: `?time=21.5` starts at 9:30 p.m.; `?timescale=60` runs at a campus minute per real second; with `?debug`, `__debug.clock.setHour(6.5)` and `.setRate(900)`.
 
 **Day and night** (`src/daylight.js` works out the light for a campus time; `src/lighting.js` applies it; `src/day-night.js` connects them to the clock)
 - Everything is a smooth function of how high the sun is, so dawn, day, sunset, twilight, and night run into each other without steps: sun direction, color, and strength; sky colors; fog color; fill light from sky and ground; exposure; stars; and the moon.
@@ -752,6 +752,8 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** routes between a verified residential door, academic door, library door, and gathering place are found, walked by the game's mover in both directions, and every failure names its reason; with `?nav` absent the game is unchanged.
 
 ### Phase 16b: Student appearance catalog and generator
+*Extended in Phase 17: catalog version 2 adds 16 modeled options, 28 palettes, and headwear and bag slots; generator 1 still makes exactly the looks described here.*
+
 **Status: implemented and tested; a 20-student sample visually verified in the preview.** Appearance only. No students walk the campus yet, and normal play is unchanged: the player looks and moves exactly as before, and nothing here loads unless the preview is opened.
 
 **The mannequin.** Generated students are the player's own figure (`src/character/`): the same skeleton, joints, and animation (idle, walk, run, jump, fall, land). Hair, clothes, shoes, and extras are recipes laid over that skeleton, so every combination animates the same way. The player's default look (cardinal hoodie, gold USC, jeans, white sneakers, charcoal backpack) is the catalog's original recipes and is unchanged.
@@ -806,6 +808,8 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** a seed or a saved record rebuilds the same student, the catalog checks pass, and the preview shows 20 visibly different, well-fitting students animating on the common skeleton, with normal play unchanged.
 
 ### Phase 16c: Visible students
+*Superseded by Phase 17 for what students do and how many there are: they now keep daily schedules on the campus clock, 150 by default. The appearance records, merged figures, route follower, and walking sides described here are kept. The measurements below are of the Phase 16c wandering model.*
+
 **Status: implemented and tested.** Forty generated students walk between verified places and building doors across the University Park campus and the USC Village in normal exploration. They are a sparse population on a large campus (a few in sight at a time), not a crowd.
 
 **What is there**
@@ -932,12 +936,104 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - Forty students over this area is sparse. Not shown during the intro tour; not drawn from more than 320 m away.
 - Measured on one computer only.
 
-**Next bounded step:** instanced bodies for distant students (one draw call for all figures beyond about 45 m), then a larger default measured the same way. After that: Phase 17 routines.
+**Next bounded step** (at the time): instanced bodies for distant students, then a larger default, then Phase 17 routines. Phase 17 raised the default to 150 without instancing (see its measurements).
 - ✅ **Done when:** about ten students walk sensible routes between named buildings without passing through walls, with frame rate inside budget. Met, and extended to 40 across the campus.
 
 ### Phase 17: NPC routines on the clock
-**Status: planned.** Schedules (class times, meals, evenings) driven by the Phase 12 clock; population by time of day.
-- ✅ **Done when:** the same campus hour always produces the same kind of activity, and pausing the clock pauses routines.
+**Status: implemented and tested; watched in the browser at lunchtime with 150 students.** 150 students by default, each with a persistent identity, an appearance from the extended catalog, and a repeatable day of their own on the campus clock. They walk to classes and go in at verified doors, eat and study at the Tutor, Village, and Fertitta tables, rest on the Hecuba benches, use their phones, keep out of each other's way, and react when the player walks or runs into them.
+
+**Who** (`src/npc/roster.js`)
+- `NPC.count` 150. Presets for `?npc=`: off 0, few 40, some 80, default 150, busy 200; any number up to `NPC.maxCount` 200.
+- Ids `student-01` to `student-150` (`student-100` and up have three digits). Student *n* is the same person, with the same look and the same day, whatever the population size, on every reload, and from any camera position: fewer students are always the first *n* of the same list.
+- Students 1 to 40 are the original Phase 16c students. Their looks are made by appearance generator 1, so the catalog additions cannot change them; `scripts/fixtures/students-v1.json` holds their records saved before the catalog grew, and the checks compare against it. Students 41 and up use generator 2, with every option.
+
+**Appearance** (catalog version 2, `src/character/`)
+- **16 new modeled options, each its own recipe and silhouette:** tops: polo (collar and placket), long-sleeve tee, oversized tee (dropped shoulders, long hem), quarter-zip (stand collar and zip), open overshirt over a tee (open front, collar, pockets), varsity jacket (contrast sleeves, ribbed trim); bottoms: cargo trousers (thigh pockets), athletic shorts (side splits, piping), pleated skirt (flared panels), wide-leg trousers; footwear: running shoes (raised heel, contrast sole), chunky sneakers, slides; headwear: knit beanie, bucket hat; bags: crossbody bag (strap across the chest).
+- Joggers, high-tops, ankle boots, and the baseball cap were asked for but already existed in version 1. They are kept, the cap moved into the new headwear slot with the same recipe, and wide-leg trousers, chunky sneakers, slides, and the bucket hat were added in their place.
+- **28 new palettes:** 13 for tops (four polo colors, mustard, dusty rose, red and green flannel, chambray, tan corduroy, three varsity colorways), 9 for bottoms (three cargo colors, navy athletic, five skirt colors), and 6 for shoes (four running-shoe colorways, two slide colors).
+- **Slots and rules:** headwear and bag are slots of their own, so a cap and a crossbody bag can be worn together. New exclusions: no hats on big hair, no crossbody with a full backpack, no slides with long trousers, no ankle boots with athletic shorts, no headphones over a quarter-zip or varsity collar.
+- **Versioning:** each entry carries `since` (and the old accessory-slot caps `until: 1`); a generator only picks entries of its version, and its random draws are named by version, so generator 1's draws are exactly as before. Record schema 2 adds the two slots; `migrateAppearance` upgrades a schema 1 record with both empty and nothing else changed.
+- Seen in the preview (`?students=new`) walking and sitting, every new option on its own figure, and a sample of the 150 (`?students=campus&n=150`).
+
+**Schedules** (`src/npc/schedule.js`)
+- Each day is a list of blocks: `{ kind, start, end, where, activity }`, where `where` is a building, a seat group (`tutor-plaza`, `village-plaza`, `fertitta-terrace`, `hecuba-benches`), or an outdoor place. Made from the student's own seed and the same every day.
+- Every day has: home (a residence hall, or a parking structure for commuters) at both ends; 2 to 4 classes at USC section times (on the hour for 50 minutes, on the half hour for 80, a few labs of 110, some starting ten past) in academic buildings clustered round a "major"; one meal; one or two study periods; at least one break; and an evening (gym, library, dinner, or sitting out) or a commuter's drive home. Long empty stretches get a break outside, at least 75 minutes from another.
+- Lasting preferences shape the flexible parts: where they eat (home, a dining hall, or the plaza tables), where they study (library, home, the benches, a table), where they take breaks, which plaza they favor, whether they like company at a table, how much they use their phone, and how early they like to arrive.
+- Gaps between places are long enough for the walk: the straight line stretched by 60% plus 15 m at the student's own pace on the campus clock, plus their margin. The checks confirm this against the real route on the network for every gap between two buildings or places (449 in 150 days; home is excluded, being no appointment).
+- No two of 200 days are the same, and no day is another moved by some minutes (block lengths, places, and the spacing of starts all differ).
+
+**The clock** (`TIME.rate` and `NPC.rate` 5)
+- Students take the campus time from the clock each frame. Movement and animation use real frame time, so a walk takes the same real seconds at any clock speed; at 5x a 500 m walk is about 28 campus minutes.
+- **Planning ahead:** a student asks for their next trip when the next block is within a generous estimate of the walk (the straight line stretched by 80% at 90% of their pace) plus twelve minutes. **Leaving:** the trip's real route length at their pace, plus the scripted doorway and sitting moves, plus their own margin, counted back from the block's start, but never before the current block ends (a break or class is not cut short).
+- A student who arrives early (or left early) counts as doing the next block. A student who is somewhere else when a block is already over goes on to the next one rather than back to it.
+- **Midnight:** the night's home block runs to midnight and the morning's from it; nobody sets off at midnight. **Pausing:** nothing moves or changes while paused (help open, tab hidden, behind the menu), and the first frame afterwards is an ordinary one. **Clock moved by hand** (more than ten campus minutes in a frame): plans made for the old time are dropped and seats released, and everyone walks to where they should be now. Nobody is moved.
+- **Starting:** at whatever time the clock shows (4 p.m. by default), each student is put where their day has them: indoors at a door of their building, on a seat, at a waiting spot, or part of the way along the walk to their next block, clear of the player and, if already exploring, out of view.
+
+**Seats** (`src/furniture.js` makes them; `src/npc/seats.js` runs them)
+- 268 seats from the same placements the furniture is drawn with: 144 at the Tutor plaza tables, 100 at the Village tables, 16 on the Fertitta terrace, 8 on the Hecuba benches. Each has a stable id (`furniture/table-12/chair-3`, `village/bench-2/place-1`), position, seat height (0.475 m chairs, 0.48 m benches), facing, an approach point, the activities it supports (chairs: sit, study, eat, phone; benches: sit, phone), and the table it belongs to.
+- Benches have two places, one at each end: strangers leave the middle free, and three blocky figures do not fit abreast. Hips are set forward of the chair's or bench's middle so a backpack clears the backrest.
+- Each seat's approach is planned once (in quiet frames, a few each second): a path on a 25 cm grid from the nearest network point to the approach point over open, level ground, at least 0.36 m from walls and clear of every chair. If the approach point itself is blocked (a planter, a fountain rim), points turned to either side are tried. 21 seats are not offered because they lie within 0.7 m of a walking route, where whoever sat there would be in everyone's way; every other seat's approach is walked both ways by the route follower in the checks.
+- **Reservations:** one holder per seat, released only by the holder. A student may hold two (the one they sit on and the one they are walking to). Released when they stand up and walk off, when a trip is dropped (plans changed, clock moved), and when the population is removed. If a group's seats are full, the student tries the next group, and then stands at the nearest outdoor place instead.
+- **Sitting:** walk to the approach point, turn and step to the seat over 1.1 s while sitting down, do the activity, stand and step back to the approach point, walk on. Leaving or reaching a seat, a straight clear line to a later point of the route replaces the detour to the network point.
+
+**Activities and poses** (`src/character/animator.js`)
+- Sit, study (leaning in, hands on a book or laptop), eat (one hand moving from the tray to the mouth), phone (standing, phone in hand), and phone while sitting. Hips rest on the seat and the legs are solved so the feet reach the ground at every height (0.92 to 1.08). Changes blend over about a third of a second; a stagger when bumped blends in faster.
+- Books, laptops, trays, and cups on the tables are instanced (four draw calls for all of them) and only shown in front of students seated at tables; the phone is one shared shape held in the right hand.
+
+**Indoors and stairs**
+- Students enter and leave buildings only at verified doors, walking from the door-front point to just short of the door, and are hidden inside; they keep their identity, schedule, and seat-free state while inside. Routes never pass through interiors. The Tutor upper terrace and the other walkable stairs are used as before (a student sent to the upper door climbs the grand stair, goes in on the terrace level, and comes down again, feet on the steps throughout).
+
+**Keeping out of each other's way** (`src/npc/spacing.js`, `population.js`)
+- A 4 m neighbor grid, rebuilt each frame, gives each walker the people within about 8 m.
+- Walkers anticipate crossing paths (the one who yields slows and lets the other go first), keep their own side of the path, pass slower people where there is room, and drop back to a few meters behind someone going their way at their own pace rather than walk on their heels. Who yields is fixed by id, so two students meeting in a passage too narrow to pass never both wait. Nobody waits for someone sitting down or standing about: they are walked round, or squeezed past.
+- Students who still overlap (a squeeze) are eased apart by at most 4 cm a frame, only over open, level ground.
+
+**The player walking into students** (`population.contact`, `walk-controls.js setPeople`, `mover.nudge`)
+- The player and students are solid to each other. Walking into a standing or walking student pushes them back and they stagger briefly (stronger at a run), then carry on. One shove moves a student at most 1 m (2 m at a run) from where it began, however long the player keeps at it; after that they brace.
+- A student is only ever moved over open ground on the same level: never into a wall or furniture, never down a step, stair, or terrace edge, never into another person. What they cannot give, the player cannot take: the player is pushed back through the mover, so walls still stop the player too.
+- Seated students, and students in a doorway, are not moved. Bumped into three times within two campus minutes, a seated student gets up and goes on with their day early.
+
+**Performance**
+- Thinking: students more than 160 m from the camera think every third frame, those indoors every eighth (with the time carried over); route searches are handed out one at a time 0.12 s apart; seat approaches are planned ahead in frames without a search. Drawing: own shadows for the nearest 6 within 12 m, a box stand-in shadow for up to 30 within 45 m, none beyond; nobody drawn beyond 320 m. The merged figure stores normals in bytes and colors in 16 bits (690 KB of geometry each including the skeleton weights, down from 1 MB). Nothing pops: the same figure is kept from the start, only shadows change with distance.
+
+**Measured** (the real game in headless Chrome on an Apple silicon Mac, frame-rate limits off, 1280 by 760, lunchtime at 12:18 when the most students are out; "explore" walks a path in the east of campus, "crowd" stands at the Tutor plaza tables; 8 s each after 2.5 s to settle). Frame times are the time between frames; "students" is the CPU time of the students' update in a frame; heap is measured separately after forced garbage collection.
+
+| Students | Scene | Frame avg / p95 / worst (ms) | Students avg / p99 / worst (ms) | Draw calls | Shown / outdoors / thinking | Heap (MB) |
+|---|---|---|---|---|---|---|
+| 0 | explore | 3.5 / 4.8 / 7.8 | 0 | 211 | | 263 |
+| 0 | crowd | 3.1 / 3.9 / 4.4 | 0 | 195 | | |
+| 40 | explore | 3.6 / 4.3 / 8.3 | 0.11 / 0.30 / 0.4 | 218 | 13 / 23 / 16 | 306 |
+| 40 | crowd | 3.2 / 4.0 / 6.6 | 0.08 / 0.20 / 0.3 | 207 | 14 / 21 / 12 | |
+| 80 | explore | 3.8 / 4.8 / 8.6 | 0.19 / 0.40 / 0.7 | 227 | 25 / 48 / 32 | 341 |
+| 80 | crowd | 3.4 / 4.1 / 4.7 | 0.19 / 0.40 / 2.1 | 240 | 26 / 46 / 21 | |
+| **150** | explore | 4.1 / 5.1 / 8.5 | 0.35 / 0.70 / 1.8 | 246 | 47 / 91 / 43 | 400 |
+| **150** | crowd | 3.9 / 4.4 / 6.8 | 0.40 / 0.60 / 1.9 | 301 | 50 / 89 / 50 | |
+| 200 | explore | 4.3 / 5.4 / 7.2 | 0.47 / 1.20 / 2.5 | 258 | 62 / 116 / 61 | 440 |
+| 200 | crowd | 4.1 / 4.6 / 5.9 | 0.55 / 1.00 / 2.0 | 349 | 64 / 114 / 75 | |
+
+- About 0.9 MB of heap per student (each figure's own shape is 0.69 MB; the rest is the student's day, route, and body). Two fixes found while measuring halved it: a merged figure no longer keeps the separate part shapes it was made from, and parts made only to be merged are not kept in the shared cache.
+- Route searches: the slowest single search in any run was 2.5 ms in the browser (7 ms in the headless day runs); one is handed out every 0.12 s at most.
+- Figures are made 8 ms at a time between frames while the intro plays, so starting with 150 does not stall it (longest intro frame 27 ms; making all 150 at once took 650 ms).
+- Headless (no drawing), the whole population costs 0.08 ms a frame on average for 150 and 0.11 ms for 200 over a campus day.
+- **Measured** above; **assumed** (not measured): slower computers scale these numbers; integrated graphics would be limited by drawing (the render CPU time and draw calls) rather than by the students' thinking.
+
+**Verification**
+- *Tested* (`scripts/check-npc.mjs`, 88 checks, part of `npm run check`, about 30 s): who the students are (count, presets, ids, stable looks, generator by number); 200 schedules (shape, distinctness, no shifted copies, reproducibility, preferences, every gap walkable on the real route); seats (count, ids, made from the drawn placements, no two closer than 0.75 m, facing, activities, reachability with reasons, walkway exclusion, every approach walked both ways, reservations and release, never handing out a held seat); the seated figure at three heights and five activities (hips on the seat, feet on the ground, phone shown and put away); walking sides, walls beside the path, one waiter in a narrow passage, never waiting for the seated, hanging back behind same-pace walkers, route variety; starting at 4 p.m. and at 2 a.m., forty as the first forty, pausing; the clock moved forward three hours (no teleporting, one departure each, no stray seat holds) and past midnight; ten campus hours with 150 students (below); the Tutor stair; the player walking and running into students in the open, against a wall, at the Tutor terrace edge, and into a seated student; merged figures, props, and clean removal; every walking connection followed both ways. `scripts/check-appearance.mjs` (118 checks) adds the catalog version 2 checks, including the original 40 against the saved fixture and every new option building a differently shaped figure.
+- *Ten campus hours in the checks* (150 students, 8 a.m. to 6 p.m.): 777 trips, 2 late, no student stranded, no state loops, nobody on another's heels for a minute (5 s at most), no seat with two people, nobody through a building or teleported, 37 close passes under 0.45 m in 36,000 per-second samples; walking at the ten minutes before the hour 36.9 on average against 20.8 mid-class; 26.8 seated at lunch against 11.1 at 8 a.m.
+- *Extended runs (scratch scripts):* a full day from 4 p.m. with 150 students: 1,258 trips (median 8, at most 11 per student), 1 late, nothing stranded, no following, no double-booked seats, worst simulation frame 16 ms; the same with 200: 1,671 trips, 1 late, same results. Three campus days with 150: the heap rises from 44 to 69.5 MB over the first day as route and seat caches fill, then stays between 69.5 and 69.8 MB; each day repeats the last (the same trips and states at the same hour).
+- *Observed in the game* (headless Chrome, `?npc=150&time=12.3`): lunch at the Tutor and Village tables with students eating, studying, and on their phones, props on the tables; two strangers at the ends of a Hecuba bench, backpacks clear of the backrest; students leaving the benches together after a break (which first showed them converging on one network point and turning back; fixed by the straight-line exit); a student staggering when run into, the player held 0.6 m off once they braced, then the student walking on; first-person and third-person views. Pictures are in the session's scratch folder, not in the repository.
+
+**Limitations and what is not done**
+- Every student is still a full merged figure: there are no instanced or simplified distant figures. At 150 to 200 this measured within budget (above), so it was not needed, but it is the next step for more.
+- Classes and indoor blocks are not shown: students go in at a verified door and are hidden until they come out.
+- Every day is the same weekday; there are no weekends, events, or weather.
+- Students do not walk in groups or talk; "company" only steers someone toward a table where others already sit.
+- At 5x, walks take long on the campus clock, so between a fifth and a quarter of students are walking at most hours; the class-change rush is visible but broad.
+- A student who has finished a break stays seated until it is time to walk to their next block, holding the seat.
+- Moving the clock by hand sends many students walking at once.
+- Seats in walkways are left unused rather than the furniture or walkways being moved.
+- Measured on one computer (an Apple silicon Mac, headless Chrome with frame-rate limits off).
+- ✅ **Done when:** the same campus hour always produces the same kind of activity, and pausing the clock pauses routines. Met: days repeat exactly, and nothing moves while the clock is stopped.
 
 ### Phase 18: Multiplayer
 **Status: planned.** Other players shown with the same character, movement, and equipment state; one shared clock anchor; markers on the minimap. Design only until Phases 12 to 15 are done.

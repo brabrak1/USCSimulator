@@ -77,11 +77,13 @@ export const CAMERA_UP = 2; // ...and meters above the ground
 // The first campus students (src/npc/, SPEC Phase 16c). Development switches:
 // add ?npc=0 to the address for none, or ?npc=5 for another number (0 to 12).
 export const NPC = {
-  count: 40,
+  count: 150,
   // ?npc=few (or some, default, busy) picks one of these; ?npc=17 gives exactly that many
-  presets: { off: 0, few: 15, some: 25, default: 40, busy: 60 },
-  maxCount: 80, // the most ?npc= will make
+  presets: { off: 0, few: 40, some: 80, default: 150, busy: 200 },
+  maxCount: 200, // the most ?npc= will make
   seed: 'trojans-2026', // the same seed always gives the same students
+  rate: 5, // campus seconds per real second, as TIME.rate (the students' timetables are worked out with it)
+  startHour: 16, // the campus time students start at when none is given
   // Where they go: every verified place and building door joined to `hub` by the
   // walking network, within `radius` meters of `center` (the University Park campus and
   // the Village; Exposition Park to the south is left out)
@@ -94,9 +96,9 @@ export const NPC = {
   otherDoor: 0.35, // how often a student heads for a door of the building other than the nearest one
   spawnSpread: 110, // meters apart students start, where the campus has room
   speed: [1.45, 1.95], // walking pace, meters per second; each student has their own
-  pause: [6, 24], // seconds spent at a destination
-  firstPause: [0.5, 25], // seconds before the first trip, so nobody sets off together
-  routeInterval: 0.25, // seconds between route searches across the whole population
+  pause: [6, 24], // seconds spent at a destination (Phase 16c roaming; kept for the destination chooser's checks)
+  firstPause: [0.5, 25],
+  routeInterval: 0.12, // seconds between route searches across the whole population
   slots: 6, // the most waiting spots at one arrival point (see src/npc/waiting.js)
   space: 0.9, // meters kept from other people when passing (between body centers)
   patience: 4, // seconds without progress before a student counts as blocked
@@ -110,7 +112,10 @@ export const NPC = {
   mergedFigures: true,
   shadowRange: 45, // meters from the viewpoint within which a student casts a shadow
   fullShadowRange: 12, // nearer than this the shadow is the figure's own; farther, a plain stand-in of one box per body part
+  fullShadows: 6, // at most this many students cast their own full shadow (the nearest)
+  shadowBudget: 30, // and at most this many cast a shadow at all
   fullAnimationRange: 70, // beyond this, joints are posed every other frame
+  thinkRange: 160, // meters from the viewpoint beyond which students outdoors think every third frame
   drawRange: 320, // meters from the viewpoint beyond which a student is not drawn at all (a pixel or two tall)
 };
 
@@ -146,7 +151,7 @@ export const GOLD = '#FFCC00';
 // Development switches: ?time=21.5 starts at 9:30 p.m.; ?timescale=600 runs ten times faster.
 export const TIME = {
   startHour: 16, // campus time when exploring begins: 4:00 p.m., the afternoon the campus was first lit for
-  rate: 60, // campus seconds per real second: one real second is one campus minute, a day is 24 real minutes
+  rate: 5, // campus seconds per real second: one real minute is five campus minutes, a day is 4.8 real hours (Phase 17; was 60)
   // The sun's path: true for the campus's latitude, set so that 4:00 p.m. is exactly the
   // sun of SUN below (southwest, 35 degrees up). That makes it the sun of late March or
   // September (sunrise about 6:45 a.m., sunset about 6:50 p.m.), not of midsummer.

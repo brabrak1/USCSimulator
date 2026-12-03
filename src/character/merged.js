@@ -30,7 +30,8 @@ export function mergeFigure(model) {
 
   // Every part's corners, moved from its joint's space into the figure's, and tagged with its joint
   const total = parts.reduce((sum, part) => sum + part.geometry.attributes.position.count, 0);
-  const position = new Float32Array(total * 3), normal = new Float32Array(total * 3), color = new Float32Array(total * 3);
+  // Compact where it costs nothing to see: normals in signed bytes, colors in 16 bits (they are linear, so 8 would band dark clothes)
+  const position = new Float32Array(total * 3), normal = new Int8Array(total * 3), color = new Uint16Array(total * 3);
   const skinIndex = new Uint8Array(total * 4), skinWeight = new Uint8Array(total * 4);
   const p = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3();
   let at = 0;
@@ -39,15 +40,16 @@ export function mergeFigure(model) {
     turn.getNormalMatrix(part.matrixWorld);
     for (let i = 0; i < g.attributes.position.count; i++, at++) {
       p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(part.matrixWorld).toArray(position, at * 3);
-      n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(turn).normalize().toArray(normal, at * 3);
-      color[at * 3] = g.attributes.color.getX(i); color[at * 3 + 1] = g.attributes.color.getY(i); color[at * 3 + 2] = g.attributes.color.getZ(i);
+      n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(turn).normalize();
+      normal[at * 3] = Math.round(n.x * 127); normal[at * 3 + 1] = Math.round(n.y * 127); normal[at * 3 + 2] = Math.round(n.z * 127);
+      color[at * 3] = Math.round(g.attributes.color.getX(i) * 65535); color[at * 3 + 1] = Math.round(g.attributes.color.getY(i) * 65535); color[at * 3 + 2] = Math.round(g.attributes.color.getZ(i) * 65535);
       skinIndex[at * 4] = joint; skinWeight[at * 4] = 255; // wholly this joint's: parts stay rigid
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
+  geometry.setAttribute('color', new THREE.BufferAttribute(color, 3, true));
   geometry.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
   geometry.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4, true));
   geometry.computeBoundingSphere();
@@ -70,6 +72,7 @@ export function mergeFigure(model) {
   boxes.setIndex(faces);
 
   for (const part of parts) part.removeFromParent(); // their shapes are shared with other characters and stay as they are
+  parts.length = 0; // and this figure keeps no hold on them (the functions returned below would otherwise keep the list alive)
   const body = new THREE.SkinnedMesh(geometry, model.material);
   body.name = 'body';
   body.boundingSphere = geometry.boundingSphere.clone(); // the padded standing figure, not re-measured every pose

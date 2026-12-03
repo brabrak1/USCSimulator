@@ -38,7 +38,8 @@ export function createSpacing(world, { space = 0.9, radius = 0.3, reach = 1.3 } 
   }
 
   // me: { id, x, y, z, dirX, dirZ, lateral, pace, lane } (kept by the caller between frames);
-  // others: [{ id, x, z, vx, vz, yields }]   ->   { slow, sidestep, waitingFor }
+  // others: [{ id, x, z, vx, vz, yields, parked }]   ->   { slow, sidestep, waitingFor }
+  //   parked: sitting down or standing about, with nowhere to be soon: walked round, or squeezed past, never waited for
   const lanes = []; // stretches of our route line taken up by people ahead, as [from, to] meters to the right
   function advise(me, others, dt = 0) {
     let slow = 1, waitingFor = null, nearest = null;
@@ -49,7 +50,7 @@ export function createSpacing(world, { space = 0.9, radius = 0.3, reach = 1.3 } 
       if (other.id === me.id) continue;
       const dx = other.x - me.x, dz = other.z - me.z, distance = Math.hypot(dx, dz);
       if (distance > 7.5) continue;
-      const mustYield = other.yields !== true || me.id < other.id; // fixed, so two students never both freeze
+      const mustYield = !other.parked && (other.yields !== true || me.id < other.id); // fixed, so two students never both freeze
       const ahead = dx * me.dirX + dz * me.dirZ;
       const side = dx * -me.dirZ + dz * me.dirX; // + = to our right
       const theirSpeed = Math.hypot(other.vx, other.vz), theirWay = other.vx * me.dirX + other.vz * me.dirZ;
@@ -63,10 +64,10 @@ export function createSpacing(world, { space = 0.9, radius = 0.3, reach = 1.3 } 
       if (ahead < -0.1) continue; // behind us: theirs to deal with
 
       const onLine = side + me.lateral; // where they are relative to our route line
-      const sameWay = theirWay > me.pace * 0.6, slower = theirWay < me.pace - 0.2;
+      const sameWay = theirWay > me.pace * 0.6, slower = theirWay < me.pace - 0.08;
       if (sameWay && !slower) {
-        // Following someone at our own pace: hang back rather than push past
-        if (Math.abs(side) < space && ahead < 2.8) slow = Math.min(slow, Math.max(0.3, (distance - 0.7) / 1.3));
+        // Someone going our way at our own pace: drop back to a few meters (strangers do not walk on each other's heels)
+        if (Math.abs(side) < space && ahead < 3.4) slow = Math.min(slow, Math.max(0.5, (distance - 2) / 1.4));
       } else if (ahead < (theirSpeed > 0.3 && !sameWay ? 7 : 3.5)) {
         // Standing ahead, coming toward us, or walking our way more slowly: note which part of our line they take up
         if (Math.abs(onLine - own) < space + reach) lanes.push([onLine - space, onLine + space]);

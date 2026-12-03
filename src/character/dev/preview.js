@@ -1,17 +1,43 @@
 // DEVELOPMENT ONLY. Opened with ?students in the page address, instead of
-// the campus: a plain room showing about twenty generated students side by
-// side, for checking how the appearance catalog looks and fits. It has its
-// own drawing surface and camera and never starts the game, so it cannot
-// interfere with play or with the navigation tools.
+// the campus: a plain room showing generated students side by side, for
+// checking how the appearance catalog looks and fits. It has its own drawing
+// surface and camera and never starts the game, so it cannot interfere with
+// play or with the navigation tools.
+//   ?students            twenty students from a seed
+//   ?students=new        one student wearing each option added in catalog version 2
+//   ?students=campus     the 150 campus students exactly as the game makes them (?students=campus&n=200)
+// The gait buttons include the seated activities (sit, study, eat, phone).
 // From the console: __students.regenerate('seed'), __students.select(3), __students.export()
 import * as THREE from 'three';
 import { generateGroup, generateAppearance, exportAppearance, importAppearance, validateAppearance } from '../appearance.js';
 import { createStudent } from '../student.js';
 import { sharedCounts } from '../parts.js';
-import { CATALOG, CATALOG_VERSION, SLOTS } from '../catalog.js';
-import { WALK_SPEED, RUN_SPEED } from '../../config.js';
+import { CATALOG, CATALOG_VERSION, SLOTS, ADDED_IN, find } from '../catalog.js';
+import { WALK_SPEED, RUN_SPEED, NPC } from '../../config.js';
+import { studentLook } from '../../npc/roster.js';
 
-const COUNT = 20, COLUMNS = 5, SPACING = 1.8;
+const COUNT = 20, SPACING = 1.8;
+
+// One student per option added in version 2, each with otherwise ordinary
+// choices that the option can be worn with (a bag needs no backpack, a hat short hair)
+export function newOptionRecords() {
+  const out = [];
+  for (const [slot, list] of Object.entries(ADDED_IN(2))) {
+    if (slot.endsWith('Colors')) continue;
+    const seen = new Set();
+    for (const entry of list) {
+      if (seen.has(entry.recipe)) continue; // one of each shape (the other colors are palettes)
+      seen.add(entry.recipe);
+      // Nothing else carried or worn on top, so the option itself is in plain view
+      const fixed = { hairstyle: 'short-swept', backpack: 'none', backpackColors: null, accessory: 'none', headwear: 'none', bag: 'none', ...(slot === 'shoes' ? { bottom: 'athletic-shorts' } : {}), [slot]: entry.id };
+      // The first seed whose other choices go with this option
+      for (let n = 0; n < 50; n++) {
+        try { out.push({ ...generateAppearance(`new-option/${entry.id}/${n}`, fixed), id: `${slot}:${entry.id}` }); break; } catch { /* another seed */ }
+      }
+    }
+  }
+  return out;
+}
 
 export function startPreview() {
   document.getElementById('intro')?.remove();
@@ -47,23 +73,31 @@ export function startPreview() {
     camera.lookAt(view.target);
   };
 
-  let students = [], selected = -1, seed = new URLSearchParams(location.search).get('seed') || 'usc-2026', gait = 'idle', turn = 0;
-  const spot = (i) => new THREE.Vector3(((i % COLUMNS) - (COLUMNS - 1) / 2) * SPACING, 0, (Math.floor(i / COLUMNS) - (Math.ceil(COUNT / COLUMNS) - 1) / 2) * SPACING);
+  const params = new URLSearchParams(location.search), mode = params.get('students') || 'seed';
+  let students = [], selected = -1, seed = params.get('seed') || 'usc-2026', gait = 'idle', turn = 0;
+  let columns = 5, spacing = SPACING, total = COUNT;
+  const spot = (i) => new THREE.Vector3(((i % columns) - (columns - 1) / 2) * spacing, 0, (Math.floor(i / columns) - (Math.ceil(total / columns) - 1) / 2) * spacing);
   function place(record, i) {
-    const student = createStudent(record);
+    const student = createStudent(record, { merged: total > 40 });
     student.group.position.copy(spot(i));
     student.group.traverse((child) => { if (child.isMesh) child.castShadow = true; });
     scene.add(student.group);
     return student;
   }
-  function regenerate(next = seed) {
+  function show(records) {
     for (const student of students) student.dispose();
-    seed = String(next);
-    students = generateGroup(seed, COUNT).map(place);
+    total = records.length; columns = total > 40 ? 15 : total > 20 ? 8 : 5; spacing = total > 40 ? 1.25 : SPACING;
+    students = records.map(place);
     select(-1);
-    panel.seed.value = seed;
     return students.map((s) => s.record);
   }
+  function regenerate(next = seed) {
+    seed = String(next);
+    panel.seed.value = seed;
+    return show(generateGroup(seed, COUNT));
+  }
+  const campus = (n = Number(params.get('n')) || NPC.count) => show(Array.from({ length: n }, (_, i) => studentLook(NPC.seed, i + 1)));
+  const newOptions = () => show(newOptionRecords());
   function select(i) {
     selected = i;
     // While one student is inspected the others step out of the way; "Whole group" brings them back
@@ -78,7 +112,7 @@ export function startPreview() {
   function frame(i = selected, side = 'front') {
     const yaw = { front: 0, side: Math.PI / 2, rear: Math.PI }[side] ?? 0;
     if (i >= 0) { view.target.copy(students[i].group.position).setY(0.95 * students[i].look.scale); view.distance = 4.6; view.pitch = 0.08; }
-    else { view.target.set(0, 0.8, 0); view.distance = 13.5; view.pitch = 0.42; }
+    else { view.target.set(0, 0.8, 0); view.distance = total > 40 ? 26 : total > 20 ? 17 : 13.5; view.pitch = 0.42; }
     view.yaw = yaw; turn = yaw;
   }
   // Replace the selected student with one made from a pasted record (shows that a saved record recreates the same student)
@@ -92,7 +126,7 @@ export function startPreview() {
   }
 
   const panel = buildPanel({
-    regenerate: () => regenerate(panel.seed.value), random: () => regenerate(Math.random().toString(36).slice(2, 8)),
+    regenerate: () => regenerate(panel.seed.value), random: () => regenerate(Math.random().toString(36).slice(2, 8)), campus: () => campus(), newOptions,
     view: (side) => frame(selected, side), all: () => select(-1), gait: (g) => { gait = g; },
     exportOne: () => { if (selected >= 0) download(`${students[selected].record.id}.json`, exportAppearance(students[selected].record)); },
     exportAll: () => download(`students-${seed}.json`, JSON.stringify(students.map((s) => s.record))),
@@ -118,20 +152,24 @@ export function startPreview() {
   renderer.domElement.addEventListener('wheel', (e) => { e.preventDefault(); view.distance = Math.max(1.6, Math.min(22, view.distance * (1 + e.deltaY * 0.0015))); }, { passive: false });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
-  regenerate(seed);
+  if (mode === 'campus') campus(); else if (mode === 'new') newOptions(); else regenerate(seed);
   let last = performance.now(), since = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
     // Walking and running in place: the animation is told ground was covered, but nobody moves
     const speed = gait === 'walk' ? WALK_SPEED : gait === 'run' ? RUN_SPEED : 0;
-    for (const student of students) student.update(dt, { moved: speed * dt * student.look.scale, grounded: true, vy: 0, landed: false, landingSpeed: 0 });
+    const activity = ['sit', 'study', 'eat', 'phone', 'sit-phone'].includes(gait) ? gait : null;
+    for (const student of students) {
+      student.setActivity?.(activity ? { kind: activity, seat: activity === 'phone' ? null : 0.475 } : null);
+      student.update(dt, { moved: speed * dt * student.look.scale, grounded: true, vy: 0, landed: false, landingSpeed: 0 });
+    }
     placeCamera();
     renderer.render(scene, camera);
     if ((since += dt) > 0.5) { since = 0; const info = renderer.info; panel.stats.textContent = `${info.render.calls} draw calls · ${info.render.triangles.toLocaleString()} triangles · ${info.memory.geometries} shapes · ${info.memory.textures} images · shared: ${JSON.stringify(sharedCounts())}`; window.__studentStats = { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures, ...sharedCounts() }; }
   });
 
   window.__students = {
-    regenerate, select, frame, load,
+    regenerate, select, frame, load, campus, newOptions,
     // Replace student i with one made from a seed and fixed choices, e.g. make(0, 'x', { hairstyle: 'ponytail' })
     make(i, studentSeed, overrides) { students[i].dispose(); students[i] = place(generateAppearance(studentSeed, overrides), i); select(i); return students[i].record; },
     gait: (g) => { gait = g; },
@@ -170,8 +208,10 @@ function buildPanel(actions) {
   const buttons = box.querySelector('[data-buttons]');
   const add = (text, fn) => { const b = document.createElement('button'); b.textContent = text; b.style.cssText = 'margin:2px 4px 2px 0;padding:3px 7px'; b.onclick = fn; buttons.appendChild(b); };
   add('Regenerate', actions.regenerate); add('New seed', actions.random); add('Whole group', actions.all);
+  add('New options', actions.newOptions); add('Campus students', actions.campus);
   add('Front', () => actions.view('front')); add('Side', () => actions.view('side')); add('Rear', () => actions.view('rear'));
   add('Idle', () => actions.gait('idle')); add('Walk', () => actions.gait('walk')); add('Run', () => actions.gait('run'));
+  for (const g of ['sit', 'study', 'eat', 'phone', 'sit-phone']) add(g[0].toUpperCase() + g.slice(1), () => actions.gait(g));
   add('Export selected', actions.exportOne); add('Export all', actions.exportAll); add('Load record from box', actions.load);
   return { seed: box.querySelector('[data-seed]'), note: box.querySelector('[data-note]'), record: box.querySelector('[data-record]'), stats: box.querySelector('[data-stats]') };
 }

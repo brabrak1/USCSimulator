@@ -3,9 +3,14 @@
 // nothing here knows about schedules, routes, or who a student is.
 //
 // A record is plain data that can be saved and loaded:
-//   { schema, catalog, id, seed, options: { presentation, height, ..., accessory } }
+//   { schema, catalog, generator, id, seed, options: { presentation, height, ..., accessory, headwear, bag } }
 // It names catalog ids only. The same record always builds the same student.
-import { CATALOG, CATALOG_VERSION, SCHEMA_VERSION, SLOTS, find } from './catalog.js';
+// `generator` is the version of the rules that made it (see catalog.js): a
+// generator only chooses entries of its own version, so a student made by
+// generator 1 is made the same today as before version 2's options existed.
+// Version 1 records (schema 1, without headwear or bag) still load: they are
+// read as having neither (migrateAppearance).
+import { CATALOG, CATALOG_VERSION, SCHEMA_VERSION, GENERATOR_VERSION, SLOTS, find, inVersion, slotsFor } from './catalog.js';
 
 // ---------- repeatable randomness ----------
 // Each choice gets its own random number from (seed, slot name), so a choice
@@ -16,7 +21,8 @@ function hash(text) {
   h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
   return (h ^ (h >>> 16)) >>> 0;
 }
-const chance = (seed, slot) => hash(`${seed}|${slot}|v${CATALOG_VERSION}`) / 4294967296;
+// The generator version is part of each roll; version 1's rolls are exactly the rolls made before version 2 existed
+const chance = (seed, slot, version) => hash(`${seed}|${slot}|v${version}`) / 4294967296;
 function pick(entries, roll) {
   const total = entries.reduce((sum, entry) => sum + (entry.weight ?? 1), 0);
   let at = roll * total;
@@ -25,10 +31,10 @@ function pick(entries, roll) {
 }
 
 // ---------- what fits with what ----------
-// The entries of a slot that fit the options chosen so far
-function allowed(slot, chosen) {
+// The entries of a slot that fit the options chosen so far (version: which generator's entries; null = all)
+function allowed(slot, chosen, version = null) {
   const top = find('top', chosen.top), bottom = find('bottom', chosen.bottom), shoes = find('shoes', chosen.shoes);
-  let list = CATALOG[slot];
+  let list = version === null ? CATALOG[slot] : CATALOG[slot].filter((entry) => inVersion(entry, version));
   if (slot === 'topColors' && top) list = list.filter((c) => top.colors.includes(c.group));
   if (slot === 'bottomColors' && bottom) {
     list = list.filter((c) => bottom.colors.includes(c.group));
@@ -46,17 +52,20 @@ const clash = (entry, chosen) => Object.entries(entry.notWith ?? {}).find(([slot
 
 // ---------- making a record ----------
 // seed: any number or text. overrides: { slot: id } to fix particular choices.
-// The same seed (with the same catalog version and overrides) always gives the same record.
-export function generateAppearance(seed, overrides = {}) {
+// version: the generator to use (default the newest). The same seed, version and
+// overrides always give the same record, whatever else the catalog has gained.
+export function generateAppearance(seed, overrides = {}, { version = GENERATOR_VERSION } = {}) {
   const unknown = Object.keys(overrides).filter((slot) => !SLOTS.includes(slot));
   if (unknown.length) throw new Error(`Unknown appearance option${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}`);
   const options = {};
-  for (const slot of SLOTS) {
+  for (const slot of slotsFor(version)) {
     if (overrides[slot] !== undefined) { options[slot] = overrides[slot]; continue; }
-    const choices = allowed(slot, { ...options, ...overrides });
-    options[slot] = choices.length ? pick(choices, chance(seed, slot)).id : null;
+    const choices = allowed(slot, { ...options, ...overrides }, version);
+    options[slot] = choices.length ? pick(choices, chance(seed, slot, version)).id : null;
   }
-  const record = { schema: SCHEMA_VERSION, catalog: CATALOG_VERSION, id: `student-${seed}`, seed, options };
+  // Slots this generator does not fill are empty (a version 1 student has no headwear or bag)
+  for (const slot of SLOTS) if (!(slot in options)) options[slot] = overrides[slot] ?? 'none';
+  const record = { schema: SCHEMA_VERSION, catalog: CATALOG_VERSION, generator: version, id: `student-${seed}`, seed, options };
   const problems = validateAppearance(record);
   if (problems.length) throw new Error(`These choices do not go together: ${problems.join('; ')}`);
   return record;
@@ -64,14 +73,23 @@ export function generateAppearance(seed, overrides = {}) {
 
 // A group of students from one seed. Each student's own seed is derived from
 // the group seed and its number, so student 7 is the same whether 8 or 80 are made.
-export const generateGroup = (seed, count) => Array.from({ length: count }, (_, i) => generateAppearance(`${seed}-${i + 1}`));
+export const generateGroup = (seed, count, options) => Array.from({ length: count }, (_, i) => generateAppearance(`${seed}-${i + 1}`, {}, options));
+
+// A saved record of an older layout, brought up to date without changing the
+// student: schema 1 had no headwear or bag, so it has none of either.
+export function migrateAppearance(record) {
+  if (!record || typeof record !== 'object' || !record.options || record.schema !== 1) return record;
+  return { ...record, schema: SCHEMA_VERSION, generator: record.generator ?? 1, options: { ...record.options, headwear: 'none', bag: 'none' } };
+}
 
 // ---------- checking a record ----------
 // Returns a list of problems in plain words (empty = valid)
-export function validateAppearance(record) {
+// (a schema 1 record is checked as it migrates)
+export function validateAppearance(input) {
   const problems = [];
-  if (!record || typeof record !== 'object' || !record.options) return ['not an appearance record'];
-  if (record.schema !== SCHEMA_VERSION) problems.push(`record layout ${record.schema} is not the supported layout ${SCHEMA_VERSION}`);
+  if (!input || typeof input !== 'object' || !input.options) return ['not an appearance record'];
+  const record = migrateAppearance(input);
+  if (record.schema !== SCHEMA_VERSION) problems.push(`record layout ${record.schema} is not a supported layout (1 or ${SCHEMA_VERSION})`);
   const o = record.options;
   for (const slot of SLOTS) {
     if (slot === 'backpackColors' && o.backpack === 'none') { if (o[slot] != null) problems.push('a backpack color is set but there is no backpack'); continue; }
@@ -96,9 +114,10 @@ export function validateAppearance(record) {
 // catalog). By default each such slot falls back to the catalog's first
 // entry for it and the substitution is listed in `issues`; with
 // { strict: true } any problem throws instead.
-export function resolveAppearance(record, { strict = false } = {}) {
-  const issues = validateAppearance(record);
-  if (issues.length && (strict || !record?.options)) throw new Error(`Invalid appearance record: ${issues.join('; ')}`);
+export function resolveAppearance(input, { strict = false } = {}) {
+  const issues = validateAppearance(input);
+  if (issues.length && (strict || !input?.options)) throw new Error(`Invalid appearance record: ${issues.join('; ')}`);
+  const record = migrateAppearance(input);
   const o = { ...record.options };
   for (const slot of SLOTS) {
     if (slot === 'backpackColors' && (o.backpack === 'none' || !find('backpack', o.backpack))) continue;
@@ -110,10 +129,13 @@ export function resolveAppearance(record, { strict = false } = {}) {
     if (!fits.some((c) => c.id === o[colors])) o[colors] = fits[0].id;
   }
   if (clash(find('accessory', o.accessory), o)) o.accessory = 'none';
+  if (clash(find('headwear', o.headwear), o)) o.headwear = 'none';
+  if (clash(find('bag', o.bag), o)) o.bag = 'none';
   if (clash(find('shoes', o.shoes), o)) o.shoes = CATALOG.shoes[0].id;
 
   const get = (slot) => find(slot, o[slot]);
   const top = get('top'), topColors = get('topColors'), shoeColors = get('shoeColors'), accessory = get('accessory'), pack = get('backpack');
+  const headwear = get('headwear'), bag = get('bag');
   const look = {
     skin: get('skin').color,
     hair: get('hairColor').color,
@@ -121,7 +143,8 @@ export function resolveAppearance(record, { strict = false } = {}) {
     topShape: top.recipe,
     top: topColors.main,
     topSecond: topColors.second ?? null,
-    topTrim: null,
+    topTrim: topColors.trim ?? null,
+    topStripe: topColors.stripe ?? null,
     lettering: top.logo && topColors.lettering ? topColors.lettering : null,
     bottomShape: get('bottom').recipe,
     pants: get('bottomColors').main,
@@ -131,6 +154,10 @@ export function resolveAppearance(record, { strict = false } = {}) {
     backpackShape: pack.recipe ?? 'classic',
     accessory: accessory.recipe ?? null,
     accessoryColor: accessory.color ?? '#2B2B2E',
+    headwear: headwear.recipe ?? null,
+    headwearColor: headwear.color ?? null,
+    bag: bag.recipe ?? null,
+    bagColor: bag.color ?? null,
     scale: get('height').scale,
     build: get('build').width,
     shoulders: get('presentation').shoulders,
@@ -142,7 +169,7 @@ export function resolveAppearance(record, { strict = false } = {}) {
 // Saving and loading: a record is already plain data
 export const exportAppearance = (record) => JSON.stringify(record);
 export function importAppearance(text) {
-  const record = typeof text === 'string' ? JSON.parse(text) : text;
+  const record = migrateAppearance(typeof text === 'string' ? JSON.parse(text) : text);
   const problems = validateAppearance(record);
   return { record, problems };
 }

@@ -166,9 +166,10 @@ async function load() {
   if (query.has('debug') && query.has('explore')) startExploring(); // for automated tests
 }
 
-// A few generated students walking between places near Hahn Plaza (campus-students.js).
-// Development switches: ?npc=0 turns them off, ?npc=25 sets how many, ?npc=few / some / busy use a preset.
-const students = createCampusStudents({ scene, camera, lighting, count: query.has('npc') ? query.get('npc') : undefined });
+// The campus students, each keeping to their own day on the campus clock (campus-students.js).
+// Development switches: ?npc=0 turns them off, ?npc=25 sets how many (up to 200), ?npc=off / few / some / default / busy use a preset.
+const students = createCampusStudents({ scene, camera, lighting, clock, count: query.has('npc') ? query.get('npc') : undefined });
+walkControls.setPeople((player, before, dt, running) => students.contact(player, before, dt, running));
 
 // ---------- exploring ----------
 function enterMap() {

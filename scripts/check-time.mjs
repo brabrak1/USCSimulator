@@ -14,11 +14,13 @@ const hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v * 255).toStri
 {
   let real = 100; const now = () => real;
   const clock = createClock({ now });
+  const R = TIME.rate, HOUR_REAL = 3600 / R; // real seconds in a campus hour
   check('campus time starts at 4:00 p.m.', clock.hour === 16 && clock.label() === '4:00 PM' && clock.day === 0);
-  real += 60;
-  check('one real minute is one campus hour', near(clock.hour, 17, 1e-9) && clock.label() === '5:00 PM');
-  real += 1;
-  check('one real second is one campus minute', clock.label() === '5:01 PM');
+  check('campus time runs five times as fast as real time', R === 5 && clock.rate === 5, R);
+  real += HOUR_REAL;
+  check('twelve real minutes are one campus hour', near(clock.hour, 17, 1e-9) && clock.label() === '5:00 PM');
+  real += HOUR_REAL / 60;
+  check('twelve real seconds are one campus minute', clock.label() === '5:01 PM');
   // Pausing: several reasons at once; time resumes exactly where it stopped
   clock.pause('help'); const stopped = clock.seconds; real += 500;
   check('time does not pass while paused', clock.seconds === stopped && clock.paused);
@@ -27,31 +29,31 @@ const hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v * 255).toStri
   clock.resume('hidden');
   check('resuming continues from the same moment, with no jump', clock.seconds === stopped && !clock.paused);
   real += 10;
-  check('...and then runs on', near(clock.seconds, stopped + 600, 1e-6));
+  check('...and then runs on', near(clock.seconds, stopped + 10 * R, 1e-6));
   clock.resume('never-paused'); clock.pause('x'); clock.pause('x'); clock.resume('x');
-  check('pausing twice for the same reason, or resuming something never paused, changes nothing', !clock.paused && near(clock.seconds, stopped + 600, 1e-6));
+  check('pausing twice for the same reason, or resuming something never paused, changes nothing', !clock.paused && near(clock.seconds, stopped + 10 * R, 1e-6));
   // Changing the speed does not move the time; it only changes how fast it runs from now
   const before = clock.seconds; clock.setRate(600);
   check('changing the speed keeps the present time', near(clock.seconds, before, 1e-9));
-  real += 6; check('at ten times the speed, six real seconds are a campus hour', near(clock.seconds, before + 3600, 1e-6));
-  clock.setRate(60);
+  real += 6; check('at 600 times real time, six real seconds are a campus hour', near(clock.seconds, before + 3600, 1e-6));
+  clock.setRate(R);
   // The anchor: another clock given the same anchor tells the same time
   const other = createClock({ now, startHour: 3 }); other.anchor = clock.anchor;
   real += 1234.5;
   check('a second clock given the same anchor tells the same time', near(other.seconds, clock.seconds, 1e-9) && other.label() === clock.label());
   // A day rolls over
-  const midnight = createClock({ now, startHour: 23.5 }); real += 60;
+  const midnight = createClock({ now, startHour: 23.5 }); real += HOUR_REAL;
   check('past midnight the day count goes up and the hour starts again', midnight.day === 1 && near(midnight.hour, 0.5, 1e-9) && midnight.label() === '12:30 AM');
   check('noon and midnight read 12', createClock({ now, startHour: 12 }).label() === '12:00 PM' && createClock({ now, startHour: 0 }).label() === '12:00 AM');
   // Notices
   const noticed = { hours: [], parts: [], lamps: [] };
   const day = createClock({ now, startHour: 16 });
   day.on('hour', (h) => noticed.hours.push(h)); day.on('part', (p) => noticed.parts.push(p)); const stop = day.on('lamps', (on) => noticed.lamps.push(on));
-  for (let i = 0; i < 24 * 60; i++) { real += 1; day.tick(); }
+  for (let i = 0; i < 24 * 60; i++) { real += HOUR_REAL / 60; day.tick(); }
   check('each hour is announced once, in order', noticed.hours.length === 24 && noticed.hours[0] === 17 && noticed.hours.at(-1) === 16, noticed.hours.join(' '));
   check('the parts of the day follow each other in order', noticed.parts.join(' ') === 'sunset twilight night dawn day', noticed.parts.join(' '));
   check('lamps are asked on once in the evening and off once in the morning', noticed.lamps.join() === 'true,false', noticed.lamps.join());
-  stop(); for (let i = 0; i < 24 * 60; i++) { real += 1; day.tick(); }
+  stop(); for (let i = 0; i < 24 * 60; i++) { real += HOUR_REAL / 60; day.tick(); }
   check('a listener that has stopped listening hears nothing more', noticed.lamps.length === 2);
   check('the clock offers how dark it is and whether lamps should be lit', createClock({ now, startHour: 12 }).darkness === 0 && !createClock({ now, startHour: 12 }).lampsOn && createClock({ now, startHour: 23 }).darkness === 1 && createClock({ now, startHour: 23 }).lampsOn);
   // Lamps do not flicker at the boundary: sweep slowly back and forth across it

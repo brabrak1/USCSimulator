@@ -85,5 +85,5 @@ export function createDestinations(service, world, open, settings) {
     return last;
   }
 
-  return { pool, plan, waiting, startingPoints, depart, arrived, head, busy: (id) => busy.get(id) ?? 0, visits: (id) => visits.get(id) ?? 0, node: (id) => nodes.get(id) };
+  return { pool, plan, waiting, startingPoints, depart, arrived, head, area: mainArea, busy: (id) => busy.get(id) ?? 0, visits: (id) => visits.get(id) ?? 0, node: (id) => nodes.get(id) };
 }
