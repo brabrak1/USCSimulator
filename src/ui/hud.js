@@ -6,15 +6,6 @@ const HELP_HTML = `
   <h1>USC Simulator</h1>
   <div class="columns">
     <div>
-      <h2>Map view</h2>
-      <p><b>W A S D / arrows</b> fly</p>
-      <p><b>Q / E</b> down / up</p>
-      <p><b>Shift</b> fly faster</p>
-      <p><b>Click-drag</b> look around</p>
-      <p><b>Two-finger scroll, pinch</b> zoom</p>
-      <p><b>Double-click ground</b> walk there</p>
-    </div>
-    <div>
       <h2>Walk mode</h2>
       <p><b>Click</b> capture pointer</p>
       <p><b>Move finger</b> look around</p>
@@ -25,9 +16,28 @@ const HELP_HTML = `
       <p><b>E</b> ask a student where they're going</p>
       <p><b>Esc</b> release pointer (click to look again)</p>
     </div>
+    <div>
+      <h2>Drone</h2>
+      <p><b>Tab</b> become the drone / land</p>
+      <p><b>W A S D / arrows</b> fly, as you look</p>
+      <p><b>E / Q</b> up / down</p>
+      <p><b>Shift</b> fly faster</p>
+      <p><b>Mouse</b> look around (click first)</p>
+      <p><b>V</b> third / first person</p>
+      <p><b>B</b> land and summon the scooter</p>
+    </div>
+    <div>
+      <h2>Electric scooter</h2>
+      <p><b>B</b> summon it</p>
+      <p><b>E</b> get on / get off</p>
+      <p><b>W / S</b> go / brake, then back up</p>
+      <p><b>A / D</b> steer</p>
+      <p><b>R</b> mode: Eco, Sport, Sports +</p>
+      <p><b>Space</b> jump off</p>
+    </div>
   </div>
-  <p class="both"><b>Tab</b> switch map / walk &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
-  <p class="both">Campus time runs five times as fast as real time. The clock stops while this help is open.</p>
+  <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
+  <p class="both">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 
@@ -54,8 +64,8 @@ const CSS = `
   .hud-help h1 { margin: 0 0 8px; font-size: 22px; color: ${GOLD}; }
   .hud-help h2 { margin: 8px 0; font-size: 15px; color: ${GOLD}; }
   .hud-help p { margin: 5px 0; }
-  .hud-help .columns p { display: grid; grid-template-columns: 175px 1fr; }
-  .hud-help .columns { display: flex; gap: 32px; }
+  .hud-help .columns p { display: grid; grid-template-columns: 150px 1fr; }
+  .hud-help .columns { display: flex; gap: 28px; }
   .hud-help .both { margin-top: 14px; }
   .hud-help .dismiss { margin-top: 14px; opacity: .6; font-size: 12px; }
   [hidden] { display: none !important; }
@@ -127,7 +137,9 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
 
   return {
     setMode(mode) {
-      button.textContent = mode === 'map' ? 'Walk (Tab)' : 'Map view (Tab)';
+      // The button says what Tab does next
+      button.textContent = mode === 'drone' ? 'Land (Tab)' : 'Drone (Tab)';
+      button.setAttribute('aria-label', mode === 'drone' ? 'Land and walk (Tab)' : 'Become the drone (Tab)');
     },
     // text: '4:05 PM'; night: true once it is dark (the dot turns from sun gold to moon blue)
     setClock(text, night) {

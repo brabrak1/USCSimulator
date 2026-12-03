@@ -8,17 +8,19 @@ export const KEYS = {
   right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
-  flyUp: ['KeyE'], // map view
-  flyDown: ['KeyQ'],
-  interact: ['KeyE'], // walk mode: ask the student you face where they are going
+  ascend: ['KeyE'], // drone mode
+  descend: ['KeyQ'],
+  interact: ['KeyE'], // walk mode: get on or off the scooter, or ask the student you face where they are going
+  scooter: ['KeyB'], // summon the electric scooter (from drone mode, the drone lands first)
+  scooterMode: ['KeyR'], // riding: Eco, Sport, Sports +
   toggleMode: ['Tab'],
   toggleView: ['KeyV'],
   help: ['KeyH'],
   minimap: ['KeyM'], // show or hide the corner map
   minimapSize: ['KeyN'], // larger or smaller corner map
 };
-// A key can stand for more than one action when they never apply together (E flies up in map view
-// and asks a student a question in walk mode)
+// A key can stand for more than one action when they never apply together (E climbs in drone mode
+// and gets on the scooter or asks a student a question in walk mode)
 const ACTIONS_OF = new Map();
 for (const [action, codes] of Object.entries(KEYS)) for (const code of codes) { if (!ACTIONS_OF.has(code)) ACTIONS_OF.set(code, []); ACTIONS_OF.get(code).push(action); }
 

@@ -41,7 +41,7 @@ export function startCollisionDev(app) {
   window.__collision = api;
 
   function focus() {
-    const p = app.mode === 'walk' ? app.walkControls.position : app.mapControls.target ?? app.camera.position;
+    const p = app.mode === 'drone' && app.drone ? app.drone.position : app.walkControls.position;
     return { x: p.x, y: p.y ?? 0, z: p.z };
   }
 

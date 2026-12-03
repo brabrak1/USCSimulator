@@ -11,6 +11,7 @@
 //   sit-phone  seated, looking down at a phone held in both hands
 //   phone      standing, looking at a phone
 //   stagger    knocked off balance for a moment (bumped into)
+//   scooter    standing on a scooter's deck: one foot ahead of the other, knees soft, hands on the bar
 // `seat` is the height of the seat in the figure's own meters (null standing).
 // Seated legs are worked out so the feet rest on the floor whatever the
 // seat height and the figure's size. The blend in and out takes about a second,
@@ -95,11 +96,12 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
 
   // The pose of the current activity (angles as in groundPose)
   function activityPose(kind) {
-    const t = time, sit = kind !== 'phone' && kind !== 'stagger';
+    const t = time, sit = kind !== 'phone' && kind !== 'stagger' && kind !== 'scooter';
     const legs = seatedLegs(seatHeight + 0.075);
     const p = acted;
     for (const name of NAMES) p[name] = 0;
     if (sit) { p.thighL = legs.thigh; p.thighR = legs.thigh; p.kneeL = legs.knee; p.kneeR = legs.knee; }
+    else if (kind === 'scooter') { p.thighL = 0.2; p.kneeL = 0.22; p.thighR = -0.12; p.kneeR = 0.2; } // front foot by the stem, back foot behind
     else { const g = ground; for (const name of ['thighL', 'thighR', 'kneeL', 'kneeR']) p[name] = g[name]; }
     p.armOut = 0.08;
     const breath = Math.sin(t * 1.7);
@@ -112,6 +114,8 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
       p.armL = 0.6; p.elbowL = 0.75; p.armR = mix(0.6, 0.5, bite); p.elbowR = mix(0.8, 2.2, bite); p.lean = 0.14 - 0.05 * bite; p.nod = 0.12 - 0.12 * bite; p.turn = 0.08 * Math.sin(t * 0.17);
     } else if (kind === 'sit-phone' || kind === 'phone') { // a phone held in front in both hands, head down; thumb taps
       p.armL = 0.42; p.armR = 0.48; p.elbowL = 1.55; p.elbowR = 1.6 + 0.04 * Math.sin(t * 6.3); p.armOut = 0.2; p.lean = sit ? 0.1 : 0.04; p.nod = 0.42 + 0.03 * Math.sin(t * 0.5);
+    } else if (kind === 'scooter') { // reaching forward to the handlebar, leaning in a little, looking ahead
+      p.armL = p.armR = 0.5; p.elbowL = p.elbowR = 0.75; p.armOut = 0.12; p.lean = 0.16; p.nod = -0.1; p.twist = 0; p.sway = 0;
     } else if (kind === 'stagger') { // knocked back: leaning away, arms thrown out for balance
       p.armL = p.armR = 0.35; p.elbowL = p.elbowR = 0.6; p.armOut = 0.75; p.lean = -0.22; p.nod = -0.12; p.twist = 0.12 * Math.sin(t * 9);
     }
@@ -129,7 +133,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
     // The stride follows the ground actually covered: a walking stride is about 1.45 m (longer for a brisk
     // student: see stride), a running one 3 m
     const walkStride = stride ? stride(speed) : 1.45;
-    reach = clamp(walkStride / 1.45, 1, 1.35);
+    reach = clamp(1 + (walkStride / 1.45 - 1) * 0.6, 1, 1.5); // the swing widens more gently than the stride grows
     if (motion.grounded) phase += (motion.moved / mix(walkStride, 3.0, gait)) * Math.PI * 2;
     if (amount < 0.02 && !moving) phase = toward(phase, Math.round(phase / Math.PI) * Math.PI, 6, dt); // come to rest with feet together
     if (motion.landed) { landing = 0.3; landingDepth = clamp((motion.landingSpeed - 2) / 9, 0.12, 0.6); }
@@ -177,7 +181,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
     setActivity(next) {
       activity = next?.kind ? next : null;
       if (activity) { lastKind = activity.kind; if (activity.seat != null) seatHeight = activity.seat; }
-      wantSeated = activity && activity.seat != null && !['phone', 'stagger'].includes(activity.kind) ? 1 : 0;
+      wantSeated = activity && activity.seat != null && !['phone', 'stagger', 'scooter'].includes(activity.kind) ? 1 : 0;
     },
     // For checks: what the animation is doing right now
     get status() { return { amount, gait, air, landing, phase, speed, activity: activity?.kind ?? null, act, seated, pelvis: pelvisY }; },

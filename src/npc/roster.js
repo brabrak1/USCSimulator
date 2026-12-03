@@ -25,7 +25,7 @@ export function studentLook(seed, n) {
 // (`<seed>/behavior/<n>`), as it always has, so a student who walked faster
 // than most before still does. That number is read through the spread in
 // NPC.paceShape: a bell round the typical pace, with a small share spread
-// evenly over the whole range, so most walk at 2.0 to 2.2 m/s and a few near
+// evenly over the whole range, so most walk at 3.2 to 3.52 m/s and a few near
 // either end. -> { pace, random } (random: the same seed, ready for what follows)
 export function studentPace(seed, n, settings) {
   const random = createRandom(`${seed}/behavior/${n}`);

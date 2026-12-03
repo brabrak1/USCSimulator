@@ -5,15 +5,20 @@
 //   follow-camera.js  keeps the camera on it
 // Mouse or trackpad (pointer captured) = look around; WASD/arrows = move
 // relative to the camera; Shift = sprint; Space = jump; V = first/third person.
+// On the electric scooter (scooter/ride.js moves it; see mount) W / S are the
+// throttle and brake, A / D steer, and Space jumps off.
 import * as THREE from 'three';
 import { axis, isHeld, wasPressed } from './input.js';
 import { createMover } from '../player/mover.js';
 import { createFollowCamera, DEFAULT_PITCH } from './follow-camera.js';
 import { BOUNDS } from '../projection.js';
-import { WALK_SPEED, RUN_SPEED } from '../config.js';
+import { WALK_SPEED, RUN_SPEED, SCOOTER } from '../config.js';
 
 const LOOK_SENSITIVITY = 0.0025; // radians per pixel of finger movement
 const TURN_SPEED = 10; // how quickly the character turns to face its movement
+const RECENTER_AFTER = 1.5; // riding: seconds after the last look around before the view swings back behind the rider
+const RECENTER_RATE = 1.6; // ...and how quickly
+const angleTo = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from)); // the short way round
 
 export function createWalkControls(camera, domElement, character) {
   const world = { collision: null, surfaces: null, bounds: BOUNDS };
@@ -27,12 +32,16 @@ export function createWalkControls(camera, domElement, character) {
   let enabled = false;
   let scripted = null; // automated checks can steer the character directly (see `drive` below)
   let people = null; // (player, before, dt, running) => { x, z } the player is pushed back by, from bumping into people (setPeople)
+  let ride = null; // the scooter (scooter/ride.js) while riding it: it moves the body instead of the walk keys
+  let sinceLook = Infinity; // seconds since the view was last turned by hand
+  const standingOnDeck = { moved: 0, grounded: true, vy: 0, landed: false, jumped: false, landingSpeed: 0 }; // what the legs are told while riding
 
   // Mouse or trackpad movement while the pointer is captured
   document.addEventListener('mousemove', (event) => {
     if (!enabled || document.pointerLockElement !== domElement) return;
     yaw -= event.movementX * LOOK_SENSITIVITY;
     pitch += event.movementY * LOOK_SENSITIVITY;
+    if (event.movementX) sinceLook = 0;
     clampPitch();
   });
 
@@ -55,8 +64,10 @@ export function createWalkControls(camera, domElement, character) {
     character.group.visible = !hide;
   }
 
-  function update(dt) {
+  // paused: help is open (riding holds still; walking already has no keys then)
+  function update(dt, { paused = false } = {}) {
     if (!enabled) return;
+    if (ride) { rideFrame(paused ? 0 : dt); return; }
     // What the person is asking for, relative to the camera: W/S forward/back, A/D sideways
     const forward = axis('back', 'forward'), right = axis('left', 'right');
     const intent = scripted ?? {
@@ -82,11 +93,65 @@ export function createWalkControls(camera, domElement, character) {
     show(dt);
   }
 
+  // ---------- riding the scooter ----------
+  // One frame on the scooter: the keys go to it, the body stands on its deck, the view turns with it
+  function rideFrame(dt) {
+    const forward = scripted ? (scripted.forward ?? 0) : axis('back', 'forward');
+    const steer = scripted ? (scripted.steer ?? 0) : axis('left', 'right');
+    const jump = dt > 0 && (scripted ? !!scripted.jump : wasPressed('jump'));
+    if (scripted?.jump) scripted = { ...scripted, jump: false };
+    if (jump) { dismount({ jump: true }); show(dt); return; }
+    const before = ride.heading;
+    ride.step(dt, { forward, steer }, people ? (body, from, step) => people(body, from, step, true) : null);
+    const r = ride.state;
+    player.x = r.x; player.y = r.y; player.z = r.z;
+    player.vx = player.vz = player.vy = 0; player.grounded = r.grounded; player.moved = 0;
+    heading = ride.heading;
+    // The view turns with the scooter, and after a moment without looking around swings back behind the rider
+    yaw += angleTo(ride.heading, before);
+    sinceLook += dt;
+    if (ride.speed > 1.5 && sinceLook > RECENTER_AFTER) yaw += angleTo(ride.heading + Math.PI, yaw) * Math.min(1, dt * RECENTER_RATE);
+    character.group.position.set(player.x, player.y + SCOOTER.deck, player.z);
+    character.group.rotation.set(0, heading, ride.lean);
+    character.update(dt, standingOnDeck);
+    const hide = follow.update(dt, { x: player.x, y: player.y + SCOOTER.deck, z: player.z }, { yaw, pitch, firstPerson }, world);
+    character.group.visible = !hide;
+  }
+
+  // Step onto the scooter (scooter/ride.js); the caller has checked it is within reach
+  function mount(scooter) {
+    if (ride || !scooter.mount()) return false;
+    ride = scooter;
+    sinceLook = RECENTER_AFTER; // the view swings round behind the rider once moving
+    character.setActivity({ kind: 'scooter' });
+    rideFrame(0);
+    return true;
+  }
+
+  // Off the scooter: stepping off beside it (it stops where it is), or with jump: Space, the
+  // player's own jump from the deck, carrying the scooter's speed up to a running jump's.
+  // -> where the rider landed or will land from, { x, z }, or null when not riding
+  function dismount({ jump = false } = {}) {
+    if (!ride) return null;
+    const r = ride, speed = r.speed, way = r.heading;
+    ride = null;
+    const spot = r.dismount({ jump });
+    character.group.rotation.set(0, heading, 0);
+    character.setActivity(null);
+    if (jump) {
+      mover.teleport(spot.x, spot.z, r.state.y + 0.05);
+      const carry = Math.min(Math.abs(speed), RUN_SPEED) * Math.sign(speed);
+      mover.step(1 / 120, { x: Math.sin(way) * carry, z: Math.cos(way) * carry, speed: Math.abs(carry), jump: true });
+    } else mover.teleport(spot.x, spot.z, r.state.y + 0.3);
+    return spot;
+  }
+
   // Start walking at a spot. facing: yaw in radians (0 = north).
   // capture: also grab the pointer (only works right after a click or key press).
-  function enter(x, z, facing = yaw, capture = true) {
+  // from: the height to look down from (a landing drone: the spot spawn.js found), else the highest surface there
+  function enter(x, z, facing = yaw, capture = true, from = Infinity) {
     enabled = true;
-    mover.teleport(x, z); // nudged out of any wall, standing on whatever is there
+    mover.teleport(x, z, from); // nudged out of any wall, standing on whatever is there
     yaw = facing;
     pitch = firstPerson ? 0 : DEFAULT_PITCH;
     heading = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // body faces where the camera faces
@@ -96,13 +161,16 @@ export function createWalkControls(camera, domElement, character) {
     show(0);
   }
 
-  function exit() {
+  // Stop walking (the drone takes over). keepPointer: leave the pointer captured for the next controls
+  function exit({ keepPointer = false } = {}) {
+    if (ride) dismount(); // never left riding
     enabled = false;
-    mover.teleport(player.x, player.z); // if in mid-air, stand on the ground below
+    mover.teleport(player.x, player.z, player.y + 0.3); // if in mid-air, stand on the ground below
     character.group.position.set(player.x, player.y, player.z);
+    character.group.rotation.set(0, heading, 0);
     character.update(0.5, player); // settle into a standing pose
-    character.group.visible = true; // shown standing in map view
-    if (document.pointerLockElement === domElement) document.exitPointerLock();
+    character.group.visible = true;
+    if (!keepPointer && document.pointerLockElement === domElement) document.exitPointerLock();
   }
 
   function toggleFirstPerson() {
@@ -118,10 +186,13 @@ export function createWalkControls(camera, domElement, character) {
     get enabled() { return enabled; },
     get position() { return player; },
     get yaw() { return yaw; },
+    get pitch() { return pitch; },
     get firstPerson() { return firstPerson; },
+    mount, dismount,
+    get riding() { return ride !== null; },
     // For automated checks: the mover and a way to turn the view
     mover,
     look(nextYaw, nextPitch = pitch) { yaw = nextYaw; pitch = nextPitch; },
-    drive(intent) { scripted = intent; }, // { x, z, speed, jump } in scene directions, or null to hand back the keyboard
+    drive(intent) { scripted = intent; }, // { x, z, speed, jump } in scene directions (riding: { forward, steer, jump }), or null to hand back the keyboard
   };
 }

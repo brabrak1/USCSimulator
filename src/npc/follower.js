@@ -18,8 +18,10 @@ const LOOK_AHEAD = 0.9; // meters ahead on the line that the body aims at
 const ARRIVE = 0.12; // close enough to the end to count as there
 const FADE = 5; // meters from either end of a route over which a sidestep fades away
 const TURN_RATE = 7; // how quickly the body turns to face where it is going
-const CORNER = 2.5; // meters before a sharp turn in the route where the body starts easing off
+const CORNER = 2.5; // meters before a sharp turn in the route where the body starts easing off (more for a faster walker)
+const CORNER_TIME = 0.9; // ...seconds of walking at their pace, when that is farther
 const STAIR_PACE = 0.8; // share of the pace kept on a stair or a steep ramp
+const STAIR_SPEED = 2.4; // and never faster than this on one, meters per second
 
 // world: the same { collision, surfaces } the mover uses (only looked at, to aim sensibly)
 export function createFollower(mover, world = {}) {
@@ -30,6 +32,7 @@ export function createFollower(mover, world = {}) {
   let heading = 0, dirX = 0, dirZ = 1;
   let markX = 0, markZ = 0;
   let regains = 0, regainedAt = -9;
+  let skirt = 0, skirtBy = 0; // seconds left of walking round the side of something in the way; meters right of the line to aim
   let regain = 0, still = 0, keepToLine = -1; // seconds left of heading back to the line; seconds not moving at all; no sidestep before this many meters
   let direct = -1, directIndex = 0; // >= 0 while heading straight for the next point (see update)
   let gliding = false, drift = 0; // gliding: see glide; drift: meters right of the line while gliding, fading out
@@ -44,7 +47,7 @@ export function createFollower(mover, world = {}) {
       starts.push(total); lengths.push(length); total += length;
     }
     total = Math.max(0, total - stopShort);
-    index = 0; going = true; gliding = false; drift = 0; climbCheck = 0; climbing = false; regain = 0; regains = 0; regainedAt = -9; still = 0; keepToLine = -1; direct = -1; directIndex = 0; markX = s.x; markZ = s.z; speed = pace; covered = 0; mark = 0; stalled = 0; offset = 0; lateral = 0;
+    index = 0; going = true; gliding = false; drift = 0; climbCheck = 0; climbing = false; regain = 0; skirt = 0; regains = 0; regainedAt = -9; still = 0; keepToLine = -1; direct = -1; directIndex = 0; markX = s.x; markZ = s.z; speed = pace; covered = 0; mark = 0; stalled = 0; offset = 0; lateral = 0;
   }
 
   // Where the body is relative to one stretch: how far along (0..1), and how far to its right
@@ -102,9 +105,19 @@ export function createFollower(mover, world = {}) {
     // line itself, a step behind, and carry on from there
     // (twice at most in one place: after that it counts as blocked, and the student decides what to do)
     if (covered > regainedAt + 3) regains = 0;
-    if (still > 0.8 && regain <= 0 && regains < 2) { regain = 1.5; regains++; regainedAt = covered; still = 0; keepToLine = covered + 8; } // and stay on the line for the next few meters
+    // The second time, already pushed well to one side of the line (sliding along something that
+    // stands across it), it walks round that side instead: wide of the line, a little way ahead
+    if (still > 0.8 && regain <= 0 && skirt <= 0 && regains < 2) {
+      if (regains === 1 && Math.abs(lateral) > 0.5) { skirt = 1.2; skirtBy = lateral + Math.sign(lateral) * 1.2; }
+      else { regain = 1.5; keepToLine = covered + 8; } // and stay on the line for the next few meters
+      regains++; regainedAt = covered; still = 0;
+    }
     let tx, tz;
-    if (regain > 0) {
+    if (skirt > 0) {
+      skirt -= dt;
+      const aim = pointAt(Math.min(total, covered + 1.5));
+      tx = aim.x - aim.uz * skirtBy; tz = aim.z + aim.ux * skirtBy; offset = 0;
+    } else if (regain > 0) {
       regain -= dt;
       const back = pointAt(Math.max(0, covered - 0.7));
       tx = back.x; tz = back.z; offset = 0;
@@ -124,7 +137,9 @@ export function createFollower(mover, world = {}) {
     // Ease down near the end, and never ask for more than reaches the aim point; ease off for a sharp turn just ahead, and on stairs
     const pace = Math.min(speed * slow * easing(dt), Math.max(0.45, remaining * 1.8), dt > 0 ? reach / dt : 0);
     mover.step(dt, { x: dx, z: dz, speed: pace });
-    still = pace > 0.3 && s.moved < pace * dt * 0.05 ? still + dt : 0; // asked to walk, and going nowhere
+    // Asked to walk, and going nowhere (under 5% of the pace, but never more than 0.125 m/s: creeping
+    // round a wall's corner is still getting somewhere, however fast the walker)
+    still = pace > 0.3 && s.moved < dt * Math.min(0.125, pace * 0.05) ? still + dt : 0;
     if (reach > 0.05 && pace > 0.05) turnToward(Math.atan2(dx, dz), dt);
 
     // Progress is meters gained along the route, or the body really getting
@@ -136,14 +151,15 @@ export function createFollower(mover, world = {}) {
   // Share of the pace to keep: less before a sharp turn in the route (the sharper and nearer, the slower), and on a stair or steep ramp
   function easing(dt) {
     let keep = 1;
-    for (let i = index; i + 1 < lengths.length && starts[i + 1] - covered < CORNER; i++) {
+    const corner = Math.max(CORNER, speed * CORNER_TIME);
+    for (let i = index; i + 1 < lengths.length && starts[i + 1] - covered < corner; i++) {
       const before = starts[i + 1] - covered;
       if (before < 0) continue;
       const [ax, az] = points[i], [bx, bz] = points[i + 1], [cx, cz] = points[i + 2];
       const turn = Math.acos(Math.max(-1, Math.min(1, ((bx - ax) * (cx - bx) + (bz - az) * (cz - bz)) / (lengths[i] * lengths[i + 1]))));
       if (turn < 0.6 || lengths[i + 1] < 0.4) continue; // gentle, or a tiny jog in the line
       const slowest = Math.max(0.55, 1 - turn * 0.28);
-      keep = Math.min(keep, 1 - (1 - slowest) * Math.min(1, (CORNER - before) / (CORNER - 0.6)));
+      keep = Math.min(keep, 1 - (1 - slowest) * Math.min(1, (corner - before) / (corner - 0.6)));
     }
     climbCheck -= dt;
     if (climbCheck <= 0 && world.surfaces) {
@@ -151,7 +167,7 @@ export function createFollower(mover, world = {}) {
       const ahead = pointAt(Math.min(total, covered + 1));
       climbing = Math.abs(world.surfaces.heightAt(ahead.x, ahead.z, s.y + 0.3, 0.45) - s.y) > 0.12;
     }
-    return climbing ? Math.min(keep, STAIR_PACE) : keep;
+    return climbing ? Math.min(keep, STAIR_PACE, speed > 0 ? STAIR_SPEED / speed : 1) : keep;
   }
 
   // Far from the player: slide along the route line at the student's pace (see the top of this file). -> 'walking' | 'arrived'

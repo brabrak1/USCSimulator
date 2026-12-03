@@ -41,13 +41,18 @@ export const USC_SKIP_CODES = []; // USC building codes to ignore, e.g. ['BKS'],
 export const METERS_PER_LEVEL = 3.5;
 export const DEFAULT_BUILDING_HEIGHT = 10;
 
-// Map view (SPEC Phase 3)
-export const MAP_MIN_ALTITUDE = 10; // meters above the ground
-export const MAP_MAX_ALTITUDE = 2000;
-export const MAP_FLY_SPEED = 0.9; // flying speed, as a multiple of altitude per second
-export const MAP_FAST_MULTIPLIER = 3; // how much faster Shift makes you fly
-
-export const MAP_NEAR_PER_ALTITUDE = 0.05; // camera near plane in map view = altitude x this (0.5 m to 100 m)
+// Drone mode (src/drone/, Phase 17d; it replaced the free-flying map view): Tab turns the player into
+// a drone. Speeds in meters a second; heights in meters.
+export const DRONE = {
+  speed: 9, fast: 24, // level flight, and with Shift held
+  climb: 4, climbFast: 9, // up (E) and down (Q)
+  accel: 2.4, brake: 4, climbAccel: 4, // how quickly the velocity follows the keys (per second; braking is quicker)
+  radius: 0.4, half: 0.15, // the body: meters across from its middle, and above and below its middle
+  clearance: 0.25, // the least air kept under it
+  ceiling: 120, // the highest it flies, above the ground (about 400 feet, the usual limit for drones)
+  takeOff: 2.6, // meters above the player's feet it rises to when the player turns into it
+  landingReach: 3, // meters from straight below it that a landing spot may be looked for
+};
 
 // Walk mode (SPEC Phase 3)
 export const WALK_NEAR = 0.1; // camera near plane in walk mode, meters
@@ -68,6 +73,30 @@ export const PLAYER = {
   jumpBuffer: 0.12, // seconds a slightly-early jump press is remembered before landing
   airControl: 0.6, // how much steering is kept in the air (1 = same as on the ground)
 };
+// The electric scooter (src/scooter/): summoned with B, ridden with the movement keys (W throttle,
+// S brake and then reverse, A / D steer), R to change mode. Speeds in meters per second.
+export const SCOOTER = {
+  modes: [ // slowest to fastest; the first ride starts in Eco, and the choice is kept
+    { name: 'Eco', top: 12, accel: 5 }, // (Phase 17c: 6, 10, 14 m/s; raised in Phase 17d)
+    { name: 'Sport', top: 20, accel: 7.5 },
+    { name: 'Sports +', top: 30, accel: 10.5 },
+  ],
+  brake: 10, // slowing with S held, m/s each second (30 m/s to a stop in about 3 seconds)
+  coast: 1.4, // slowing with nothing held
+  rollOut: 5, // slowing with nobody on it (after jumping off)
+  overTop: 5, // slowing to a lower mode's top speed after changing down
+  reverse: 1.6, reverseAccel: 1.2, reverseAfter: 0.35, // backing up: S held after a moment at rest
+  turn: 3.4, // steering: radians a second at low speed, less the faster it goes (see ride.js)
+  turnFade: 8, // m/s at which the turning rate has halved
+  pivot: 1.2, // turning on the spot when stopped (the rider shuffles it round)
+  radius: 0.35, height: 1.95, // the rider and scooter together, for walls and overhead
+  stepUp: 0.15, // a curb, not a flight of stairs (stairs are also too steep: see ride.js)
+  stepDown: 0.3,
+  deck: 0.145, // top of the deck above the ground: where the rider stands
+  reach: 1.8, // meters from the scooter at which E gets on
+  summonAt: [1.6, 2.2, 3, 4, 5.5, 7, 8], // meters from the player tried in turn for open ground
+  announce: 45, // real seconds the "Press B" message shows after exploring begins
+};
 export const CAMERA_BACK = 4; // third-person camera: meters behind the character
 export const CAMERA_UP = 2; // ...and meters above the ground
 
@@ -83,7 +112,7 @@ export const NPC = {
   presets: { off: 0, light: 100, medium: 200, default: 400, stress: 600 },
   maxCount: 600, // the most ?npc= will make
   seed: 'trojans-2026', // the same seed always gives the same students
-  rate: 5, // campus seconds per real second, as TIME.rate (the students' timetables are worked out with it)
+  rate: 8, // campus seconds per real second, as TIME.rate (the students' timetables are worked out with it)
   startHour: 16, // the campus time students start at when none is given
   // Where they go: every verified place and building door joined to `hub` by the
   // walking network, within `radius` meters of `center` (the University Park campus and
@@ -93,14 +122,16 @@ export const NPC = {
   localTrip: 210, // most trips are up to about this long; the rest go farther (each student has their own share)
   memory: 6, // destinations a student remembers having just visited
   routeVariety: 0.3, // how much students differ over routes of nearly the same length (0 = everyone takes the shortest; no route is more than this share longer)
-  linger: 150, // campus seconds at most a student takes to pack up and go when a block ends with time to spare (each their own)
+  linger: 240, // campus seconds at most a student takes to pack up and go when a block ends with time to spare (each their own; 30 real seconds)
   tries: 4, // candidate destinations checked per request
   otherDoor: 0.35, // how often a student heads for a door of the building other than the nearest one
   spawnSpread: 110, // meters apart students start, where the campus has room
-  speed: [1.7, 2.5], // walking pace, meters per second; each student has their own, for life
-  // How paces are spread: most students between 2.0 and 2.2 m/s, fewer toward either end
+  // Walking pace, meters per second; each student has their own, for life. 1.6 times Phase 17b's 1.7 to 2.5 m/s, in step
+  // with the faster clock (8x instead of 5x), so a walk takes the same campus time as before and every timetable still fits.
+  speed: [2.72, 4.0],
+  // How paces are spread: most students between 3.2 and 3.52 m/s, fewer toward either end
   // (a bell round `typical` of width `spread`, with a share `even` spread evenly over the whole range)
-  paceShape: { typical: 2.1, spread: 0.12, even: 0.14 },
+  paceShape: { typical: 3.36, spread: 0.192, even: 0.14 },
   pause: [6, 24], // seconds spent at a destination (Phase 16c roaming; kept for the destination chooser's checks)
   firstPause: [0.5, 25],
   routeInterval: 0.08, // seconds between route searches across the whole population
@@ -138,7 +169,7 @@ export const NPC = {
   figureCache: 110, // figures kept (hidden) for students who walked out of range, so coming back costs nothing
   buildBudget: 1.6, // milliseconds a frame may spend making figures (a few parts at a time)
   firstShows: 2, // figures that may be drawn for the first time in one frame (each is set up on the graphics card then)
-  jumpBuildBudget: 8, // ...for a moment after the player jumps across campus (map view to walk mode)
+  jumpBuildBudget: 8, // ...for a moment after the player jumps across campus (a start chosen on the map, a drone landing)
   fadeTime: 0.6, // seconds a distant figure takes to fade in or out at the edge of the far band
   midPoseEvery: 2, // frames between poses for figures in the middle band
   // Asking a student where they are going (src/npc/conversation.js)
@@ -177,7 +208,7 @@ export const GOLD = '#FFCC00';
 // Development switches: ?time=21.5 starts at 9:30 p.m.; ?timescale=600 runs ten times faster.
 export const TIME = {
   startHour: 16, // campus time when exploring begins: 4:00 p.m., the afternoon the campus was first lit for
-  rate: 5, // campus seconds per real second: one real minute is five campus minutes, a day is 4.8 real hours (Phase 17; was 60)
+  rate: 8, // campus seconds per real second: one real minute is eight campus minutes, a day is three real hours (5 in Phase 17, 60 before)
   // The sun's path: true for the campus's latitude, set so that 4:00 p.m. is exactly the
   // sun of SUN below (southwest, 35 degrees up). That makes it the sun of late March or
   // September (sunrise about 6:45 a.m., sunset about 6:50 p.m.), not of midsummer.

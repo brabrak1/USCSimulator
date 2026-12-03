@@ -25,8 +25,9 @@ export { DEFAULT_LOOK } from './model.js';
 // How long a campus student's walking stride is at a given speed (meters for
 // two steps, in the figure's own measure). People lengthen their stride as
 // they walk faster, and quicken it less: about 1.45 m at 1.4 m/s, 1.9 m at
-// 2.1 m/s, 2.1 m at 2.5 m/s, so a brisk student takes about 130 steps a minute.
-export const studentStride = (speed) => Math.min(2.25, Math.max(1.3, 0.62 + 0.6 * speed));
+// 2.1 m/s, 2.6 m from 3.3 m/s up, so a student at the usual 3.4 m/s takes about
+// 155 steps a minute (the player, at 3 m/s with a 1.45 m stride, about 250).
+export const studentStride = (speed) => Math.min(2.6, Math.max(1.3, 0.62 + 0.6 * speed));
 
 // options.merged: one drawn object per figure instead of one per body part
 // (for the many campus students; see merged.js). Nothing else differs.

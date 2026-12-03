@@ -16,11 +16,11 @@ const hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v * 255).toStri
   const clock = createClock({ now });
   const R = TIME.rate, HOUR_REAL = 3600 / R; // real seconds in a campus hour
   check('campus time starts at 4:00 p.m.', clock.hour === 16 && clock.label() === '4:00 PM' && clock.day === 0);
-  check('campus time runs five times as fast as real time', R === 5 && clock.rate === 5, R);
+  check('campus time runs eight times as fast as real time', R === 8 && clock.rate === 8, R);
   real += HOUR_REAL;
-  check('twelve real minutes are one campus hour', near(clock.hour, 17, 1e-9) && clock.label() === '5:00 PM');
+  check('seven and a half real minutes are one campus hour', near(clock.hour, 17, 1e-9) && clock.label() === '5:00 PM');
   real += HOUR_REAL / 60;
-  check('twelve real seconds are one campus minute', clock.label() === '5:01 PM');
+  check('seven and a half real seconds are one campus minute', clock.label() === '5:01 PM');
   // Pausing: several reasons at once; time resumes exactly where it stopped
   clock.pause('help'); const stopped = clock.seconds; real += 500;
   check('time does not pass while paused', clock.seconds === stopped && clock.paused);

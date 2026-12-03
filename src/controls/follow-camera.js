@@ -4,14 +4,15 @@
 import * as THREE from 'three';
 import { EYE_HEIGHT, CAMERA_BACK, CAMERA_UP } from '../config.js';
 
-const PIVOT_HEIGHT = 1.45; // the third-person camera orbits this point on the character
+export const PIVOT_HEIGHT = 1.45; // the third-person camera orbits this point on the character
 export const CAMERA_DISTANCE = Math.hypot(CAMERA_BACK, CAMERA_UP - PIVOT_HEIGHT);
 export const DEFAULT_PITCH = Math.atan2(CAMERA_UP - PIVOT_HEIGHT, CAMERA_BACK);
 const CAMERA_RADIUS = 0.25; // keeps the camera this far from walls
 const HEIGHT_FOLLOW = 9; // how quickly the camera follows height changes (lower = gentler on stairs)
 
-export function createFollowCamera(camera) {
-  let distance = CAMERA_DISTANCE;
+// options.distance: how far the third-person camera stays back (the drone's is closer than a walker's)
+export function createFollowCamera(camera, { distance: farthest = CAMERA_DISTANCE } = {}) {
+  let distance = farthest;
   let baseY = 0; // the character's height as the camera sees it: smoothed, so single steps do not jolt
   const lookTarget = new THREE.Vector3();
 
@@ -34,15 +35,15 @@ export function createFollowCamera(camera) {
 
     // Where the camera would like to be: behind and above the character
     const pivotY = baseY + PIVOT_HEIGHT;
-    const back = Math.cos(view.pitch) * CAMERA_DISTANCE, rise = Math.sin(view.pitch) * CAMERA_DISTANCE;
+    const back = Math.cos(view.pitch) * farthest, rise = Math.sin(view.pitch) * farthest;
     const wantX = target.x - forwardX * back, wantZ = target.z - forwardZ * back;
     // If something solid is in the way of the line from the character to the
     // camera, pull the camera in closer. Heights count: a low wall under the
     // line, or an arch's opening it passes through, does not.
-    let allowed = CAMERA_DISTANCE;
+    let allowed = farthest;
     if (collision) {
       const hit = collision.raycast(target.x, target.z, wantX, wantZ, pivotY, pivotY + rise, CAMERA_RADIUS);
-      if (hit < 1) allowed = Math.max(0.05, hit * CAMERA_DISTANCE - CAMERA_RADIUS);
+      if (hit < 1) allowed = Math.max(0.05, hit * farthest - CAMERA_RADIUS);
     }
     // Something overhead (a deck, a tunnel roof, a covered walk): keep the camera under it
     const overhead = (x, z) => Math.min(surfaces?.ceilingAbove(x, z, pivotY) ?? Infinity, collision?.ceilingAt?.(x, z, CAMERA_RADIUS, pivotY) ?? Infinity);
@@ -66,6 +67,6 @@ export function createFollowCamera(camera) {
 
   return {
     update,
-    reset(y = 0) { distance = CAMERA_DISTANCE; baseY = y; },
+    reset(y = 0) { distance = farthest; baseY = y; },
   };
 }

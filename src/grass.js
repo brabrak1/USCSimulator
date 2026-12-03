@@ -9,7 +9,7 @@
 //     middle, fewer and simpler clumps spread wider; far, the lawn texture
 //     alone, which the last blades have already matched in color.
 //   * Detail is centered on the player, not the camera, so swinging the
-//     camera around changes nothing. Map view uses simple clumps only, and
+//     camera around changes nothing. Views from high up (the drone, the tour) use simple clumps only, and
 //     none from high up.
 //   * Light: lit like the lawn, darker at the base, lighter at the tip, the
 //     same on both faces. Blades receive shadows and cast none.
@@ -78,7 +78,7 @@ export function createGrass({ ground, outlines }) {
     for (const square of squaresAround(x, y, z, reach)) if (!store.get(square.ix, square.iz)) { const t = performance.now(); store.build(square.ix, square.iz); buildTime += performance.now() - t; builds++; }
   }
 
-  // Every frame. focus: the player (walk mode) or the camera (map view).
+  // Every frame. focus: the player (walk mode), the drone, or the camera (the intro tour).
   // style: 'walk' = detail centered on the player at ground level;
   //        'map'  = simple clumps only, measured from the camera, none from high up.
   function update(focus, seconds, style = focus.y < 6 ? 'walk' : 'map') {

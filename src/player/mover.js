@@ -189,5 +189,6 @@ export function createMover(world = {}, options = {}) {
     sinceGrounded = 0;
   }
 
-  return { state, step, teleport, nudge, glideTo, setWorld(next) { world = next; }, jumpSpeed };
+  // groundAt: what a body coming from feet height `from` would stand on at (x, z) (the scooter looks ahead with it)
+  return { state, step, teleport, nudge, glideTo, setWorld(next) { world = next; }, jumpSpeed, radius: c.radius, groundAt: (x, z, from = state.y) => groundAt(x, z, from) };
 }

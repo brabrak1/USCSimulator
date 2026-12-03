@@ -112,21 +112,22 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     // The visitor has started exploring: students may be seen from now on
     show() { shown = true; population?.setVisible(true); },
     // One frame of exploring. player: { x, y, z }; mode: 'walk' or 'map' (detail is measured from the player
-    // when walking, from the camera in map view)
+    // when walking, from the camera when flying the drone)
     update(dt, player, mode = 'walk') {
       if (!population) return;
       frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       population.update(dt, { player: mode === 'walk' ? player : null, viewpoint: camera.position, time: clock.seconds, rate: clock.rate, mode, inView });
     },
     // The prompt and the bubble, every frame. walking: in walk mode with nothing else open; yaw: the view direction
-    talk(dt, { walking = false, player = null, yaw = 0 } = {}) {
+    // offer: false while E belongs to something else (the scooter's prompt is up): no "Ask" prompt then
+    talk(dt, { walking = false, player = null, yaw = 0, offer = true } = {}) {
       const view = conversation.update(dt, { population, player: walking ? player : null, facing: yaw, enabled: walking && !!population });
-      speech?.update({ prompt: view.prompt, say: view.bubble ? { text: view.bubble.text, at: headOf(view.bubble.agent) } : null, camera, blocked });
+      speech?.update({ prompt: view.prompt && offer, say: view.bubble ? { text: view.bubble.text, at: headOf(view.bubble.agent) } : null, camera, blocked });
       return view;
     },
     // The player pressed E in walk mode: ask the student they face where they are going
     ask() { return conversation.ask(); },
-    // Ends any conversation and hides the prompt (map view, help)
+    // Ends any conversation and hides the prompt (drone mode, help)
     quiet() { conversation.clear(); speech?.hide(); },
     get conversation() { return conversation; },
     get speech() { return speech; },

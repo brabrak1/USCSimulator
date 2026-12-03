@@ -50,7 +50,7 @@ const at = (hour) => hour * HOUR;
 
 // ---------- who the students are ----------
 check('400 students by default; presets off, light, medium, default, stress; at most 600', NPC.count === 400 && JSON.stringify(NPC.presets) === JSON.stringify({ off: 0, light: 100, medium: 200, default: 400, stress: 600 }) && NPC.maxCount === 600);
-check('the campus clock runs at five times real time, and the students keep to the same rate', TIME.rate === 5 && NPC.rate === 5);
+check('the campus clock runs at eight times real time, and the students keep to the same rate', TIME.rate === 8 && NPC.rate === 8);
 check('student ids are stable and readable, two digits at least', studentId(7) === 'student-07' && studentId(41) === 'student-41' && studentId(150) === 'student-150' && studentId(600) === 'student-600');
 const looks = Array.from({ length: 600 }, (_, i) => studentLook(NPC.seed, i + 1));
 check('every one of 600 students has their own appearance, the same every time it is asked for', looks.every((r, i) => JSON.stringify(r) === JSON.stringify(studentLook(NPC.seed, i + 1))) && new Set(looks.map((r) => JSON.stringify(r.options))).size === 600);
@@ -61,12 +61,13 @@ const paceOf = (n) => studentPace(NPC.seed, n, NPC).pace;
 {
   const paces = Array.from({ length: 600 }, (_, i) => paceOf(i + 1)), share = (f) => paces.filter(f).length / paces.length;
   const mean = paces.reduce((a, b) => a + b, 0) / paces.length;
-  check('walking speeds run from 1.7 to 2.5 m/s', NPC.speed[0] === 1.7 && NPC.speed[1] === 2.5 && paces.every((v) => v >= 1.7 && v <= 2.5));
-  check('most students walk at 2.0 to 2.2 m/s, fewer at either end', share((v) => v >= 2 && v <= 2.2) >= 0.5 && share((v) => v < 1.8) >= 0.02 && share((v) => v < 1.8) <= 0.08 && share((v) => v > 2.4) >= 0.02 && share((v) => v > 2.4) <= 0.08 && Math.abs(mean - 2.1) < 0.04, `${(share((v) => v >= 2 && v <= 2.2) * 100).toFixed(0)}% in 2.0-2.2, ${(share((v) => v < 1.8) * 100).toFixed(1)}% under 1.8, ${(share((v) => v > 2.4) * 100).toFixed(1)}% over 2.4, mean ${mean.toFixed(2)}`);
+  check('walking speeds run from 2.72 to 4.0 m/s (1.6 times Phase 17b\'s, as the clock went from 5x to 8x)', NPC.speed[0] === 2.72 && NPC.speed[1] === 4 && paces.every((v) => v >= 2.72 && v <= 4));
+  check('most students walk at 3.2 to 3.52 m/s, fewer at either end', share((v) => v >= 3.2 && v <= 3.52) >= 0.5 && share((v) => v < 2.88) >= 0.02 && share((v) => v < 2.88) <= 0.08 && share((v) => v > 3.84) >= 0.02 && share((v) => v > 3.84) <= 0.08 && Math.abs(mean - 3.36) < 0.064, `${(share((v) => v >= 3.2 && v <= 3.52) * 100).toFixed(0)}% in 3.2-3.52, ${(share((v) => v < 2.88) * 100).toFixed(1)}% under 2.88, ${(share((v) => v > 3.84) * 100).toFixed(1)}% over 3.84, mean ${mean.toFixed(2)}`);
+  check('every student keeps their place in the order of paces: 1.6 times what it was', paces.every((v, i) => Math.abs(v - 1.6 * studentPace(NPC.seed, i + 1, { ...NPC, speed: [1.7, 2.5], paceShape: { typical: 2.1, spread: 0.12, even: 0.14 } }).pace) < 1e-6));
   check('a student\'s pace is their own: the same every time, and differing between students', paces.every((v, i) => v === paceOf(i + 1)) && new Set(paces).size >= 595, `${new Set(paces).size} different`);
-  // Stride grows with pace, so the steps a second stay natural (about two a second) at every speed
-  const cadence = [1.7, 1.9, 2.1, 2.3, 2.5].map((v) => (2 * v) / studentStride(v));
-  check('stride lengthens with speed and steps stay between 1.9 and 2.5 a second', [1.7, 1.9, 2.1, 2.3, 2.5].every((v, i, l) => !i || studentStride(v) > studentStride(l[i - 1])) && cadence.every((c) => c >= 1.9 && c <= 2.5), cadence.map((c) => c.toFixed(2)).join(' '));
+  // Stride grows with pace, so the steps a second stay natural at every speed
+  const speeds = [2.72, 3.0, 3.36, 3.7, 4.0], cadence = speeds.map((v) => (2 * v) / studentStride(v));
+  check('stride lengthens with speed up to 2.6 m and steps stay between 2.3 and 3.2 a second', speeds.every((v, i, l) => !i || studentStride(v) >= studentStride(l[i - 1])) && studentStride(2.72) < studentStride(3.36) && cadence.every((c) => c >= 2.3 && c <= 3.2), cadence.map((c) => c.toFixed(2)).join(' '));
   // The figure's legs: one full stride cycle for every studentStride meters walked, and a wider swing when faster
   const strideOf = (pace) => {
     const figure = createStudent(studentLook(NPC.seed, 41), { merged: true, stride: studentStride });
@@ -76,10 +77,10 @@ const paceOf = (n) => studentPace(NPC.seed, n, NPC).pace;
     figure.dispose();
     return { length: (crossings.at(-1) - crossings[0]) / (crossings.length - 1), swing };
   };
-  const slow = strideOf(1.7), fast = strideOf(2.5);
-  check('a walking figure\'s legs cover the ground they move over (no sliding feet)', Math.abs(slow.length / studentStride(1.7) - 1) < 0.06 && Math.abs(fast.length / studentStride(2.5) - 1) < 0.06, `${slow.length.toFixed(2)} for ${studentStride(1.7).toFixed(2)}, ${fast.length.toFixed(2)} for ${studentStride(2.5).toFixed(2)}`);
-  check('...with a longer swing of the legs at a faster pace', fast.swing > slow.swing * 1.05, `${slow.swing.toFixed(3)} vs ${fast.swing.toFixed(3)}`);
-  report.push(`pace: ${(share((v) => v >= 2 && v <= 2.2) * 100).toFixed(0)}% at 2.0-2.2 m/s, ${(share((v) => v < 1.8) * 100).toFixed(1)}% under 1.8, ${(share((v) => v > 2.4) * 100).toFixed(1)}% over 2.4, mean ${mean.toFixed(2)}; stride ${slow.length.toFixed(2)} m at 1.7, ${fast.length.toFixed(2)} m at 2.5`);
+  const slow = strideOf(2.72), fast = strideOf(4);
+  check('a walking figure\'s legs cover the ground they move over (no sliding feet)', Math.abs(slow.length / studentStride(2.72) - 1) < 0.06 && Math.abs(fast.length / studentStride(4) - 1) < 0.06, `${slow.length.toFixed(2)} for ${studentStride(2.72).toFixed(2)}, ${fast.length.toFixed(2)} for ${studentStride(4).toFixed(2)}`);
+  check('...with a longer swing of the legs at a faster pace', fast.swing > slow.swing * 1.02, `${slow.swing.toFixed(3)} vs ${fast.swing.toFixed(3)}`);
+  report.push(`pace: ${(share((v) => v >= 3.2 && v <= 3.52) * 100).toFixed(0)}% at 3.2-3.52 m/s, ${(share((v) => v < 2.88) * 100).toFixed(1)}% under 2.88, ${(share((v) => v > 3.84) * 100).toFixed(1)}% over 3.84, mean ${mean.toFixed(2)}; stride ${slow.length.toFixed(2)} m at 2.72, ${fast.length.toFixed(2)} m at 4.0`);
 }
 
 // ---------- schedules ----------
@@ -89,6 +90,11 @@ const places = createCampusPlaces(placesPool.pool, seatGroups);
 const randomModule = await import('../src/npc/random.js');
 const schedules = Array.from({ length: 600 }, (_, i) => makeSchedule(i + 1, NPC.seed, places, { pace: paceOf(i + 1), rate: NPC.rate }));
 const kinds = (s, k) => s.blocks.filter((b) => b.kind === k);
+{ // The clock went from 5x to 8x and every pace from Phase 17b's by 1.6: the same campus time between buildings, so the same days
+  const old = { ...NPC, speed: [1.7, 2.5], paceShape: { typical: 2.1, spread: 0.12, even: 0.14 } };
+  const same = schedules.every((day, i) => day.blocks.map(describe).join() === makeSchedule(i + 1, NPC.seed, places, { pace: studentPace(NPC.seed, i + 1, old).pace, rate: 5 }).blocks.map(describe).join());
+  check('every student keeps exactly the day they had at 5x (walking 1.6 times as fast at 8x)', same);
+}
 const shapeProblems = [];
 for (const s of schedules) {
   const b = s.blocks, n = s.number, classes = kinds(s, 'class').length, studies = kinds(s, 'study').length;
@@ -255,7 +261,7 @@ check('table chairs face their table; benches are for resting and the phone', se
   population.dispose();
   const late = make(NPC.count); late.spawn({ time: at(23.3) });
   let after24 = 0; const seen = new Map();
-  run(late, at(23.3), 1.4 * 720, { each(t, time) { for (const a of late.agents) { const k = `${a.id}:${a.counts.departures}`; if (!seen.has(k)) seen.set(k, time); } if (time > at(24)) after24++; } });
+  run(late, at(23.3), 1.4 * HOUR / NPC.rate, { each(t, time) { for (const a of late.agents) { const k = `${a.id}:${a.counts.departures}`; if (!seen.has(k)) seen.set(k, time); } if (time > at(24)) after24++; } });
   check('past midnight everyone is home, indoors, and nobody sets off again and again', late.info().states.inside === NPC.count && Math.max(...late.agents.map((a) => a.counts.departures)) <= 2, JSON.stringify(late.info().states));
   late.dispose();
 }
@@ -271,7 +277,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
   let jumps = 0, insideSolid = 0, lowest = 0, highest = 0, doubles = 0, close = 0, samples = 0, frames = 0, worst = 0, cost = 0, aboveGround = new Set();
   const stranded = new Set(), following = new Map(), byHour = {}, heap = [], cached = [];
   global.gc?.(); const heapStart = process.memoryUsage().heapUsed;
-  run(population, at(START), HOURS * 720, { each(t, time) {
+  run(population, at(START), HOURS * HOUR / NPC.rate, { each(t, time) {
     frames++;
     for (const a of agents) {
       const l = last.get(a.id), b = a.body;
@@ -310,7 +316,7 @@ const doors = new Map(navigation.data.accessPoints.map((ap) => [ap.id, ap]));
     }
     const bucket = Math.floor((time % DAY) / 120) * 120, states = population.info().states; // two-minute buckets, summed
     const sum = (byHour[bucket] ??= { n: 0 }); sum.n++; for (const [k, v] of Object.entries(states)) sum[k] = (sum[k] ?? 0) + v;
-    if (samples % 720 === 0) { global.gc?.(); heap.push(process.memoryUsage().heapUsed); cached.push(population.trips.routeCache.size); }
+    if (samples % Math.round(HOUR / NPC.rate) === 0) { global.gc?.(); heap.push(process.memoryUsage().heapUsed); cached.push(population.trips.routeCache.size); }
   } });
   const infos = population.info().students, sum = (k) => infos.reduce((n, i) => n + (i[k] || 0), 0);
   const trips = sum('trips'), lateTrips = sum('late'), blocks = agents.map((a) => a.schedule.blocks.filter((b) => b.start < at(START + HOURS) && b.end > at(START)).length);

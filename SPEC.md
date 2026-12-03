@@ -4,7 +4,7 @@
 
 **Goal:** A browser-based 3D model of USC's University Park campus that is recognizably USC and that you can **walk around at street level**, as well as view from above.
 
-**In scope, built:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, an overhead map view, **walking with collision** (third-person, with a first-person option), jumping and some stairs, and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
+**In scope, built:** buildings, ground (roads, paths, grass, plazas), trees, lighting, detailed landmarks, a map for choosing where to begin and a drone for flying over campus (Phase 17d; they replaced the overhead map view), **walking with collision** (third-person, with a first-person option), jumping and some stairs, and deployment. Area covers main campus, **USC Village**, and **the Coliseum**.
 
 **In scope, planned** (see the roadmap in section 4): more walkable stairs, fuller grass, a campus clock with day and night, lamps at their real locations, a minimap, discovery titles, a rideable bicycle, then other people on campus (NPCs) and multiplayer.
 
@@ -103,13 +103,14 @@ usc-sim/
     ├── aerial-overlay.js    # optional aerial photo over the ground (?aerial)
     ├── credits.js           # list of all attributions (OSM, models, textures)
     ├── controls/
-    │   ├── map-controls.js  # free-flying overhead camera
     │   ├── walk-controls.js # third-/first-person walking
     │   ├── input.js # keyboard as named actions (forward, sprint, jump...)
     │   ├── follow-camera.js # keeps the camera on a character
     │   ├── collision.js     # height-aware collision: prisms with a bottom and top (Phase 8l)
     └── ui/
         ├── hud.js           # mode button, campus clock, attribution, help overlay
+        ├── start-map.js     # the starting map: "Where would you like to begin?" (Phase 17d)
+        ├── drone-hud.js, scooter-hud.js   # the drone's and the scooter's panels (Phases 17d, 17c)
         ├── minimap.js       # the corner map (Phase 14)
         └── place-title.js   # the name of a place just reached (Phase 14)
 ```
@@ -215,6 +216,7 @@ Do these in order. Don't start the next phase until the current one meets its ac
 - ✅ **Done when:** a top-down view matches Google Maps' layout for campus, the Village, and the Coliseum area, with no missing or inside-out buildings
 
 ### Phase 3: Walking and map view (the core experience)
+*Phase 17d replaced map view: exploring now begins on a 2D starting map, and Tab turns the player into a drone instead of the overhead camera. The description below is kept as built at the time.*
 Two modes. Press **Tab** (or click the mode button) to switch.
 
 **Map view** (a free-flying camera above campus):
@@ -590,7 +592,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 **Status: implemented and tested; a full day watched in the browser.** Lamps are not part of this phase (Phase 13).
 
 **Clock** (`src/clock.js`: one module, no drawing; everything else reads it)
-- **Campus time runs five times as fast as real time** (Phase 17; it was one campus minute per real second until then), so a campus hour is twelve real minutes and a day about two hours. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
+- **Campus time runs eight times as fast as real time** (Phase 17c; five times from Phase 17, one campus minute per real second before that), so a campus hour is seven and a half real minutes and a day three hours. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
 - The time is worked out from an anchor (a campus time, the real moment it was set, and the speed), never added up frame by frame. It cannot drift, and a second clock given the same anchor tells the same time, which is what a server will later hand to every player.
 - **It runs only while the visitor is exploring.** It is stopped behind the loading screen, the intro and its menu, and an error screen; while help is open; and while the browser tab is hidden. Each is a separate reason, and time resumes exactly where it stopped once every reason has gone.
 - **Separate from movement time.** Walking, jumping, animation, students, water, and grass use real frame time. Changing the clock's speed changes none of them.
@@ -686,7 +688,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - ✅ **Done when:** walking from Tommy Trojan to Doheny shows each place's title once, standing between two close buildings does not flicker between them, the intro shows none, the minimap matches the scene's layout and heading in both modes, and its cost per frame is measured. Met.
 
 ### Phase 15: Equippable bicycle
-**Status: planned.**
+**Status: planned.** *Phase 17c's electric scooter now uses B (and R for its modes); a bicycle would need another key, and could reuse the scooter's riding code (`src/scooter/ride.js`) and the rider hook in `walk-controls.js`.*
 - A visible **Bike** toggle on screen, plus a key: **B** (unused today; current keys are W A S D, arrows, Shift, Space, Q, E, Tab, V, H, Esc). Suggested with it: **M** hide/show minimap, **N** north-up/rotate.
 - **The character visibly rides:** seated posture, hands on the handlebars, feet on turning pedals, wheels turning with distance covered, handlebars and a slight lean following the steering. A speed boost alone does not count.
 - **Equipment state** is a small reusable record on the character ("on foot" or "riding a bike"), which animation, movement, camera, and minimap read. No inventory system. NPCs and other players can use the same record later.
@@ -1037,7 +1039,7 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - ✅ **Done when:** the same campus hour always produces the same kind of activity, and pausing the clock pauses routines. Met: days repeat exactly, and nothing moves while the clock is stopped.
 
 ### Phase 17b: A larger population, drawn by distance, and asking where they are going
-**Status: implemented and tested; measured against the Phase 17 game on the same views.** 400 students by default (up from 150). Every student is still simulated all day, but only those near the player get a full figure; farther out they are drawn as one instanced crowd, and beyond 180 m not at all. The player can ask a student where they are going (E). Students walk faster (1.7 to 2.5 m/s) and leave on their own.
+**Status: implemented and tested; measured against the Phase 17 game on the same views.** 400 students by default (up from 150). Every student is still simulated all day, but only those near the player get a full figure; farther out they are drawn as one instanced crowd, and beyond 180 m not at all. The player can ask a student where they are going (E). Students walk faster (1.7 to 2.5 m/s) and leave on their own. *Phase 17c later moved the clock to 8x and every pace up by 1.6 times, to 2.72 to 4.0 m/s; the figures below are as measured at 5x.*
 
 **Population** (`NPC` in `src/config.js`)
 - `NPC.count` 400. Presets for `?npc=`: off 0, light 100, medium 200, default 400, stress 600 (an optional stress setting); any number up to `NPC.maxCount` 600.
@@ -1129,6 +1131,77 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - Answers are about the next place only; students do not explain their day or talk to each other.
 - The route cache is per student (routes differ by preference), so it rarely helps on the first day; it takes 4 to 8 kB a plan.
 - Measured on one computer, an Apple M5 MacBook Pro with 16 GB, in headless Chrome with frame-rate limits off; slower computers and integrated graphics were not tested.
+
+### Phase 17c: Faster campus time, and the electric scooter
+**Status: implemented and tested; tried in the browser (headless Chrome, with and without students).** *Phase 17d raised the scooter's top speeds to 12, 20 and 30 m/s and replaced map view; the figures below are as built in 17c.* The campus clock runs at 8x (was 5x) and students walk 1.6 times as fast, so their days are unchanged. The player can summon an electric scooter with B and ride it in three modes.
+
+**Clock and students** (`TIME`, `NPC` in `src/config.js`)
+- `TIME.rate` and `NPC.rate` 8: a campus hour is 7.5 real minutes, a day three hours. `NPC.linger` 240 campus seconds (still 30 real seconds).
+- `NPC.speed` 2.72 to 4.0 m/s and `paceShape` { typical 3.36, spread 0.192 }: exactly 1.6 times each student's Phase 17b pace (checked to 1e-6), so the order of paces and each student's identity are kept. 55% walk at 3.2 to 3.52 m/s, 2.0% under 2.88, 2.5% over 3.84, mean 3.37.
+- Days: a walk's campus time is (route / pace) x rate, and pace and rate both grew by 1.6, so every one of the 600 days is identical to its 5x day (a check compares them all). Every gap still fits the real route.
+- Stride `studentStride(v) = clamp(0.62 + 0.6v, 1.3, 2.6)`: 2.25 m at 2.72 m/s, 2.6 m at 4.0, about 2.4 to 3.1 steps a second. The leg swing widens more gently with stride (it had reached its cap below the new speeds).
+- Following routes at speed (`src/npc/follower.js`): corners are eased from `max(2.5 m, 0.9 s of walking)` ahead; on stairs a student keeps 80% of their pace and never more than 2.4 m/s. "Going nowhere" is under 5% of the pace but never above 0.125 m/s, so creeping round a corner is progress for a fast walker too. When sliding along something that stands across the line, the second try walks round that side instead of going back to the line. Before this, a ten-hour day at 8x had 235 blockages and 116 students turning back; after it, none (the change was driven by one route piece through a picnic table that only slow walkers crept past).
+- The walking network was rebuilt (`npm run nav`) because its walk test uses the slowest and fastest student pace: one connection more is usable.
+- The player still walks at 3 m/s and runs at 8.
+
+**Electric scooter** (`src/scooter/`, `src/ui/scooter-hud.js`, `SCOOTER` in `src/config.js`)
+- `ride.js`: position, summoning, riding physics, modes; no drawing or keys, so it is checked in Node. `model.js`: the look. `scooter.js`: connects the ride, the model, the HUD and the rider. `walk-controls.js` gained `mount`, `dismount`, `riding`, and a riding frame; `main.js` routes B, E and R.
+- **Summoning (B):** tries 1.6 to 8 m from the player, ahead of the view first, for a spot that is inside the map, not in a building, clear of walls by its radius plus 0.1 m, level under both wheels and both sides (within 6 cm), in sight of the player at knee height, and with no visible student within 1.3 m. It points the way the player looks. B again moves the same scooter. No spot: "No open ground for the scooter here". From map view, B first enters walk mode where the pin stands.
+- **Mount and dismount:** E within 1.8 m, at about the same height, with nothing between. E has the scooter first; the student "Ask" prompt is hidden while the scooter's prompt is up. E while riding stops the scooter and steps the rider off to the left, right, back or front, wherever is open (else onto the deck's spot). Space dismounts with the player's normal jump, carrying the scooter's speed up to a running jump's 8 m/s; the scooter rolls on and stops at 3.5 m/s². Switching to map view dismounts first.
+- **Modes:** Eco 6 m/s (2.2 m/s²), Sport 10 (3.2), Sports + 14 (4.2); 90% of the top speed after 2.8, 3.2 and 3.4 s. R cycles; the first ride is Eco and the choice is kept for the session. Changing down at speed slows at 3 m/s² to the new top.
+- **Handling:** one speed along the heading. The acceleration eases toward what is asked (rate 9/s), so nothing jolts. S brakes at 7 m/s² (14 m/s to a stop in 2.1 s, 15 m) and after 0.35 s at rest backs up at up to 1.6 m/s. Letting go coasts at 0.9 m/s². Steering turns (1.2 + 2.2·min(1, v/1.5)) / (1 + v/5) rad/s: 1.2 on the spot, about 1.6 at 6 m/s, 0.9 at 14. The rider and scooter lean into turns.
+- **The world:** the ordinary mover with radius 0.35, height 1.95, step up 0.15 (a curb), so walls, buildings, overhead things and the map's edge work as for the player. Ground 0.6 m ahead (plus a frame's travel) that rises or falls more than 0.3 m per meter (about 17 degrees), and more than a curb, is a wall: stairs (drawn as slopes) and ledges stop it; curbs and gentle ramps do not. Only the part of the move that got through keeps its speed: head on it stops, at a glancing angle it scrapes along and turns with the wall. Moves are cut into pieces of 0.25 m at most, and contact with students (`population.contact`, as running) is checked after each, so nobody is passed through at 14 m/s even at the 20 fps frame cap.
+- **View:** the camera turns with the scooter and, 1.5 s after the last look around, swings back behind the rider. First person works. Help freezes the ride.
+- **Looks:** a generic stand-up scooter: battery deck with grip tape and cardinal side stripes, small solid wheels with fenders, folding stem with cardinal and gold bands, T bar with grips, brake levers and a small display, headlight and tail light, kickstand when parked (it leans onto it). Wheels turn with the ground covered; the bar turns with the steering. The rider stands one foot ahead of the other, hands on the grips, leaning in a little (`scooter` activity in `src/character/animator.js`). It pops into place when summoned.
+- **On screen:** "Press B for electric scooter." at the bottom for the first 45 real seconds of exploring (hidden early once the scooter is summoned); "E Ride scooter" in reach; "E Get off  Space Jump off" while riding; a panel at the bottom left with the mode, three pips, mph and m/s, and "R change mode"; the hint line shows the riding keys when the pointer is free. Help lists B, E, W/S, A/D, R, Space.
+
+**Verification**
+- *Tested* (`scripts/check-scooter.mjs`, 49 checks, part of `npm run check`): modes and top speeds, never exceeded; smooth acceleration; changing mode both ways at speed; braking, no rolling back, the wait before reversing, coasting; steering by speed and on the spot; 14 m/s into a wall (stopped at it), at a glancing angle (scrapes along), into a building from 16 directions (never inside); a stair and a 1 m ledge refused; a 12 cm curb up and down at a crawl and at speed; a 1 in 12 ramp; the map's edge; someone who cannot move, head on and to one side, at 60 and 20 fps; summoning (ahead, in reach, again moves it, never through a wall, refused inside a building or onto people, refused while riding); stepping off on the open side; mode kept; jumping off and rolling to a stop. On campus: summoned at the start; every steep stair surface ridden at from below (15) and none climbed; four minutes at full speed with patterned steering, never in a building or off the map.
+- `scripts/check-npc.mjs` (131 checks) checks the 8x paces and the same days, the follower on every connection at both ends of the pace range, and a ten-hour day at 8x: 2,142 trips, 2 late, 0 blockages, 0 turned back. `check-time` checks 8x; `check-nav` passes with the rebuilt network.
+- *In the browser* (21 + 8 scripted steps, all passing, no page errors): the message in map view; B from map view into walk mode with the scooter 1.6 m away; B again moves it; E on, prompts and panel; Eco to 6.0 m/s, R while moving to Sport 10.0 and Sports + 14.0; down to Eco from 14 eased (at most 3.2 m/s²); braking from 11.2 m/s stopped in 1.65 s and reversed only after; mode kept; 14 m/s into steps by a building: stopped, never inside; E off, parked, rider 0.65 m away; Space off with a 1.05 m jump, the scooter stopping 3.1 s later; help froze the ride; first person; Tab to map view got off. With 400 students: the message gone at 45 s and B still working; facing a seated student with the scooter in reach only "Ride scooter" showed and E got on without asking; with only the student in reach E asked. A scratch run into 30 real students at full speed: none passed through (closest 0.60 m, the contact distance), 66 pushed aside.
+
+**Limitations**
+- The parked scooter is not solid: the player and students walk through it. Students do not see a scooter coming and step aside early; they are pushed past.
+- Terraces reached only by stairs cannot be ridden onto. The 45-second message counts real time while exploring (including time with help open).
+- The Phase 17b performance figures were not remeasured at 8x; faster walkers mean slightly more route following per second near the player.
+
+### Phase 17d: Faster scooter, a starting map, and the drone
+**Status: implemented and tested; tried in the browser (headless Chrome).** The scooter's modes are about twice as fast. Exploring begins on a full-screen 2D map that asks where to begin. Tab turns the player into a drone instead of the old overhead map view (`src/controls/map-controls.js` is gone).
+
+**Scooter speeds** (`SCOOTER` in `src/config.js`, `src/scooter/ride.js`)
+- Eco 12 m/s (accel 5 m/s²), Sport 20 (7.5), Sports + 30 (10.5): 90% of top speed after about 2.4, 2.7 and 2.9 s. Brake 10 m/s² (30 m/s to a stop in 3.1 s, 47.5 m); coasting 1.4; changing down at speed eases at 5 m/s² (Sports + to Eco in 3.7 s). R, mode memory, B, E and Space are unchanged; the panel shows mph and m/s (30 m/s reads 67 mph).
+- Steering fades more slowly with speed (`turnFade` 8) so the faster modes still corner.
+- Stairs and ledges at speed: the ground ahead is sampled every 0.3 m out to 0.6 m plus a frame's travel, and any 0.6 m stretch that rises or falls more than a curb (and more than 0.3 m per meter) stops the scooter. The single look-ahead probe it replaced could step over a short stair at 30 m/s. Moves are still cut into 0.25 m pieces with a contact check after each, so walls, buildings, students and the map's edge are never passed through, checked at 60 and 20 fps (the frame cap).
+- Walking and running (3 and 8 m/s) and the students' paces are unchanged.
+
+**Starting map** (`src/ui/start-map.js`, `src/start-map-labels.js`, `src/spawn.js`)
+- Flow: menu → **Explore campus** → fade to dark → the starting map → click → the player stands there in walk mode → the map fades (0.35 s) and the intro screen dissolves (0.7 s). No confirmation step. The clock and the scooter message's 45 s start only once the player is standing on campus.
+- Drawn on a 2D canvas from the files the corner map uses (`surroundings.js` now keeps them: `ready`, `data`), in the corner map's colors: lawns, plazas, water, streets and paths by their width, buildings. Everything outside the playable bounds is dimmed; the bounds have a dashed gold outline. North arrow, scale bar, legend, credits.
+- Names: buildings from `discovery-places.js` (USC's names; statue bases named for the statue), residence halls in blue, named lawns, plazas and areas in green italics, USC Village and Exposition Park in gold, street names along their longest straight stretch in view. Names are placed most important first, never overlapping; a crowded name may move a little above or below its place. Small buildings are named only when zoomed in.
+- Pan by dragging (more than 5 px of movement makes a press a drag, never a choice); zoom with the wheel or pinch about the pointer (0.12 to 6 pixels a meter), the + / − / whole-campus buttons, or + − 0 and the arrow keys. The view can be moved up to 900 m past the bounds.
+- Pointing shows a tooltip with what is there and whether a start works ("Click to start here", "…just beside this spot", or the reason not).
+- **Validation** (`spawn.js`, the game's own checks): outside the bounds (or within 3 m of them), in a water polygon from `water.geojson`, inside a building (`collision.buildingAt` at standing height), or where the ordinary walker would be pushed aside (a wall, rail, bench, table, statue or fountain edge) is refused. A refused spot is moved to the nearest good one on rings of 0.4 to 3 m; farther than that a message says why ("That is inside Doheny Memorial Library. Choose open ground: a path, lawn or plaza.") and the map stays open. The player faces the direction with the longest clear view (16 directions, up to 40 m).
+
+**Drone** (`src/drone/`, `src/ui/drone-hud.js`, `DRONE` in `src/config.js`)
+- `flight.js`: how it flies, no drawing or keys (checked in Node). `model.js`: a generic quadcopter (cardinal shell with a gold stripe, X arms, motors, spinning two-blade props with a blur disc, white front and red rear lights, a camera gimbal, skids). `drone.js`: the transformation, the camera, mouse look and the HUD. `main.js` decides when.
+- **Tab** in walk mode: riding, the player steps off and the scooter stays parked. A gold ring expands, the person shrinks away and the drone rises from chest height to 2.6 m above the feet (0.7 s). The pointer stays captured.
+- **Flying:** W A S D level, relative to the view; E up, Q down; Shift faster. Level speed 9 m/s (24 with Shift), climb 4 m/s (9). The velocity eases toward what is asked (rate 2.4 per second speeding up, 4 slowing, 4 vertically): 90% of speed in 0.95 s, slowing to 10% in 0.57 s. It tilts into its motion. Mouse look while the pointer is captured; V switches the camera behind it (3.2 m back) and its own first-person camera.
+- **Collision:** a body 0.4 m in radius and 0.3 m tall, moved in steps of at most 0.2 m, using the walker's height-aware collision at its own height: walls and buildings stop it unless it is above their top, raised surfaces' sides stop it, it rests on whatever is below (ground, terraces, roofs) with 0.25 m of air, never passes through anything overhead, never goes above 120 m (about 400 feet), and stays 1 m inside the map's edge. Velocity a wall took away is removed. Below head height it is pushed round students (each a post 1.85 m tall) rather than through them.
+- **Landing (Tab):** `spawn.js` looks for good ground below the drone's underside, or within 3 m. Found: the drone glides there (0.5 to 2.6 s), the person grows back as it shrinks away, and walk mode resumes facing the same way, keeping first or third person. Not found (a roof, water, the map's edge): it stays a drone and says why ("No safe ground below (over Doheny Memorial Library). Fly over a path, lawn or plaza, then press Tab.").
+- **Keys as a drone:** E only climbs (never gets on the scooter or asks a student); R does nothing; B lands and then summons the scooter; H opens help, which freezes the drone. The help overlay, the intro's controls panel, the mode button ("Drone (Tab)" / "Land (Tab)") and the hint line describe the drone; nothing mentions map view.
+- **Around it:** the corner map follows the drone, wider (320 m) while flying and on the scooter; place names are announced while flying below 25 m. Students are drawn by their distance from the camera. The camera's near plane moves out a little with height (0.1 to 0.8 m).
+
+**Verification**
+- *Tested* (`scripts/check-drone.mjs`, 44 checks, part of `npm run check`): level speed and smooth easing, Shift, W following the view, slowing quicker than speeding up, E and Q, resting just above the ground; a 6 m wall stops it at 3 m and at full speed at 60, 20 and 10 fps; at 8 m it clears the wall and the 12 m hall stops it; at 14 m it flies over; it settles on a roof and a terrace; a terrace's side stops it low; it flies under a lintel and cannot climb through it; never above 120 m; never off the map in four directions at full speed and 20 fps; one 0.25 s frame at full speed against a wall; a person stops it low and it passes over above head height. Spawn finder on the yard: open ground, inside a building (with its name), beside a building, a click just inside a wall snapped out, water refused and its edge snapped, a bench, outside the map, at the edge, onto a terrace from above, on a wall. On campus: the usual start is good; a 23 m grid over the whole map (3,792 clicks) never put anyone inside a building, in water, or more than 3 m from the click (3,079 accepted, 378 of them snapped; 712 refused as buildings, 1 as water); two minutes of low, fast flight at 20 fps never inside a building.
+- `scripts/check-scooter.mjs` (53 checks) at the new speeds: top speeds, never exceeded, 90% times, mode changes both ways, braking from 30 m/s, walls and buildings head on and at an angle at 60 and 20 fps, a short stair at full speed and 20 fps, the map's edge, people.
+- *In the browser* (`?npc=60`, 11 + 30 scripted steps, all passing, no page errors): Explore campus opens the map with the prompt; the wheel zooms about the pointer; a drag pans and does not choose; pointing at Doheny names it and says it cannot be used, and clicking it (with a 3 px wobble) is refused with its message; clicking outside the bounds is refused; pointing at open ground says it can be chosen; one click put the player exactly there in walk mode 1.5 s later, with the scooter message on and its time at zero; the message was still up at 44 s and gone at 45.4 s. Tab started the transformation, then the drone flew with the person hidden and the panel and button changed; held E climbed 5.9 m, held Q descended; W flew toward the view, speeding up and slowing smoothly; Shift reached 23.7 m/s; with help open the drone held still; flying low and fast at Doheny it stopped at the wall (z 74.2; the wall is at 73.8); at 50 m it flew over; it settled on Doheny's roof and Tab there refused with the message; 120 m held with the panel showing the limit; the east edge held at 500.0; Tab over open ground landed and the player stood on safe ground. E as a drone beside the scooter only climbed; beside a student it asked nothing; B as a drone landed and summoned the scooter. Sports + reached 30.0 m/s (90% in 2.9 s; panel "67 mph 30.0 m/s") and braked to a stop in 3.1 s; riding into Doheny at speed never went inside; Tab while riding stepped off, parked the scooter and flew.
+
+**Limitations**
+- Pointer lock could not be exercised in headless Chrome (it refuses it); the code keeps the lock when turning into the drone and does not ask for it again on landing if it is still held, but this was not observed in a real window.
+- The drone does not collide with trees (they have no collision for anyone) and can fly through their crowns.
+- A refused landing over a large roof needs the player to fly off it; the drone does not search farther than 3 m.
+- There is no way back from the starting map to the menu; reload the page.
+- The water check uses the map's water polygons (22 of them); water drawn without one is not refused as water.
 
 ### Phase 18: Multiplayer
 **Status: planned.** Other players shown with the same character, movement, and equipment state; one shared clock anchor; markers on the minimap. Design only until Phases 12 to 15 are done.

@@ -82,6 +82,7 @@
       .intro-controls dl { margin: 0; display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 3px 16px; }
       .intro-controls dt { font-weight: 500; } .intro-controls dd { margin: 0; opacity: .9; }
       .intro-controls .close { display: block; margin: 18px auto 0; }
+      .intro-controls-note { margin: 14px 0 0; font-size: 12px; opacity: .8; }
 
       @media (max-width: 560px) {
         .intro-title { letter-spacing: .26em; margin-right: -.26em; }
@@ -123,14 +124,16 @@
       <p class="intro-credits">© OpenStreetMap contributors · Building data: USC Facilities Planning &amp; Management</p>
       <div class="intro-controls" role="dialog" aria-modal="true" aria-labelledby="intro-controls-title" hidden>
         <h2 id="intro-controls-title">Controls</h2>
-        <h3>Map view</h3>
-        <dl><dt>W A S D / arrows</dt><dd>fly</dd><dt>Q / E</dt><dd>down / up</dd><dt>Shift</dt><dd>fly faster</dd>
-          <dt>Click-drag</dt><dd>look around</dd><dt>Scroll or pinch</dt><dd>zoom</dd><dt>Double-click ground</dt><dd>walk there</dd></dl>
         <h3>Walk mode</h3>
         <dl><dt>Click</dt><dd>look with the mouse or trackpad</dd><dt>W A S D / arrows</dt><dd>move</dd><dt>Shift</dt><dd>sprint</dd><dt>Space</dt><dd>jump</dd>
-          <dt>V</dt><dd>third / first person</dd><dt>Esc</dt><dd>release the pointer</dd></dl>
+          <dt>V</dt><dd>third / first person</dd><dt>E</dt><dd>ask a student where they're going</dd><dt>Esc</dt><dd>release the pointer</dd></dl>
+        <h3>Electric scooter</h3>
+        <dl><dt>B</dt><dd>summon it</dd><dt>E</dt><dd>get on / off</dd><dt>W / S</dt><dd>go / brake</dd><dt>A / D</dt><dd>steer</dd><dt>R</dt><dd>Eco, Sport, Sports +</dd><dt>Space</dt><dd>jump off</dd></dl>
+        <h3>Drone</h3>
+        <dl><dt>Tab</dt><dd>become the drone / land</dd><dt>W A S D / arrows</dt><dd>fly</dd><dt>E / Q</dt><dd>up / down</dd><dt>Shift</dt><dd>fly faster</dd></dl>
         <h3>Anytime</h3>
-        <dl><dt>Tab</dt><dd>switch map / walk</dd><dt>H</dt><dd>show these controls</dd></dl>
+        <dl><dt>H</dt><dd>show these controls</dd><dt>M / N</dt><dd>corner map on or off / larger</dd></dl>
+        <p class="intro-controls-note">After Explore campus, click the map to choose where to begin.</p>
         <button type="button" class="glass close intro-close-controls">Close</button>
       </div>
     </div>
