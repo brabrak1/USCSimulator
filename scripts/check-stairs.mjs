@@ -153,5 +153,27 @@ const heightAt = (p) => world.surfaces.heightAt(p[0], p[1]);
   check('no route uses a connection that is not walkable', ['usc/TCC', 'usc/VPD', 'usc/ALM', 'usc/DML', 'usc/RGL'].every((id) => { const r = service.route('place/hahn-plaza', id); return r.ok && r.edges.every((e) => nav.edges.find((x) => x.id === e).world === 'ok'); }));
 }
 
+// ---------- sunken places (walk-surfaces cuts) ----------
+{
+  const heightAt = (x, z) => world.surfaces.heightAt(x, z);
+  // DMC: the deck, its steps, and the sunken garden (campus grid meters)
+  const deck = GRID(96, 75), street = GRID(86, 75), garden = GRID(112, 94), stairTop = GRID(103.5, 86), stairFoot = GRID(113.5, 86);
+  check('DMC: the deck stands 0.7 m above the street', near(heightAt(...deck), 0.7) && heightAt(...street) === 0, `${heightAt(...deck)}`);
+  check('DMC: the sunken garden floor is 4 m below the street', near(heightAt(...garden), -4.0), `${heightAt(...garden)}`);
+  const up = walk([street, GRID(91, 75), deck]);
+  check('DMC: the south steps are walked up onto the deck', up.arrived && near(up.endY, 0.7), JSON.stringify(up.heights));
+  const down = walk([deck, GRID(101.5, 84.5), stairTop, stairFoot, garden]);
+  check('DMC: the stair goes down into the garden', down.arrived && near(down.endY, -4.0) && down.airborne < 30, `${JSON.stringify(down.heights)} airborne ${down.airborne}`);
+  const out = walk([garden, GRID(112, 84)], {});
+  check('DMC: the garden wall cannot be walked up', !out.arrived || out.endY < -3, JSON.stringify(out));
+  // USC Village garage ramp: from the street down to the door
+  const top = [104, -545], foot = [75, -545];
+  check('Village ramp: the apron is 3.1 m below the street', near(heightAt(...foot), -3.1) && heightAt(...top) === 0, `${heightAt(...foot)}`);
+  const ramp = walk([top, [90, -545], foot]);
+  check('Village ramp: walked down from the street to the garage door', ramp.arrived && near(ramp.endY, -3.1) && ramp.airborne < 30, JSON.stringify(ramp.heights));
+  const rail = walk([[88, -556], [88, -545]]);
+  check('Village ramp: its railings keep walkers out at the side', !rail.arrived, JSON.stringify(rail.end));
+}
+
 console.log(failed ? `${failed} of ${count} stair checks FAILED` : `${count} stair checks passed.`);
 process.exit(failed ? 1 : 0);

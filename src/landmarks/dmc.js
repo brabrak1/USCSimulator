@@ -9,6 +9,12 @@
 //     positions in USC's footprint (which the plan also shows): two rows
 //     across the open south end, one across the north end, and a ring
 //     around the courtyard.
+//   * the paved deck all of it stands on, 0.7 m above the street to the
+//     south and west, with broad steps down to the walks (photographs and
+//     the LiDAR surface; the ground to the north rises to the deck's level);
+//   * the sunken garden in the courtyard: about 18 m square and 4.7 m below
+//     the deck, inside a low planted parapet (LiDAR surface; no photograph
+//     reaches into it, so its stair and planting are a plain reading).
 // The 51 m tower is NOT built here. It is still drawn from its own record,
 // exactly as before; the roof opening is cut to stand clear of it.
 import { Builder, rectangle } from './kit.js';
@@ -28,6 +34,13 @@ const STEP = 4.875; // spacing of the columns
 const PIER = 1.1; // each column is 1.1 m square
 const FIRST = 66.9; // the first column of every row (z); nine columns reach 105.9
 const ARCH_TOP = 9.6;
+// The deck and the sunken garden (campus grid meters; LiDAR surface, 2023-24)
+const DECK = { top: 0.7, x0: 92.0, x1: 148.0, z0: 43.0, z1: 130.5 };
+const STEPS = { count: 4, run: 0.5 }; // broad steps down to the street on the south, west and east
+const NORTH_SLOPE = 10; // meters over which the deck meets the higher ground to the north
+const PIT = { x0: 103.0, x1: 121.0, z0: 85.0, z1: 103.0, floor: -4.0 };
+const PARAPET = { width: 1.0, height: 0.6 }; // planted kerb round the garden (survey: 0.6 m above the deck)
+const PIT_STAIR = { z0: 85.0, z1: 87.0, x1: 112.4 }; // down the garden's west side, from its south edge
 const columnZ = (i) => FIRST + STEP * i;
 
 // A screen of tall open arches from `from` to `to`, PIER thick, seen from
@@ -92,6 +105,8 @@ export function buildDmc({ layers, record, index }) {
   ];
   for (const [x0, x1, z0, z1] of slabs) b.box('limestone', x0, x1, SOFFIT, TOP, z0, z1, { bottom: true, topLayer: 'gravel' });
 
+  const sunk = deck(b);
+
   // Walking: the wings, the pavilion, the tower's base, and every column
   // block; the arches between columns stay open.
   const collision = [...record.polygons.flat()];
@@ -102,5 +117,74 @@ export function buildDmc({ layers, record, index }) {
   for (const [x, z] of columns.values()) collision.push(rectangle(x - PIER / 2, x + PIER / 2, z - PIER / 2, z + PIER / 2).map(([px, pz]) => b.toScene(px, pz)));
   // Roofed areas, so that no tree pokes up through the roof
   const roofs = slabs.map(([x0, x1, z0, z1]) => ({ height: SOFFIT, ring: rectangle(x0, x1, z0, z1).map(([px, pz]) => b.toScene(px, pz)) }));
-  return { height: TOP, collision, roofs };
+  collision.push(...sunk.collision);
+  return { height: TOP, collision, roofs, walk: sunk.walk, cuts: sunk.cuts };
+}
+
+// The deck, its steps, and the sunken garden. Returns what can be walked on,
+// the garden's parapet (it blocks walking), and the garden as a cut below the street.
+function deck(b) {
+  const D = DECK, P = PIT, top = D.top;
+  const scene = (points) => points.map(([x, z]) => b.toScene(x, z));
+  // The deck's top, in four pieces round the garden, and its edges
+  const pieces = [
+    [D.x0, P.x0, D.z0, D.z1], [P.x1, D.x1, D.z0, D.z1],
+    [P.x0, P.x1, D.z0, P.z0], [P.x0, P.x1, P.z1, D.z1],
+  ];
+  for (const [x0, x1, z0, z1] of pieces) b.box('castStone', x0, x1, 0, top, z0, z1, { skip: 'front back left right', topLayer: 'paving' });
+  b.box('castStone', D.x0, D.x1, 0, top, D.z0, D.z1, { skip: 'top' });
+  // Steps: south (toward -x), west (toward -z) and east (toward +z)
+  const rise = top / STEPS.count, run = STEPS.run;
+  for (let i = 0; i < STEPS.count - 1; i++) {
+    const y = top - (i + 1) * rise, out = (i + 1) * run;
+    b.box('castStone', D.x0 - out, D.x0 - i * run, 0, y, D.z0 - out, D.z1 + out, { skip: 'right', topLayer: 'paving' });
+    b.box('castStone', D.x0 - out, D.x1, 0, y, D.z0 - out, D.z0 - i * run, { skip: 'front', topLayer: 'paving' });
+    b.box('castStone', D.x0 - out, D.x1, 0, y, D.z1 + i * run, D.z1 + out, { skip: 'back', topLayer: 'paving' });
+  }
+  const reach = STEPS.count * run;
+  // To the north the deck meets the rising ground in a gentle paved slope
+  const n0 = D.x1, n1 = D.x1 + NORTH_SLOPE;
+  b.quad('paving', [n0, top, D.z0, n0, D.z0], [n1, 0.02, D.z0, n1, D.z0], [n1, 0.02, D.z1, n1, D.z1], [n0, top, D.z1, n0, D.z1], [top, NORTH_SLOPE, 0]);
+  for (const z of [D.z0, D.z1]) b.tri('castStone', [n0, 0, z], [n1, 0, z], [n0, top, z], [0, 0, z === D.z0 ? -1 : 1]);
+
+  // The sunken garden: walls down to its floor, the floor, and the stair
+  const f = P.floor;
+  // its four walls, facing in
+  b.quad('castStone', [P.x0, f, P.z0], [P.x0, f, P.z1], [P.x0, top, P.z1], [P.x0, top, P.z0], [1, 0, 0]);
+  b.quad('castStone', [P.x1, f, P.z0], [P.x1, f, P.z1], [P.x1, top, P.z1], [P.x1, top, P.z0], [-1, 0, 0]);
+  b.quad('castStone', [P.x0, f, P.z0], [P.x1, f, P.z0], [P.x1, top, P.z0], [P.x0, top, P.z0], [0, 0, 1]);
+  b.quad('castStone', [P.x0, f, P.z1], [P.x1, f, P.z1], [P.x1, top, P.z1], [P.x0, top, P.z1], [0, 0, -1]);
+  b.flat('paving', rectangle(P.x0, P.x1, P.z0, P.z1), f + 0.01);
+  for (const [x0, x1, z0, z1] of [[107, 110, 92, 99], [114, 118.5, 89, 92], [114, 118.5, 97, 101]]) b.box('hedge', x0, x1, f, f + 0.7, z0, z1);
+  const S = PIT_STAIR, n = Math.round((top - f) / 0.17), tread = (S.x1 - P.x0 - 1) / n, riseIn = (top - f) / n;
+  b.box('castStone', P.x0, P.x0 + 1, f, top, S.z0, S.z1); // landing at the top
+  for (let i = 0; i < n; i++) b.box('castStone', P.x0 + 1 + i * tread, P.x0 + 1 + (i + 1) * tread, f, top - (i + 1) * riseIn, S.z0, S.z1, { skip: 'left' });
+  b.box('castStone', P.x0 + 1, S.x1, f, top + 0.9, S.z1, S.z1 + 0.2, { skip: 'top' }); // the stair's side wall
+  // The planted parapet round the garden, open at the stair's head
+  const W = PARAPET.width, H = top + PARAPET.height;
+  const kerb = [
+    [P.x0 - W, P.x0, S.z1, P.z1 + W], // south side, beside the stair's head
+    [P.x1, P.x1 + W, P.z0 - W, P.z1 + W],
+    [P.x0 - W, P.x1 + W, P.z0 - W, P.z0], [P.x0 - W, P.x1 + W, P.z1, P.z1 + W],
+  ];
+  kerb[2][0] = P.x0; // leave the stair's head open on the west side too
+  for (const [x0, x1, z0, z1] of kerb) {
+    b.box('castStone', x0, x1, top, H, z0, z1);
+    b.box('hedge', x0 + 0.15, x1 - 0.15, H, H + 0.45, z0 + 0.15, z1 - 0.15);
+  }
+
+  const mid = (D.z0 + D.z1) / 2, midX = (D.x0 + D.x1) / 2;
+  const walk = [
+    { ring: scene(rectangle(D.x0, D.x1, D.z0, D.z1)), y: top },
+    { ring: scene(rectangle(D.x0 - reach, D.x0, D.z0 - reach, D.z1 + reach)), ramp: { from: b.toScene(D.x0 - reach, mid), to: b.toScene(D.x0, mid), y0: 0, y1: top } },
+    { ring: scene(rectangle(D.x0, D.x1, D.z0 - reach, D.z0)), ramp: { from: b.toScene(midX, D.z0 - reach), to: b.toScene(midX, D.z0), y0: 0, y1: top } },
+    { ring: scene(rectangle(D.x0, D.x1, D.z1, D.z1 + reach)), ramp: { from: b.toScene(midX, D.z1 + reach), to: b.toScene(midX, D.z1), y0: 0, y1: top } },
+    { ring: scene(rectangle(n0, n1, D.z0, D.z1)), ramp: { from: b.toScene(n1, mid), to: b.toScene(n0, mid), y0: 0, y1: top } },
+    // the stair down into the garden counts inside the cut
+    { ring: scene(rectangle(P.x0, S.x1, S.z0, S.z1)), ramp: { from: b.toScene(P.x0 + 1, (S.z0 + S.z1) / 2), to: b.toScene(S.x1, (S.z0 + S.z1) / 2), y0: top, y1: f }, below: true },
+  ];
+  const collision = kerb.map(([x0, x1, z0, z1]) => scene(rectangle(x0, x1, z0, z1)));
+  collision.push(scene(rectangle(P.x0 + 1, S.x1, S.z1, S.z1 + 0.2)));
+  const cuts = [{ ring: scene(rectangle(P.x0, P.x1, P.z0, P.z1)), y: f }];
+  return { walk, collision, cuts };
 }

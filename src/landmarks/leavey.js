@@ -9,6 +9,10 @@
 //   * a low tile-roofed wing at the south-west corner (ridge 8.3 m).
 // The gabled entrance porch and an open frame of beams on striped piers,
 // with planters between the piers, stand in front of the base.
+// The porch, the frame and the café tables stand on a paved terrace 0.8 m
+// above the walk (LiDAR surface), edged in pale stone, with a flight of steps
+// at the porch and another at the terrace's east end (photographs: stone
+// cheek walls beside short flights; the panoramas of 2 December 2026).
 // The walls are brick striped with pale stone, as in the photographs.
 // The north and west walls are not in any photograph: they repeat the
 // south wall's windows, which is a guess.
@@ -24,6 +28,9 @@ const DOOR = (BAY.z0 + BAY.z1) / 2;
 const PORCH = { x0: 211.2, x1: 217.5, z0: 137.2, z1: 144.2, top: 4.5 };
 const PERGOLA = { x: 213.9, zs: [131.5, 148.5, 154.5, 160.5, 166.5, 172.5, 178.5, 184.2], top: 4.3, pier: 1.25 };
 const PIER = 0.9;
+// The front terrace (campus grid meters; LiDAR surface 2023-24)
+const TERRACE = { top: 0.8, x0: 204.0, x1: 218.2, z0: 130.5, z1: 184.5, notch: { x: 206.5, z: 148.0 } };
+const FLIGHT = { steps: 5, run: 0.5, cheek: 0.3 };
 
 // Brick wall with pale stone stripes: a broad band at each floor and thin courses between
 function striped(b, from, to, y0, y1, openings = []) {
@@ -122,5 +129,50 @@ export function buildLeavey({ layers, record, index }) {
     b.box('hedge', g.x - 0.65, g.x + 0.65, 1.3, 1.65, a + 0.15, c - 0.15);
     collision.push(rectangle(g.x - 0.8, g.x + 0.8, a, c).map(([px, pz]) => b.toScene(px, pz)));
   }
-  return { height: 25.2, collision };
+  const t = terrace(b);
+  collision.push(...t.collision);
+  return { height: 25.2, collision, walk: t.walk };
+}
+
+// The paved terrace in front of the base, its stone edge and its two flights
+function terrace(b) {
+  const T = TERRACE, top = T.top, n = T.notch;
+  const scene = (x0, x1, z0, z1) => rectangle(x0, x1, z0, z1).map(([x, z]) => b.toScene(x, z));
+  const parts = [[T.x0, T.x1, n.z, T.z1], [n.x, T.x1, T.z0, n.z]];
+  for (const [x0, x1, z0, z1] of parts) b.box('limestone', x0, x1, 0, top, z0, z1, { topLayer: 'paving' });
+  const walk = parts.map(([x0, x1, z0, z1]) => ({ ring: scene(x0, x1, z0, z1), y: top }));
+  const collision = [];
+  // Flights: down from the terrace toward -x at the porch, and toward +z at the east end
+  const F = FLIGHT, rise = top / F.steps, reach = F.steps * F.run;
+  const porch = [PORCH.z0, PORCH.z1];
+  for (let i = 0; i < F.steps - 1; i++) b.box('limestone', n.x - (i + 1) * F.run, n.x - i * F.run, 0, top - (i + 1) * rise, porch[0], porch[1], { skip: 'right', topLayer: 'paving' });
+  const east = [T.x0 + 1.0, T.x1 - 1.0];
+  for (let i = 0; i < F.steps - 1; i++) b.box('limestone', east[0], east[1], 0, top - (i + 1) * rise, T.z1 + i * F.run, T.z1 + (i + 1) * F.run, { skip: 'back', topLayer: 'paving' });
+  walk.push(
+    { ring: scene(n.x - reach, n.x, porch[0], porch[1]), ramp: { from: b.toScene(n.x - reach, DOOR), to: b.toScene(n.x, DOOR), y0: 0, y1: top } },
+    { ring: scene(east[0], east[1], T.z1, T.z1 + reach), ramp: { from: b.toScene((east[0] + east[1]) / 2, T.z1 + reach), to: b.toScene((east[0] + east[1]) / 2, T.z1), y0: 0, y1: top } },
+  );
+  // Stone cheek walls beside each flight
+  for (const z of [porch[0] - F.cheek, porch[1]]) {
+    b.box('limestone', n.x - reach, n.x, 0, top + 0.35, z, z + F.cheek);
+    collision.push(scene(n.x - reach, n.x, z, z + F.cheek));
+  }
+  for (const x of [east[0] - F.cheek, east[1]]) {
+    b.box('limestone', x, x + F.cheek, 0, top + 0.35, T.z1, T.z1 + reach);
+    collision.push(scene(x, x + F.cheek, T.z1, T.z1 + reach));
+  }
+  // A low stone parapet along the open edges, broken at the flights
+  const P = 0.3, H = top + 0.45;
+  const edges = [
+    [T.x0, T.x0 + P, n.z, T.z1], // the long front
+    [n.x, n.x + P, T.z0, porch[0]], [n.x, n.x + P, porch[1], n.z], // beside the porch flight
+    [T.x0, n.x + P, n.z - P, n.z], // the step in the edge
+    [n.x, T.x1, T.z0, T.z0 + P], // the west end
+    [T.x0, east[0], T.z1 - P, T.z1], [east[1], T.x1, T.z1 - P, T.z1], // the east end, beside its flight
+  ];
+  for (const [x0, x1, z0, z1] of edges) {
+    b.box('limestone', x0, x1, top, H, z0, z1);
+    collision.push(scene(x0, x1, z0, z1));
+  }
+  return { walk, collision };
 }

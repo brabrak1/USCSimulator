@@ -16,6 +16,7 @@ export const PALETTE = {
   travertine: color('#D9C7A6'), // warmer stone
   castStone: color('#D5CBB8'),
   granite: color('#8E8A86'),
+  paleGranite: color('#B8B5AE'), // light grey granite (Tommy Trojan's pedestal)
   darkStone: color('#6E6A66'),
   white: color('#F2EEE6'),
   cardinal: color('#990000'),
@@ -24,13 +25,16 @@ export const PALETTE = {
   copper: color('#6FA08E'), // green copper roofs and caps
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
   brickPlain: color('#B5563C'),
+  heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
+  bmoConcrete: color('#9D9B95'), // BMO Stadium's grey board-formed concrete
+  charcoal: color('#34363A'), // dark panels and seating
   water: color('#5FA8D3'),
   steel: color('#B9BEC4'),
   black: color('#1E1E20'),
   gravel: color('#A8A090'), // flat roofs
   louver: color('#3F6B5C'), // green metal louvers and shutters
   paving: color('#D8CFC0'),
-  villageTile: color('#C9B5A0'), // USC Village's pale flat roof tile
+  villageTile: color('#9C6450'), // USC Village's brownish-red roof tile (Look Around, 2026)
   slate: color('#77838F'), // blue-grey spire
   slatePaving: color('#7B7F84'), // dark stone pavers (Tutor Campus Center plaza)
   hedge: color('#4C7440'), // clipped hedges

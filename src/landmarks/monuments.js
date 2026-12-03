@@ -7,7 +7,7 @@ import { STATUE_SPOTS } from './statue-spots.js';
 
 const squareRing = (b, half) => rectangle(-half, half, -half, half).map(([x, z]) => b.toScene(x, z));
 
-// Tommy Trojan (the Trojan Shrine, 1930): a tall pale stone block on a
+// Tommy Trojan (the Trojan Shrine, 1930): a tall light grey granite block on a
 // three-step brick platform, with bronze panels on its faces.
 // Sizes are estimated from photos; published pedestal heights disagree
 // (about 2 m and about 3 m), and the photos favor about 3 m.
@@ -17,7 +17,7 @@ function buildTommyBase({ layers, index }) {
   [2.6, 2.2, 1.8].forEach((half, i) => b.box('brick', -half, half, i * 0.16, (i + 1) * 0.16, -half, half, { topLayer: 'brick' }));
   const base = 0.48;
   b.box('granite', -1.0, 1.0, base, base + 0.4, -0.85, 0.85); // plinth
-  b.box('limestone', -0.8, 0.8, base + 0.4, spot.top - 0.25, -0.65, 0.65);
+  b.box('paleGranite', -0.8, 0.8, base + 0.4, spot.top - 0.25, -0.65, 0.65); // light grey (Look Around, stop 132)
   b.box('granite', -0.9, 0.9, spot.top - 0.25, spot.top, -0.75, 0.75); // band under the statue
   // Bronze relief panels (front and back) and the seal and plaque on the sides
   for (const side of [1, -1]) {

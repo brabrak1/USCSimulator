@@ -684,8 +684,8 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 | | |
 |---|---|
 | Mapped network | 1,298 junctions, 71.7 km |
-| Usable in the game | 52.6 km; 1,548 connections walkable, 26 blocked, 31 unsupported, 86 outside the map |
-| Doors | 843 verified, 323 provisional, 397 unresolved, 232 excluded |
+| Usable in the game | 52.6 km; 1,550 connections walkable, 24 blocked, 31 unsupported, 86 outside the map |
+| Doors | 847 verified, 323 provisional, 393 unresolved, 232 excluded |
 | Buildings with a verified door | 146 of 176 listed: 62 of 67 academic, 23 of 41 residential, all 3 libraries, both dining |
 | Places | McCarthy Quad, Alumni Park, Hahn Plaza, Associates Park, Pardee Plaza, USC Village fountain plaza |
 

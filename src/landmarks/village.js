@@ -1,12 +1,17 @@
 // USC Village: the residential colleges around the central plaza.
-// Built from photographs (see LANDMARKS.md): five-story red brick over a pale
-// stone ground floor of pointed arches, with arched windows on the second and
-// top floors, steep pale tile roofs around flat roof tops, a clock tower with
-// a blue-grey spire over the plaza, and a bridge over an archway beside it.
-// Each block keeps its USC footprint at ground level (the shops). Above the
-// shops, the 2023-24 LiDAR survey shows open courtyard decks about 6 m up
-// inside every block; those outlines (village-courtyards.js) decide where the
-// upper floors stand. Gables, bay windows, and stair towers are not modeled.
+// Built from photographs (see LANDMARKS.md): five-story red brick over a
+// brick ground floor of broad pointed arches with cast-stone surrounds, one
+// white-framed window to a bay above, pointed windows on the second and top
+// floors facing the plaza, a low band of tile above the cornice, a clock
+// tower with a blue-grey spire over the plaza, and a bridge over an archway
+// beside it. Each block keeps its USC footprint at ground level (the shops).
+// Above the shops, the 2023-24 LiDAR survey shows open courtyard decks about
+// 6 m up inside every block; those outlines (village-courtyards.js) decide
+// where the upper floors stand, and how high each wing's roof is: most are
+// flat at 19-20 m, a few wings stop a floor lower at about 16 m.
+// McCarthy's dining hall is the one low building: a gabled brick hall with
+// tall traceried windows (Look Around, 2026). Gables on the upper roofs, bay
+// windows and stair towers are not modeled.
 import { Builder, rectangle, circle } from './kit.js';
 import { banded, row } from './kit-walls.js';
 import { addFlatRoof } from '../roofs.js';
@@ -17,9 +22,11 @@ import { VILLAGE_COURTYARDS } from './village-courtyards.js';
 
 const GROUND = 5; // height of the stone arcade on the ground floor
 const DECK = 6.2; // height of the courtyard decks above the shops (measured: 5.8-6.8 m)
-const FLOOR = 3.3;
-const ROOF_INSET = 2.5; // the tile roof slopes inward this far from the eaves...
-const ROOF_RISE = 2.4; // ...and rises this much to the flat top
+const FLOOR = 3.3; // nominal; each wing divides its own height into whole floors
+const ROOF_INSET = 1.4; // the band of tile above the cornice slopes inward this far...
+const ROOF_RISE = 1.2; // ...and rises this much, a little above the measured flat roof
+const CORNICE = 0.3; // the cornice stands this far below the measured roof height
+const TOP = 19.5; // a wing the survey has no height for
 
 const PLAZA = { x: 29.9, z: -521.2, reach: 80 }; // the central plaza, around its fountain
 
@@ -79,16 +86,12 @@ export function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
 
 function buildBlock({ layers, record, index }) {
   const b = new Builder(layers, { x: 0, z: 0, angle: 0 }, index); // works straight in scene meters
-  // USC reports these buildings as 70 ft (21.3 m) tall; the footprint data
-  // only gives floors x 12 ft. Cowlings and Ilium is recorded as 7 floors, but
-  // two of them are the retail parking garage under it, below the street
-  // (USC's own move-in guides place that garage "under the Cowlings and Ilium
-  // Residential College"); above ground it is the same five-story block as its
-  // neighbors, so it is drawn at the same height.
-  const top = 21.3;
-  record.height = top;
+  // USC reports these buildings as 70 ft (21.3 m) tall, but that counts the
+  // roof gables; the LiDAR finds the flat roofs at 19-20 m (16 m on a few
+  // wings), and five stories fit under that. Cowlings and Ilium is recorded
+  // as 7 floors because two are the retail garage below the street.
   const measured = VILLAGE_COURTYARDS[record.id];
-  const floors = Math.max(1, Math.floor((top - DECK - 0.9) / FLOOR));
+  const hall = record.id === HALL.id ? diningHall(b, layers, index) : null;
 
   // Ground floor: the whole footprint, with pointed-arch shopfronts
   for (const [outer] of record.polygons) {
@@ -96,13 +99,15 @@ function buildBlock({ layers, record, index }) {
       b.prism('stone', outer.map((p) => [p.x, p.z]).reverse(), 0, GROUND, { cap: true }); // free-standing arcade piers
       continue;
     }
-    wallsAround(b, [[0, GROUND, 'stone'], [GROUND, DECK, 'brick']], outer, false, (length) => {
-      const bays = Math.floor(length / 3.6);
-      return bays < 1 ? [] : row(bays, 0.3, length - 0.3, { y: 0, w: 2.5, h: 4.1, arch: 'pointed', depth: 0.35, bars: { across: 2, up: 1 }, barLayer: 'darkFrame' });
-    });
+    // Brick, on a low stone plinth, with a stone belt course over the arches
+    const groundZones = [[0, 0.6, 'castStone'], [0.6, GROUND + 0.2, 'brick'], [GROUND + 0.2, GROUND + 0.55, 'castStone'], [GROUND + 0.55, DECK, 'brick']];
+    wallsAround(b, groundZones, outer, false, (length) => {
+      const bays = Math.floor(length / 4.0);
+      return bays < 1 ? [] : row(bays, 0.3, length - 0.3, { y: 0, w: 3.0, h: 4.4, arch: 'pointed', depth: 0.6, reveal: 'castStone', frame: 0.3, frameLayer: 'castStone', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' });
+    }, hall?.covers);
     if (!measured) { layers.detail.color = PALETTE.gravel; addFlatRoof(layers.detail, outer, [], DECK, index); }
   }
-  if (!measured) return { height: DECK };
+  if (!measured) { record.height = DECK; return { height: DECK }; }
 
   // Courtyard decks on top of the shops
   layers.detail.color = PALETTE.paving;
@@ -111,18 +116,17 @@ function buildBlock({ layers, record, index }) {
     addFlatRoof(layers.detail, outer, holes, DECK, index);
   }
 
-  // Upper floors: brick with a window on every floor, facing streets and courtyards alike
-  const upperZones = [[DECK, top - 0.5, 'brick'], [top - 0.5, top, 'stone']];
-  const windows = (length, x, z) => {
+  // Upper floors: brick with one window to a bay on every floor, facing
+  // streets and courtyards alike, between a stone sill course and the cornice
+  const windowsFor = (floors, height) => (length, x, z) => {
     const onPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.reach;
     const bays = Math.floor(length / 3.6);
     if (bays < 1) return [];
     const openings = [];
     for (let floor = 0; floor < floors; floor++) {
       // Facing the plaza, the second floor and the top floor have pointed windows
-      // (the photographs show only those walls)
-      const arched = onPlaza && (floor === 0 || floor === floors - 1) ? { arch: 'pointed', h: 2.1 } : {};
-      openings.push(...row(bays * 2, 0.3, length - 0.3, { y: DECK + 0.9 + floor * FLOOR, w: 1.15, h: 1.8, depth: 0.2, reveal: 'castStone', ...arched }));
+      const arched = onPlaza && (floor === 0 || floor === floors - 1) ? { arch: 'pointed', h: 2.0 } : {};
+      openings.push(...row(bays, 0.3, length - 0.3, { y: DECK + 0.7 + floor * height, w: 1.45, h: 1.8, depth: 0.2, reveal: 'castStone', frame: 0.14, frameLayer: 'castStone', bars: { across: 2, up: 2 }, ...arched }));
     }
     return openings;
   };
@@ -131,7 +135,14 @@ function buildBlock({ layers, record, index }) {
   // brick, which costs far fewer triangles.
   const streetRings = record.polygons.map(([outer]) => outer);
   const onStreet = (a, c) => Math.min(...streetRings.map((ring) => distanceToRing((a.x + c.x) / 2, (a.z + c.z) / 2, ring))) < 0.8;
-  for (const polygon of measured.upper) {
+  let highest = DECK;
+  measured.upper.forEach((polygon, p) => {
+    const roofTop = measured.tops?.[p] ?? TOP;
+    const top = roofTop - CORNICE; // the cornice
+    highest = Math.max(highest, top + ROOF_RISE);
+    const floors = Math.max(1, Math.round((top - DECK) / FLOOR));
+    const upperZones = [[DECK, DECK + 0.3, 'castStone'], [DECK + 0.3, top - 0.5, 'brick'], [top - 0.5, top, 'castStone']];
+    const windows = windowsFor(floors, (top - DECK) / floors);
     const rings = polygon.map(toPoints);
     rings.forEach((ring, i) => {
       wallsAround(b, upperZones, ring, i > 0, windows, (a, c) => !onStreet(a, c));
@@ -139,7 +150,7 @@ function buildBlock({ layers, record, index }) {
       addWalls(layers, ring, i > 0, top, false, index, DECK, courtyardSide);
     });
 
-    // Roof: a steep band of tile sloping in from every eave, around a flat top
+    // Roof: a low band of tile sloping in from the cornice, around a flat top
     let inset = ROOF_INSET, inner = null;
     for (; inset >= 0.6 && !inner; inset /= 2) {
       const tried = rings.map((ring, i) => offsetRing(ring, inset, i > 0));
@@ -149,7 +160,7 @@ function buildBlock({ layers, record, index }) {
     if (!inner) {
       layers.detail.color = PALETTE.gravel;
       addFlatRoof(layers.detail, rings[0], rings.slice(1), top, index);
-      continue;
+      return;
     }
     const rise = ROOF_RISE * (inset / ROOF_INSET);
     const slope = Math.hypot(inset, rise);
@@ -158,7 +169,7 @@ function buildBlock({ layers, record, index }) {
       for (let i = 0; i < ring.length; i++) {
         const j = (i + 1) % ring.length;
         const length = Math.hypot(ring[j].x - ring[i].x, ring[j].z - ring[i].z);
-        layers.detail.color = PALETTE.villageTile; // pale tile, as in the photographs (not the campus's red clay)
+        layers.detail.color = PALETTE.villageTile; // brownish-red tile, as in the photographs
         layers.detail.quad(
           [ring[i].x, top, ring[i].z, along, 0], [ring[j].x, top, ring[j].z, along + length, 0],
           [inner[r][j].x, top + rise, inner[r][j].z, along + length, slope], [inner[r][i].x, top + rise, inner[r][i].z, along, slope],
@@ -169,8 +180,61 @@ function buildBlock({ layers, record, index }) {
     });
     layers.detail.color = PALETTE.gravel;
     addFlatRoof(layers.detail, inner[0], inner.slice(1), top + rise, index);
+  });
+  record.height = highest;
+  return { height: highest, walk: hall?.walk };
+}
+
+// McCarthy Honors College's dining hall, the one low building in the Village:
+// a brick hall under a steep slate-grey roof, with tall traceried pointed
+// windows, a great window in each gable end between pinnacled buttresses, and
+// a lower aisle along each side. Measured from the LiDAR (eaves 7.6 m, ridge
+// 11.7 m, aisle parapets 7.5 m) and matched to the footprint; the windows
+// and pinnacles are from Look Around photographs (stops 78 and 167).
+const HALL = {
+  id: 'usc/MHC',
+  x: -59.0, z: -586.5, angle: (-29.5 * Math.PI) / 180, // local x runs along the ridge, toward the plaza
+  nave: { x0: -15.7, x1: 16.0, half: 7.8 },
+  aisles: { x0: -12.8, x1: 13.6, half: 14.2, open: -2.2 }, // beyond x = open the aisles run under a taller wing
+  parapet: 7.5, eave: 7.6, ridge: 11.7,
+};
+function diningHall(_, layers, index) {
+  const b = new Builder(layers, { x: HALL.x, z: HALL.z, angle: HALL.angle }, index);
+  const { nave: n, aisles: a, parapet, eave, ridge } = HALL;
+  const outline = [
+    [n.x0, -n.half], [a.x0, -n.half], [a.x0, -a.half], [a.open, -a.half], [a.x1, -a.half], [a.x1, -n.half], [n.x1, -n.half],
+    [n.x1, n.half], [a.x1, n.half], [a.x1, a.half], [a.open, a.half], [a.x0, a.half], [a.x0, n.half], [n.x0, n.half],
+  ].map(([x, z]) => ({ x, z })); // in the hall's own axes, like everything this builder draws
+  const local = (p) => { const dx = p.x - HALL.x, dz = p.z - HALL.z; return [dx * b.cos - dz * b.sin, dx * b.sin + dz * b.cos]; };
+  const zones = [[0, 0.8, 'castStone'], [0.8, parapet - 0.45, 'brick'], [parapet - 0.45, parapet, 'castStone']];
+  const tall = { y: 0.9, w: 1.6, h: 5.2, arch: 'pointed', depth: 0.3, reveal: 'castStone', frame: 0.2, frameLayer: 'castStone', bars: { across: 3, up: 4 }, barLayer: 'castStone' };
+  wallsAround(b, zones, outline, false, (length, x, z) => {
+    if (Math.abs(z) < 1) return [{ ...tall, at: length / 2, y: 1.2, w: 3.2, h: 8.4, bars: { across: 4, up: 5 } }]; // the great gable window
+    if (length < 5) return [];
+    return row(Math.max(1, Math.floor(length / 4.4)), 0.4, length - 0.4, tall);
+  }, (p, c) => Math.min(p.x, c.x) >= a.open - 0.05 && Math.abs(p.z) > a.half - 0.1 && Math.abs(c.z) > a.half - 0.1);
+  // The nave: its walls rise a little over the aisle parapets to the eaves, then the gables and roof
+  b.box('brick', n.x0, n.x1, parapet, eave, -n.half, n.half, { skip: 'top' });
+  b.gableRoof(n.x0, n.x1, -n.half, n.half, eave, ridge - eave, { ridge: 'x', layer: 'slateRoof', gable: 'brick', overhang: 0.3 });
+  for (const x of [n.x0, n.x1]) { // stone coping along each gable's rake
+    const out = x === n.x0 ? -0.05 : 0.05;
+    for (const side of [-1, 1]) b.quad('castStone', [x + out, eave, side * n.half], [x + out, eave + 0.45, side * n.half], [x + out, ridge + 0.4, 0], [x + out, ridge, 0], [Math.sign(out), 0, 0]);
   }
-  return { height: top + ROOF_RISE };
+  // The aisles' flat roofs, just under their parapets
+  for (const side of [-1, 1]) b.flat('gravel', rectangle(a.x0, a.x1, side < 0 ? -a.half : n.half, side < 0 ? -n.half : a.half), parapet - 0.3);
+  // Pinnacled buttresses at the corners of each gable end
+  for (const x of [n.x0, n.x1]) for (const z of [-n.half, n.half]) {
+    const bx = x + (x < 0 ? -0.35 : 0.35);
+    b.box('castStone', bx - 0.45, bx + 0.45, 0, ridge - 2.4, z - 0.45, z + 0.45);
+    b.pyramid('castStone', rectangle(bx - 0.45, bx + 0.45, z - 0.45, z + 0.45), ridge - 2.4, [bx, ridge - 0.4, z]);
+  }
+  layers.detail.color = PALETTE.gravel;
+  // Ground-floor walls of the block that the hall replaces
+  const covers = (p, c) => {
+    const [x, z] = local({ x: (p.x + c.x) / 2, z: (p.z + c.z) / 2 });
+    return (x > n.x0 - 0.6 && x < n.x1 + 0.6 && Math.abs(z) < n.half + 0.6) || (x > a.x0 - 0.6 && x < a.x1 + 0.6 && Math.abs(z) < a.half + 0.6);
+  };
+  return { covers };
 }
 
 // The clock tower: square brick shaft, a clock on each face, an open belfry

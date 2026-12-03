@@ -20,6 +20,8 @@ BLOCKS = ["usc/MHC", "usc/CIC", "usc/CRC", "usc/NBC", "usc/MRC"]
 DECK_BELOW = 10.0     # roof regions lower than this are courtyard decks, not building
 MIN_DECK = 100.0      # m2; smaller low areas are ignored
 MIN_WING = 3.0        # m; upper-floor slivers thinner than this are dropped
+WING_BELOW = 17.5     # upper roofs lower than this are four-story wings (about 16 m), not the 19-20 m main roofs
+ROOF_ABOVE = 21.0     # roof parts higher than this are gables, stair heads and the tower, not the main roof
 
 
 def polygons(geom):
@@ -62,10 +64,27 @@ def main():
         upper = tall.difference(decks).buffer(-MIN_WING / 2).buffer(MIN_WING / 2, join_style=2).intersection(tall).simplify(1.2)
         upper = unary_union(polygons(upper))
         decks = footprint.difference(upper.buffer(0.05))
+        # The upper floors are not all one height: some wings stop a floor
+        # lower (about 16 m against the 19-20 m main roofs). Split those off,
+        # then give every piece the area-weighted height of the roofs over it.
+        roof_parts = [(make_valid(Polygon(r[0], r[1:])), part["h"]) for part in recon[rid]["parts"]
+                      if DECK_BELOW <= part["h"] < ROOF_ABOVE for r in part["polygons"]]
+        wings = unary_union([poly for poly, h in roof_parts if h < WING_BELOW])
+        levels = []
+        for piece in polygons(upper):
+            low = piece.intersection(wings.buffer(0.8).buffer(-0.8)) if not wings.is_empty else Polygon()
+            low = unary_union([p for p in polygons(low.buffer(-MIN_WING / 2).buffer(MIN_WING / 2, join_style=2).intersection(piece).simplify(1.2)) if p.area >= MIN_DECK])
+            levels += polygons(low) + polygons(piece.difference(low.buffer(0.05)).simplify(1.2)) if not low.is_empty else [piece]
+        levels = [p for p in levels if p.area >= MIN_DECK]
+        def top_of(piece):
+            weights = [(poly.intersection(piece).area, h) for poly, h in roof_parts]
+            total = sum(a for a, _ in weights)
+            return round(sum(a * h for a, h in weights) / total, 1) if total > 1 else None
+        upper = unary_union(levels)
         heights = [part["h"] for part in recon[rid]["parts"] if part["h"] < DECK_BELOW and part["area"] >= MIN_DECK]
         out[rid] = dict(deck=round(float(np.mean(heights)), 1) if heights else None,
-                        upper=[rings(p) for p in polygons(upper)], decks=[rings(p) for p in polygons(decks.simplify(0.8))])
-        print(rid, "footprint", round(footprint.area), "upper", round(upper.area), "decks", [round(p.area) for p in polygons(decks) if p.area >= MIN_DECK], "deck height", out[rid]["deck"])
+                        upper=[rings(p) for p in levels], tops=[top_of(p) for p in levels], decks=[rings(p) for p in polygons(decks.simplify(0.8))])
+        print(rid, "footprint", round(footprint.area), "upper", round(upper.area), "tops", out[rid]["tops"], "decks", [round(p.area) for p in polygons(decks) if p.area >= MIN_DECK], "deck height", out[rid]["deck"])
 
     # The clock tower: the highest LiDAR returns over McCarthy Honors College
     rec = records["usc/MHC"]

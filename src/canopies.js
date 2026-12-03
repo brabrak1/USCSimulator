@@ -24,10 +24,13 @@ export function addCanopy(layers, record, index) {
     b.prism(CANOPY.layer, points, bottom, top, { cap: true }); // edges and top
     b.flat(CANOPY.layer, points, bottom, -1); // the underside, seen from below
     ceilings.push({ height: bottom, ring: outer });
+    const style = CANOPY.styles[record.id];
     for (const { x, z } of postSpots(outer)) {
-      const h = CANOPY.post / 2;
-      b.box(CANOPY.postLayer, x - h, x + h, 0, bottom, z - h, z + h);
-      posts.push(rectangle(x - h, x + h, z - h, z + h).map(([px, pz]) => ({ x: px, z: pz })));
+      const h = (style?.post ?? CANOPY.post) / 2;
+      if (style?.round) b.cylinder(style.postLayer, x, z, h, 0, bottom, { sides: 12 });
+      else b.box(style?.postLayer ?? CANOPY.postLayer, x - h, x + h, 0, bottom, z - h, z + h);
+      const c = style?.round ? h / Math.SQRT2 : h; // a round column blocks within the square inside it
+      posts.push(rectangle(x - c, x + c, z - c, z + c).map(([px, pz]) => ({ x: px, z: pz })));
     }
   }
   return { posts, ceilings };

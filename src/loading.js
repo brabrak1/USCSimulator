@@ -82,7 +82,8 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     add(ground, { cast: false });
     addGrassVariation(ground);
     add(buildings.mesh, {});
-    add(createColiseumGroundMask(), null); // the ground round the Coliseum's sunken bowl
+    buildings.finish(); // after the shadow system has prepared the materials
+    add(createColiseumGroundMask(buildings.cuts.map((cut) => cut.ring)), null); // the ground round the Coliseum's bowl and every other sunken place
     const outlines = [...buildings.outlines];
     if (fountains) {
       // Only the larger solid pieces cast shadows: every shadow caster is drawn again for each shadow map
@@ -93,7 +94,7 @@ export async function loadCampus({ scene, lighting, textures, onProgress }) {
     }
     for (const { object } of statues ?? []) add(object, {});
     const collision = createCollision(outlines);
-    const surfaces = createWalkSurfaces(buildings.walk, buildings.ceilings, { maxSlope: PLAYER.maxSlope });
+    const surfaces = createWalkSurfaces([...buildings.walk, ...buildings.cuts], buildings.ceilings, { maxSlope: PLAYER.maxSlope });
 
     // Grass blades near the camera, only on real lawn. Optional: without them the lawns are simply flat.
     let grass = null;

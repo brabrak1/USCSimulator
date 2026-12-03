@@ -222,6 +222,10 @@ export const CANOPY = {
   cornerBend: 0.35, // radians; an outline that turns more than this gets a post at that corner
   layer: 'castStone',
   postLayer: 'darkFrame',
+  // Canopies whose posts the panoramas show (2 December 2026): by record id
+  styles: {
+    'way/1041867901': { post: 0.55, round: true, postLayer: 'castStone' }, // Village garage canopy: cream round columns
+  },
 };
 
 export const ROOF = {

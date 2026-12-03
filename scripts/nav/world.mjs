@@ -51,7 +51,7 @@ export async function loadWorld() {
     return {
       outlines, records, bounds: BOUNDS,
       collision: createCollision(outlines),
-      surfaces: createWalkSurfaces(buildings.walk, buildings.ceilings, { maxSlope: PLAYER.maxSlope }),
+      surfaces: createWalkSurfaces([...buildings.walk, ...buildings.cuts], buildings.ceilings, { maxSlope: PLAYER.maxSlope }), // the same surfaces as the game, sunken places included
       walk: buildings.walk,
       buildings: buildings.mesh.userData.buildings,
       mesh: buildings.mesh, // the drawn buildings, for checks that look at surfaces

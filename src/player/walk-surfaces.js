@@ -7,6 +7,12 @@
 //              a slope (or a stair treated as a slope): height y0 at `from`,
 //              y1 at `to`, level across
 // Every surface is solid down to the ground: nothing walks underneath one.
+// Sunken places (a courtyard below the street, a garage ramp) are cuts:
+//   { ring, y, cut: true } or { ring, ramp, cut: true }   y below 0
+//   Inside a cut the ground is the cut's floor, not 0, and ordinary surfaces
+//   are ignored; only surfaces marked { below: true } (the stairs down into
+//   it) count there. The cut's walls are its edge: from its floor, the
+//   ground outside is a step up like any other.
 //   ceiling: { ring, height }  something overhead that a jump can bump into
 // This file has no drawing or browser code, so it can be tested on its own.
 const CELL = 16;
@@ -56,8 +62,16 @@ export function createWalkSurfaces(surfaces = [], ceilings = [], { maxSlope = 40
   return {
     // Height of the walkable surface at a spot (0 = the ordinary ground)
     heightAt(x, z) {
+      const near = surfacesNear(x, z);
+      let cut = null;
+      for (const surface of near) if (surface.cut && contains(surface.ring, x, z) && (!cut || heightOf(surface, x, z) < heightOf(cut, x, z))) cut = surface;
+      if (cut) {
+        let floor = heightOf(cut, x, z);
+        for (const surface of near) if (surface.below && contains(surface.ring, x, z)) floor = Math.max(floor, heightOf(surface, x, z));
+        return floor;
+      }
       let height = 0;
-      for (const surface of surfacesNear(x, z)) if (contains(surface.ring, x, z)) height = Math.max(height, heightOf(surface, x, z));
+      for (const surface of near) if (!surface.below && contains(surface.ring, x, z)) height = Math.max(height, heightOf(surface, x, z));
       return height;
     },
     // The lowest thing overhead that is above the given height (Infinity = open sky)

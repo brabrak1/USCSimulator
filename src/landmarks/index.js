@@ -21,6 +21,9 @@ import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
 import { ROW_HOUSES } from './row-houses.js';
 import { buildColiseum } from './coliseum.js';
+import { SUNKEN_SITES } from './sunken.js';
+import { buildBmo } from './bmo.js';
+import { PERGOLA_SITES } from './pergola.js';
 
 // Buildings rebuilt by hand, keyed by the id of the record they replace.
 // Each builder receives { layers, record, index } and may return
@@ -47,8 +50,13 @@ export const LANDMARK_BUILDINGS = {
   ...ATHLETICS_BUILDINGS,
   ...ROW_HOUSES,
   'usc/CLS': buildColiseum,
+  'relation/10070751': buildBmo,
 };
 
+// Records that a hand-built landmark draws itself, though they are not its
+// parts: OpenStreetMap's BMO Stadium grandstands, which repeat the stadium's
+// own outline (bmo.js builds the stands)
+export const LANDMARK_ABSORBED = new Set(['relation/9106167']);
 // Hand-built landmarks whose towers are still drawn from their own records,
 // untouched (the Medicine Crow Center's 51 m tower)
 export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);
@@ -60,4 +68,6 @@ export const LANDMARK_SITES = [
   ...VILLAGE_SITES,
   ...CINEMA_SITES,
   ...ATHLETICS_SITES,
+  ...SUNKEN_SITES,
+  ...PERGOLA_SITES,
 ];

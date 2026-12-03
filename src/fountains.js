@@ -13,8 +13,8 @@
 //     grand stair's wall, jets arcing toward the arched niche, water falling
 //     from the bowl above it (photographs). The wall, niche, and bowl are
 //     in landmarks/tutor-plaza.js.
-//   * Shumway Fountain (Hahn Plaza): round stepped platform, a broad bowl,
-//     a dozen jets (from USC's written descriptions only).
+//   * Shumway Fountain (Hahn Plaza): round pool with planter piers on its
+//     rim, a stepped cascade, a bowl on a pedestal and tall jets (photograph).
 //   * Leavey Library reflecting pool: a long still pool raised on two
 //     broad stone steps with a pale coping (photographs). No jets.
 //   * Cinematic Arts courtyard fountain: round raised basin and the tiered
@@ -125,20 +125,36 @@ export async function loadFountains() {
     outlines.push({ id: 'fountain/cinematic-arts', height: 0.7, rings: [cinema] });
   }
 
-  // ----- Shumway Fountain: round stepped platform, a broad bowl, a ring of jets -----
+  // ----- Shumway Fountain: a brim-full round pool, a stepped cascade, a bowl and tall jets -----
+  // (Look Around, stop 129): a low cast-stone rim broken by a dozen square
+  // planter piers, water almost to the brim, a cone of seven shallow steps
+  // in the middle with water sheeting down them, a broad bowl on a short
+  // pedestal, and a cluster of jets reaching about 4.5 m. The LiDAR rim is 0.3-0.5 m.
   const shumway = ringOf(FOUNTAIN_IDS.shumway);
   if (shumway) {
     const { x: cx, z: cz } = centerOf(shumway);
-    const radius = Math.hypot(shumway[0].x - cx, shumway[0].z - cz);
-    stone.push(drumGeometry(cx, cz, radius, radius, 0, 0.3, 24), drumGeometry(cx, cz, radius - 1.1, radius - 1.1, 0.3, 0.6, 24));
-    stone.push(drumGeometry(cx, cz, 0.9, 0.7, 0.6, 1.0), drumGeometry(cx, cz, 0.8, 2.3, 1.0, 1.45, 18));
-    pools.push(discGeometry(cx, cz, 2.15, 1.4));
-    jets.push(jetGeometry(cx, cz, 1.4, 2.2, 0.1));
+    const RIM = 0.45, WATER = 0.36;
+    stone.push(rimGeometry(shumway, 0.45, RIM));
+    pools.push(waterGeometry(inset(shumway, 0.45), WATER));
+    // the planter piers standing on the rim
+    const radius = shumway.reduce((sum, p) => sum + Math.hypot(p.x - cx, p.z - cz), 0) / shumway.length;
     for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      jets.push(jetGeometry(cx + Math.cos(angle) * 1.5, cz + Math.sin(angle) * 1.5, 1.4, 1.3));
+      const angle = (i / 12) * Math.PI * 2 + Math.PI / 12;
+      const px = cx + Math.cos(angle) * (radius - 0.15), pz = cz + Math.sin(angle) * (radius - 0.15);
+      stone.push(drumGeometry(px, pz, 0.62, 0.62, 0, 0.62, 4));
     }
-    outlines.push({ id: 'fountain/shumway', height: 0.6, rings: [shumway] });
+    // the cascade: seven shallow steps rising out of the pool
+    for (let k = 0; k < 7; k++) stone.push(drumGeometry(cx, cz, 3.0 - k * 0.3, 3.0 - k * 0.3, 0, WATER + 0.1 * (k + 1), 28));
+    // pedestal and bowl, with water in the bowl
+    stone.push(drumGeometry(cx, cz, 0.45, 0.4, WATER + 0.7, 1.35, 14), drumGeometry(cx, cz, 0.5, 1.4, 1.35, 1.65, 20));
+    pools.push(discGeometry(cx, cz, 1.3, 1.6));
+    // a tall central plume and a few shorter jets around it
+    jets.push(jetGeometry(cx, cz, 1.6, 3.0, 0.16));
+    for (let i = 0; i < 3; i++) {
+      const angle = (i / 3) * Math.PI * 2;
+      jets.push(jetGeometry(cx + Math.cos(angle) * 0.45, cz + Math.sin(angle) * 0.45, 1.6, 2.2, 0.1));
+    }
+    outlines.push({ id: 'fountain/shumway', height: RIM, rings: [shumway] });
   }
 
   // ----- Leavey Library reflecting pool: a raised still pool on two broad stone steps -----

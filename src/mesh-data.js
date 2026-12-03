@@ -12,6 +12,10 @@ export class MeshData {
     // triangles and each corner is painted with it.
     this.colors = [];
     this.color = null;
+    // Optional facade data (facades.js): set `facade` to [row, bottom, top, length]
+    // before adding triangles and each corner carries it
+    this.facades = [];
+    this.facade = null;
   }
 
   // Adds a triangle. Each corner is [x, y, z, u, v]. The corners are
@@ -33,6 +37,7 @@ export class MeshData {
       this.uvs.push(p[3], p[4]);
       this.buildingIndexes.push(buildingIndex);
       if (this.color) this.colors.push(this.color.r, this.color.g, this.color.b);
+      if (this.facade) this.facades.push(...this.facade);
     }
   }
 
@@ -78,6 +83,7 @@ export class MeshData {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
     if (this.colors.length) geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    if (this.facades.length) geometry.setAttribute('facade', new THREE.Float32BufferAttribute(this.facades, 4));
     geometry.setAttribute('buildingIndex', new THREE.Uint16BufferAttribute(this.buildingIndexes, 1));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name;

@@ -1119,6 +1119,109 @@ walking view along the street draws in 0.4 ms (Hahn Plaza 0.6 ms, the same
 machine), map view over the street 0.4 ms. Pictures before and after from the
 same camera positions: `reference/screenshots/28th-street/` (not published).
 
+## Look Around accuracy pass (2026-12-02)
+
+**Sources.** 368 Apple Look Around panoramas captured around campus on
+2026-12-02, held privately for reference and measuring only: they are not in
+the repository, not published, and never used as textures. Each change below
+was made by rendering the model from a panorama's own position and heading
+beside the photograph, then checked against the 2023-24 LiDAR (bare earth and
+last-return surface) where it reaches. People, vehicles, tents and event
+equipment in the photographs were ignored.
+
+**Heights** (`public/data/heights.json`, which always wins). 90 buildings
+lowered to the top of their *significant* roof: the highest part covering at
+least 40 m² or 8% of the footprint, so a stair head or plant room no longer
+sets the height (Seaver Science Library 14.7 m, not 29-34 m; the
+north-of-campus houses; the Coliseum gates). 19 raised to the LiDAR main-roof
+height (BMO Stadium's outer wall line, Lucas, the Wallis Annenberg Building,
+DPSS and others). Skipped: Oschin (under construction in the LiDAR) and
+records whose LiDAR coverage is poor.
+
+**Facades** (`src/facade-profiles.js`, shader in `src/facades.js`). About 50
+new profiles from the photographs: the west campus and its apartments, the
+parking structures, Exposition Park (the Natural History Museum's white
+stucco, brick wings and glass; the California Science Center's salmon fins
+and arched north front; IMAX, Lorsch, Oschin, the Wallis Annenberg Building,
+CAAM) and named buildings off campus. A profile's `faces[]` entry can now
+match by `region` (scene metres) as well as by facing. Profiles now win over
+the "plain" stadium/parking treatment. Off-campus houses, flats and shops
+without a profile get a street facade by kind and age (`streetFacade`):
+clapboard or stucco houses with hipped shingle roofs, plainer flats, shops
+with storefronts. New `shades` field: deep white sunshades (and sill ledges)
+drawn in 3D over every glazed upper floor (`addSunshades` in `walls.js`).
+Fixed: ground-floor storefront and tall windows that started inside the base
+course did not draw.
+
+**Ground below the street.** Walk surfaces can now be *cuts* (`{ ring, y |
+ramp, cut: true }`, the ground replaced, heights below zero allowed), with
+`below` surfaces for stairs inside them (`player/walk-surfaces.js`). The
+sunken-ground mask (`coliseum-ground.js`) opens a hole in the ground for the
+Coliseum and every cut. Used by:
+- **Dr. Medicine Crow Center:** the paved deck 0.7 m up with four steps on
+  three sides, a paved slope to the north, and the sunken garden 4.0 m down
+  with its stair, hedges and planted parapet (LiDAR; no photograph reaches
+  into the pit).
+- **USC Village garage ramp** (`landmarks/sunken.js`): 13 m wide, falling
+  3.1 m westward to a level apron at the garage door, steel railings on three
+  sides, under the long open canopy (LiDAR; stop 307).
+
+**Raised ground.** Leavey Library's limestone terrace, 0.8 m up, with the
+porch flight, the east-end flight, cheek walls and parapets (LiDAR; stop 245).
+The Village canopy's posts are round cream columns.
+
+**USC Village** (`landmarks/village.js`, `survey/export_village.py`). The
+exporter now gives each upper-floor outline its measured roof height
+(`tops`): most wings are flat at 19-20 m and two (on McCarthy and Nemirovsky
+and Bohnett) stop a floor lower at about 16 m. They were all drawn to a
+21.3 m eave plus a 2.4 m roof (23.7 m). Each wing now divides its own height
+into whole floors under a low brownish-red tile band. From the photographs
+(stops 41, 159 and 188): the ground floor is brick, not pale stone, with
+broad pointed arches in cast-stone surrounds over a stone plinth and belt
+course; above, one white-framed window to a 3.6 m bay, not two. McCarthy's
+dining hall (stops 78 and 167), drawn before as a one-story deck, is now its
+own building: a brick hall with a steep slate-grey roof (eaves 7.6 m, ridge
+11.7 m), tall traceried pointed windows, a great window in each gable end
+between pinnacled buttresses, and lower aisles with 7.5 m parapets.
+
+**Heritage Hall** (stops 79 and 315): the arcade runs only across the
+recessed glass middle on the two long sides; the end blocks are plain salmon
+brick (no longer red) under the 3-4 m cantilever of the white roof. The
+arches stop below a solid band under the roof. The southern annex is a
+glass-fronted pavilion between brick end piers under a white fascia band.
+
+**BMO Stadium** (`landmarks/bmo.js`; stops 62, 271, 328): replaces a 23 m
+solid block. Grey board-formed concrete podium with pale buttresses and gates
+on the north plaza, dark upper concourse, dark seating sloping to the pitch,
+and the white canopy sloping from 19 m at its outer edge to 28 m over the
+front of the stands (LiDAR 14-23 m outside, 26-30 m inside). OpenStreetMap's
+separate grandstand record, which repeated the outline and z-fought with it,
+is absorbed (`LANDMARK_ABSORBED`).
+
+**Seaver Science Library** (stops 11, 42, 82): solid salmon brick masses with
+no windows on the outline's convex hull; between them, recessed glass ribbon
+bays under deep white sunshades and ledges.
+
+**Student Union pergola walk** (`landmarks/pergola.js`; stops 6, 228, 270):
+the vine-covered walk between the Union and Sample Hall, missing before.
+Brick piers with concrete caps about 3 m apart, grey beams along each side,
+arched ribs every 0.85 m up to a 3.95 m crown (LiDAR 3.7-4.0 m), a brick
+donor wall on the south side, planters on the north. It follows the mapped
+footpath at bearing 118; stop 6's own compass is about 18° off.
+
+**Shumway Fountain** (stop 129), drawn before from written descriptions: a
+brim-full round pool behind a 0.45 m rim broken by twelve square planter
+piers, a cone of seven shallow cascade steps, a broad bowl on a pedestal, and
+jets to about 4.5 m above the paving.
+
+**Tommy Trojan:** the pedestal is light grey granite, not cream limestone
+(stop 132). Proportions agree with the photograph.
+
+**Not done yet:** the Annenberg School entrance stair and light wells, the
+Student Union's west seating terrace detail, the Medicine Crow Center's
+centre handrail and paving grid, the Watt Hall garden stairs, Hahn Plaza's
+red brick paving pattern.
+
 ## Statue models
 
 **Source.** `source-assets/usc-models.glb` (21 MB, git-ignored, never
