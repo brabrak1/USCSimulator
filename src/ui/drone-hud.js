@@ -1,45 +1,44 @@
 // What drone mode shows on screen: a compact flight panel at the bottom left
 // (height above what is below, speed, the height limit) and short notices in
-// the prompt's place (no clear landing spot, for one), above the scooter message. Styled like the
-// scooter's panel (scooter-hud.js): dark glass, white text, gold keys.
-import { GOLD, CARDINAL, DRONE } from '../config.js';
+// the prompt's place, above the scooter message. Liquid glass like the scooter's panel (ui/glass.js).
+import { DRONE } from '../config.js';
+import { installGlass } from './glass.js';
 
 const CSS = `
-  .drone-panel { position: fixed; left: 14px; bottom: 14px; min-width: 150px; padding: 9px 12px 10px;
-    background: rgba(16,18,24,.7); border: 1px solid rgba(255,255,255,.18); border-left: 3px solid ${GOLD}; border-radius: 10px;
-    font: 600 13px system-ui, sans-serif; color: #fff; pointer-events: none; font-variant-numeric: tabular-nums; }
-  .drone-panel .title { font-size: 14px; letter-spacing: .03em; text-transform: uppercase; color: ${GOLD}; }
-  .drone-panel .alt { margin-top: 4px; font-size: 26px; font-weight: 700; line-height: 1.05; }
-  .drone-panel .alt small { font-size: 13px; font-weight: 600; opacity: .75; margin-left: 4px; }
-  .drone-panel .bar { position: relative; height: 5px; margin: 6px 0 2px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
-  .drone-panel .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: ${GOLD}; border-radius: 3px; }
-  .drone-panel .bar.top i { background: ${CARDINAL}; }
-  .drone-panel .line { font-size: 12px; opacity: .8; }
-  .drone-panel .keys { margin-top: 6px; font-size: 12px; opacity: .9; }
-  .drone-panel kbd, .drone-notice kbd { display: inline-block; min-width: 18px; padding: 1px 6px; margin: 0 1px; border-radius: 4px;
-    background: ${GOLD}; color: #1a1a1a; font: 700 13px system-ui, sans-serif; text-align: center; }
-  .drone-notice { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 40px)); padding: 8px 16px;
-    background: rgba(16,18,24,.78); border: 1px solid rgba(255,255,255,.2); border-bottom: 2px solid ${CARDINAL}; border-radius: 10px;
-    font: 600 14px system-ui, sans-serif; color: #fff; pointer-events: none; text-align: center; }
+  .drone-panel { position: fixed; left: 14px; bottom: 14px; width: 168px; box-sizing: border-box; padding: 11px 14px 12px;
+    border-radius: var(--glass-radius); pointer-events: none; font-variant-numeric: tabular-nums; }
+  .drone-panel .title { font-size: 12px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-gold); }
+  .drone-panel .alt { margin-top: 6px; font-size: 30px; font-weight: 650; line-height: 1; letter-spacing: -.01em; }
+  .drone-panel .alt small { font-size: 12px; font-weight: 600; color: var(--glass-text-soft); margin-left: 5px; }
+  .drone-panel .bar { position: relative; height: 4px; margin: 8px 0 4px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .drone-panel .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.75); border-radius: 2px; transition: background .3s; }
+  .drone-panel .bar.top i { background: var(--accent-cardinal); }
+  .drone-panel .line { font-size: 11.5px; color: var(--glass-text-soft); }
+  .drone-panel .keys { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); font-size: 12px; color: var(--glass-text-soft); line-height: 1.6; }
+  .drone-notice { order: 1; width: max-content; max-width: min(540px, 100%); padding: 9px 16px; white-space: normal;
+    border-radius: var(--glass-radius-small); font-size: 13.5px; text-align: center; line-height: 1.45; }
+  .drone-notice::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--accent-cardinal); vertical-align: 1px; }
 `;
 
-export function createDroneHud({ root }) {
+export function createDroneHud({ root, stack = root }) {
+  installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
   const panel = document.createElement('div');
-  panel.className = 'drone-panel';
+  panel.className = 'drone-panel hud-glass';
   panel.hidden = true;
   panel.innerHTML = `<div class="title">Drone</div>
     <div class="alt"><span class="a">0</span><small>m up</small></div>
     <div class="bar"><i></i></div>
     <div class="line"><span class="s">0.0</span> m/s · limit ${DRONE.ceiling} m</div>
-    <div class="keys"><kbd>E</kbd> <kbd>Q</kbd> up / down · <kbd>Tab</kbd> land</div>`;
+    <div class="keys"><div><kbd>E</kbd><kbd>Q</kbd> up / down</div><div><kbd>Tab</kbd> land</div></div>`;
   const notice = document.createElement('div');
-  notice.className = 'drone-notice';
+  notice.className = 'drone-notice hud-glass';
   notice.hidden = true;
   notice.setAttribute('role', 'status');
-  root.append(panel, notice);
+  root.append(panel);
+  stack.append(notice);
   const altText = panel.querySelector('.a'), speedText = panel.querySelector('.s'), bar = panel.querySelector('.bar'), fill = bar.firstElementChild;
   let clock = 0, until = 0;
 

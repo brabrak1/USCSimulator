@@ -148,12 +148,14 @@ export function createWalkControls(camera, domElement, character) {
 
   // Start walking at a spot. facing: yaw in radians (0 = north).
   // capture: also grab the pointer (only works right after a click or key press).
-  // from: the height to look down from (a landing drone: the spot spawn.js found), else the highest surface there
-  function enter(x, z, facing = yaw, capture = true, from = Infinity) {
+  // from: the height to look down from (a landing drone: the spot spawn.js found), else the highest surface there.
+  // view: the pitch to look at (a landing drone hands over its own), else the usual one
+  function enter(x, z, facing = yaw, capture = true, from = Infinity, view = null) {
     enabled = true;
-    mover.teleport(x, z, from); // nudged out of any wall, standing on whatever is there
+    mover.teleport(x, z, from); // nudged out of any wall, standing on whatever is there (and still: no speed carried in)
     yaw = facing;
-    pitch = firstPerson ? 0 : DEFAULT_PITCH;
+    pitch = view?.pitch ?? (firstPerson ? 0 : DEFAULT_PITCH);
+    clampPitch();
     heading = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // body faces where the camera faces
     follow.reset(player.y);
     wasPressed('jump'); // a Space press from before does not count

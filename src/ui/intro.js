@@ -1,6 +1,7 @@
 // Drives the loading screen and intro menu whose HTML and CSS live in
 // index.html (so they show before this code has even arrived).
-// States, set as data-state on #intro: loading, error, menu, leaving, gone.
+// States, set as data-state on #intro: loading, error, menu, covered, leaving, gone.
+// covered: the menu has gone and the dark fade covers the view (on the way to the starting map).
 import { CREDITS } from '../credits.js';
 
 export function createIntro({ onExplore, onRetry, onPauseChange }) {
@@ -77,6 +78,16 @@ export function createIntro({ onExplore, onRetry, onPauseChange }) {
       fade.style.opacity = '0';
     },
     setFade(amount) { fade.style.transitionDuration = '0s'; fade.style.opacity = String(amount); },
+    // On to the starting map: the menu fades out as the view darkens. Resolves when dark.
+    cover(seconds) {
+      controls.hidden = true;
+      fade.style.transitionDuration = `${seconds}s`;
+      setState('covered');
+      return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    },
+    // Removed at once (the starting map now covers everything): the opening screen is never seen again
+    dismiss() { controls.hidden = true; setState('gone'); },
+    get state() { return root.dataset.state; },
     // Leaving for exploration: everything fades away, then is removed entirely
     leave(seconds) {
       controls.hidden = true;

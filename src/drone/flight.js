@@ -105,6 +105,8 @@ export function createFlight(world, settings = DRONE) {
 
   return {
     state: s, place, step, floorAt,
+    // The highest its middle may be at (x, z), starting from height y: under anything overhead and the height limit
+    roomAbove: (x, z, y) => Math.min(settings.ceiling, ceilingAt(x, z, y + half - EPS) - half - EPS),
     get altitude() { return s.y - half - s.floor; }, // meters of air under it
     get speed() { return Math.hypot(s.vx, s.vz); },
   };

@@ -18,7 +18,7 @@ const PARKED_LEAN = -0.09; // radians it leans onto its kickstand (to the left) 
 export function createScooter({ scene, lighting, hud, walkControls, busy = () => false }) {
   const world = { collision: null, surfaces: null, bounds: BOUNDS };
   const ride = createScooterRide(world);
-  const ui = createScooterHud({ root: hud.root, modes: SCOOTER.modes });
+  const ui = createScooterHud({ root: hud.root, stack: hud.stack, modes: SCOOTER.modes });
   let model = null, appear = 1, lastX = 0, lastZ = 0, summoned = false;
 
   function ensureModel() {

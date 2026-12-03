@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { axis, isHeld } from '../controls/input.js';
 import { createFlight } from './flight.js';
 import { createDroneModel } from './model.js';
-import { createFollowCamera, PIVOT_HEIGHT } from '../controls/follow-camera.js';
+import { createFollowCamera, PIVOT_HEIGHT, CAMERA_DISTANCE } from '../controls/follow-camera.js';
 import { createDroneHud } from '../ui/drone-hud.js';
 import { DRONE, EYE_HEIGHT, GOLD } from '../config.js';
 import { BOUNDS } from '../projection.js';
@@ -23,13 +23,18 @@ const VANISH = 0.5; // seconds of the person growing back after landing
 const CHEST = 1.0; // the drone appears this far above the player's feet
 const ease = (t) => t * t * (3 - 2 * t);
 const angleTo = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const lerp = (a, b, k) => a + (b - a) * k;
+// The walker's own pitch limits (walk-controls.js), which the view eases into while landing
+const walkerPitch = (p, firstPerson) => (firstPerson ? THREE.MathUtils.clamp(p, -1.5, 1.5) : THREE.MathUtils.clamp(p, -0.3, 1.3));
+// Where the camera looks from, below the drone's middle: flying (third person, first person), and once landed (the walker's feet)
+const AIM = { third: PIVOT_HEIGHT - 0.3, first: EYE_HEIGHT + 0.06, landed: CHEST };
 
 export function createDrone({ scene, lighting, camera, domElement, character, hud }) {
   const world = { collision: null, surfaces: null, bounds: BOUNDS, people: null };
   const flight = createFlight(world);
   const s = flight.state;
   const follow = createFollowCamera(camera, { distance: CAMERA_BACK });
-  const ui = createDroneHud({ root: hud.root });
+  const ui = createDroneHud({ root: hud.root, stack: hud.stack });
   let model = null, ring = null;
   let phase = null; // null (a walker), 'rising', 'flying', 'landing', 'vanish'
   let t = 0, from = null, to = null, landed = null;
@@ -37,7 +42,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
   let heading = 0, tiltPitch = 0, tiltRoll = 0, scripted = null;
 
   domElement.ownerDocument.addEventListener('mousemove', (event) => {
-    if (!phase || document.pointerLockElement !== domElement) return;
+    if (!phase || phase === 'vanish' || document.pointerLockElement !== domElement) return; // vanishing: the walker looks again
     yaw -= event.movementX * LOOK_SENSITIVITY;
     pitch = clampPitch(pitch + event.movementY * LOOK_SENSITIVITY);
   });
@@ -70,22 +75,30 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     heading = yaw + Math.PI;
     from = { x: player.x, y: player.y, z: player.z };
     flight.place(player.x, player.y + CHEST, player.z);
-    to = { y: Math.min(DRONE.ceiling, s.y + (DRONE.takeOff - CHEST)) };
+    // Up to head height, but never into anything overhead (an arcade's roof, a deck)
+    to = { y: Math.max(s.y, Math.min(s.y + (DRONE.takeOff - CHEST), flight.roomAbove(s.x, s.z, s.y))) };
     phase = 'rising'; t = 0; landed = null;
     model.group.visible = true;
-    follow.reset(s.y - PIVOT_HEIGHT);
+    follow.setDistance(CAMERA_BACK);
+    follow.reset(s.y - aimOffset());
     show(0);
   }
 
   // Back to a walker at `spot` ({ x, y, z } from spawn.js); onLanded(spot) is called once the drone is down
+  // The glide: across first (at its own height, which spawn.js found clear), then straight down (also clear);
+  // the drone's speed is dropped, and the camera eases into the walker's framing so nothing jumps at the end.
   function land(spot, onLanded) {
     if (phase !== 'flying') return false;
     phase = 'landing'; t = 0;
-    from = { x: s.x, y: s.y, z: s.z };
-    to = { x: spot.x, y: spot.y + CHEST, z: spot.z, time: THREE.MathUtils.clamp(Math.hypot(spot.x - s.x, spot.y + CHEST - s.y, spot.z - s.z) / 9, 0.5, 2.6) };
+    s.vx = s.vy = s.vz = 0;
+    from = { x: s.x, y: s.y, z: s.z, pitch, aim: aimOffset(), distance: follow.distance };
+    const across = Math.hypot(spot.x - s.x, spot.z - s.z), down = Math.abs(spot.y + CHEST - s.y);
+    to = { x: spot.x, y: spot.y + CHEST, z: spot.z, pitch: walkerPitch(pitch, firstPerson), time: THREE.MathUtils.clamp(across / 6 + down / 14, 0.6, 3.2), across: across > 0.05 ? 0.35 : 0 };
     landed = { spot, onLanded };
     return true;
   }
+  // How far below the drone's middle the camera's target (the walker's feet) is
+  function aimOffset() { return firstPerson ? AIM.first : AIM.third; }
 
   // One frame. paused: help is open (everything holds still)
   function update(dt, { paused = false } = {}) {
@@ -104,9 +117,14 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
       const input = scripted ?? { forward: axis('back', 'forward'), right: axis('left', 'right'), up: axis('descend', 'ascend'), fast: isHeld('sprint') };
       flight.step(dt, input, yaw);
     } else if (phase === 'landing') {
-      const k = Math.min(1, t / to.time), e = ease(k);
-      s.x = from.x + (to.x - from.x) * e; s.y = from.y + (to.y - from.y) * e; s.z = from.z + (to.z - from.z) * e;
+      const k = Math.min(1, t / to.time);
+      // Across in the first part (if snapped to one side), down over the rest; both start and end at rest
+      const h = to.across ? ease(Math.min(1, k / to.across)) : 1, v = ease(to.across ? Math.max(0, (k - to.across * 0.6) / (1 - to.across * 0.6)) : k);
+      s.x = lerp(from.x, to.x, h); s.z = lerp(from.z, to.z, h); s.y = lerp(from.y, to.y, v);
       s.vx = s.vy = s.vz = 0;
+      const e = ease(k);
+      pitch = lerp(from.pitch, to.pitch, e);
+      if (!firstPerson) follow.setDistance(lerp(from.distance, CAMERA_DISTANCE, e));
       if (k >= 1) {
         phase = 'vanish'; t = 0;
         const { spot, onLanded } = landed;
@@ -138,7 +156,12 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     model.setTilt(tiltPitch, tiltRoll);
     model.spin(dt, 30 + Math.hypot(s.vx, s.vz) * 1.5 + Math.max(0, s.vy) * 3);
     // The camera: behind and a little above, or (first person) under the nose looking out
-    const target = firstPerson ? { x: s.x, y: s.y - EYE_HEIGHT - 0.06, z: s.z } : { x: s.x, y: s.y - PIVOT_HEIGHT + 0.3, z: s.z };
+    // While landing, the target eases down to where the walker's feet will be, so the walker's camera takes over in place
+    const aim = phase === 'landing' ? lerp(from.aim, AIM.landed, ease(Math.min(1, t / to.time))) : aimOffset();
+    const target = { x: s.x, y: s.y - aim, z: s.z };
+    // Landing: the glide is already smooth, so the camera follows it exactly (no lag in height or distance),
+    // ending precisely where the walker's camera starts
+    if (phase === 'landing') follow.reset(target.y);
     const hide = follow.update(dt, target, { yaw, pitch, firstPerson }, world);
     if (phase !== 'rising' || t > RISE * 0.5) model.group.visible = !hide;
     ui.update(dt, phase === 'flying' || phase === 'rising' ? { altitude: flight.altitude, height: s.y, speed: flight.speed, ceiling: s.y >= DRONE.ceiling - 0.05 } : null);
@@ -148,7 +171,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     start, land, update,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     setPeople(fn) { world.people = fn; }, // see flight.js
-    toggleFirstPerson() { firstPerson = !firstPerson; follow.reset(s.y - PIVOT_HEIGHT); pitch = clampPitch(pitch); },
+    toggleFirstPerson() { if (phase !== 'flying') return; firstPerson = !firstPerson; follow.reset(s.y - aimOffset()); pitch = clampPitch(pitch); },
     notify: (text, seconds) => ui.notify(text, seconds),
     get active() { return phase !== null; }, // a drone (taking off, flying, landing)
     get flying() { return phase === 'flying'; }, // under the player's control
@@ -162,5 +185,6 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     // For automated checks: steer directly ({ forward, right, up, fast }) or null to hand back the keyboard; turn the view
     drive(input) { scripted = input; },
     look(nextYaw, nextPitch = pitch) { yaw = nextYaw; pitch = clampPitch(nextPitch); },
+    get cameraDistance() { return follow.distance; },
   };
 }

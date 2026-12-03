@@ -19,7 +19,7 @@ export function createDebug(app) {
     // Drone mode (src/drone/): __debug.drone.phase, .altitude, .ui.panelText; enterDrone(), landDrone()
     drone: app.drone, enterDrone: app.enterDrone, landDrone: app.landDrone, toggleMode: app.toggleMode,
     // The starting map and the spawn finder: __debug.chooseStart(x, z) is a click at a world point
-    startMap: app.startMap, get spawn() { return app.spawn; }, chooseStart: app.chooseStart,
+    startMap: app.startMap, get spawn() { return app.spawn; }, chooseStart: app.chooseStart, deployment: app.deployment, intro: app.intro,
     restartStudents: app.restartStudents, // __debug.restartStudents(250) or ('stress'): a new population of that size
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown

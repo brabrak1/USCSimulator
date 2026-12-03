@@ -40,7 +40,7 @@ Everything works with a laptop keyboard and trackpad. Phones and tablets are not
 - **Pointing** at the map shows what is there and whether you can start there.
 - **Clicking** open ground starts you there at once, standing, facing the longest clear view; the map fades away into the campus. A spot inside a building, in water, against a wall or on a piece of furniture moves to the nearest open ground within 3 m. Farther than that, or outside the playable area, a message says why and you choose again.
 
-The **Press B for electric scooter** message's 45 seconds start once you are standing on campus.
+After the click the map stays up until the campus has been drawn at your spot, then fades straight into play; the opening menu is not seen again. The **Press B for electric scooter** message's 45 seconds start once you are standing on campus and in control.
 
 ## Drone
 
@@ -52,7 +52,7 @@ The **Press B for electric scooter** message's 45 seconds start once you are sta
 | E / Q | Climb and descend (4 m/s; 9 m/s with Shift). As a drone, E only climbs: it never gets on the scooter or talks to a student. |
 | Mouse | Look around (click first to capture the pointer). |
 | V | Third person (behind the drone) or first person (its camera). |
-| Tab | Land: the drone settles onto safe ground below it (or within 3 m) and you grow back. Over a roof, water, or the edge of the map it stays a drone and says why. |
+| Tab | Land: the drone settles onto safe ground below it (or within 3 m, with nothing in the way) and you grow back, standing still where it came down, the camera carrying on from the drone's. Over a roof, water, someone standing, or under an overhang it stays a drone and says why. Pressed during a take-off or landing, Tab is done once that finishes. |
 | B | Lands, then summons the scooter beside you. |
 
 Walls and buildings stop the drone at its own height; high enough, it passes over them. It never goes below what is under it (ground, a terrace, a roof), never through anything overhead, never higher than 120 m, and never off the map. Flying below head height it goes round students, not through them. A panel at the bottom left shows the height above what is below, the speed, and the 120 m limit. The corner map widens while flying, and place names are announced only when flying low.
@@ -123,6 +123,9 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run check-time` | Runs only the clock, day/night, and place-name checks |
 | `npm run check-exteriors` | Runs only the checks that the rebuilt building exteriors are solid and open roofs are open |
 | `npm run check-scooter` | Runs only the electric scooter checks (speeds, braking, walls, stairs, summoning), with a summary |
+| `npm run check-drone` | Runs only the drone, landing, and starting-spot checks, with a summary |
+| `npm run check-deploy` | Runs only the start-of-play checks (the order of the transition from the starting map, no return of the opening screen) |
+| `npm run check-browser` | Plays the real game in headless Chrome: the start of play frame by frame (also with the CPU slowed six times) and the drone landing in many places. Needs `npm run dev` running and [Playwright](https://playwright.dev) (set `PLAYWRIGHT_DIR` to a folder whose `node_modules` has it); not part of `npm run check` |
 
 Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus (`?students=new` shows every clothing option added in Phase 17, `?students=campus&n=150` the first 150 campus students themselves, with sitting, studying, eating, and phone poses), `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=60` runs it at a campus minute per real second, and `?npc=0` turns off the campus students (`?npc=250` sets how many, up to 600; `?npc=off`, `light`, `medium`, `default`, and `stress` are presets of 0, 100, 200, 400, and 600; 600 is a stress setting for testing).
 

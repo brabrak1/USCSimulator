@@ -1,6 +1,7 @@
 // On-screen interface: mode button, help overlay, hints, and attribution.
 import { CREDITS } from '../credits.js';
 import { CARDINAL, GOLD } from '../config.js';
+import { installGlass } from './glass.js';
 
 const HELP_HTML = `
   <h1>USC Simulator</h1>
@@ -41,22 +42,45 @@ const HELP_HTML = `
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 
+// The hint line's keys as keycaps: 'W A S D', 'E / Q', 'Space', 'Tab', 'H' (a key only where it stands alone)
+const KEY_NAMES = /\b(W A S D|[WEAQ] \/ [SQD]|Space|Tab|Esc|[A-Z])\b(?![a-z'])/g;
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function hintHtml(text) {
+  // Each phrase stays on one line when the hint wraps (a narrow window); the dots go between phrases
+  return text.split(/\s+·\s+/).map((part) => `<span class="phrase">${escapeHtml(part).replace(KEY_NAMES, (keys) =>
+    keys.split(' ').map((k) => (k === '/' ? '/' : `<kbd>${k}</kbd>`)).join(keys.includes('/') ? ' ' : ''))}</span>`).join('<span class="sep"></span>');
+}
+
 const CSS = `
   .hud { font: 14px system-ui, sans-serif; color: #fff; user-select: none; }
   .hud-corner { position: fixed; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 4; }
   .hud-corner .row { display: flex; gap: 8px; align-items: center; }
-  .hud-button { padding: 8px 14px; border: 0; border-radius: 6px;
-    background: ${CARDINAL}; color: ${GOLD}; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-  .hud-clock { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
-    background: rgba(16,18,24,.62); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; font: 600 14px system-ui, sans-serif;
+  .hud-button { padding: 7px 14px 7px 12px; border-radius: 999px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .hud-button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-cardinal); box-shadow: 0 0 5px color-mix(in srgb, var(--accent-cardinal) 60%, transparent); }
+  .hud-clock { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border-radius: 999px; font-size: 13.5px;
     font-variant-numeric: tabular-nums; letter-spacing: .02em; pointer-events: none; }
-  .hud-clock i { width: 10px; height: 10px; border-radius: 50%; background: ${GOLD}; box-shadow: 0 0 6px rgba(255,204,0,.7); transition: background 1s, box-shadow 1s; }
-  .hud-clock.night i { background: #C9D6FF; box-shadow: 0 0 6px rgba(190,205,255,.8); }
+  .hud-clock i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 6px color-mix(in srgb, var(--accent-gold) 60%, transparent); transition: background 1s, box-shadow 1s; }
+  .hud-clock.night i { background: #C9D6FF; box-shadow: 0 0 6px rgba(190,205,255,.7); }
   .hud-credits { position: fixed; right: 8px; bottom: 6px; font-size: 11px; background: rgba(255,255,255,.7);
     padding: 2px 6px; border-radius: 3px; }
   .hud-credits a, .hud-credits span { color: #333; text-decoration: none; }
-  .hud-hint { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 8px 14px;
-    background: rgba(0,0,0,.6); border-radius: 6px; pointer-events: none; }
+  /* Bottom middle: the hint, the scooter's prompt and message, the drone's notices, stacked (never overlapping) */
+  .hud-stack { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+    display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; z-index: 3; }
+  .hud-stack > * { max-width: 100%; box-sizing: border-box; }
+  .hud-hint { order: 4; padding: 7px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; color: var(--glass-text); }
+  .hud-hint .phrase { white-space: nowrap; }
+  .hud-hint .sep { display: inline-block; width: 3px; height: 3px; margin: 0 9px; border-radius: 50%; background: rgba(255,255,255,.45); vertical-align: 3px; }
+  /* Narrower windows: the stack keeps clear of the bottom-left panel (and the credits), wrapping as needed */
+  @media (max-width: 880px) {
+    .hud-stack { max-width: calc(100vw - 404px); }
+    .hud-stack > * { white-space: normal !important; text-align: center; }
+    .hud-hint { border-radius: var(--glass-radius-small); line-height: 1.7; }
+  }
+  @media (max-width: 700px) {
+    .hud-stack { bottom: 156px; max-width: calc(100vw - 32px); }
+    .hud-credits { left: 196px; text-align: right; font-size: 10px; } /* beside the bottom-left panel, not under it */
+  }
   .hud-help { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: rgba(0,0,0,.45); z-index: 10; }
   .hud-help .panel { background: rgba(20,20,24,.92); border-top: 4px solid ${GOLD}; border-radius: 10px;
@@ -72,6 +96,7 @@ const CSS = `
 `;
 
 export function createHud({ onToggleMode, onHelpChange = () => {} }) {
+  installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -90,7 +115,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
 
   // Mode button
   const button = document.createElement('button');
-  button.className = 'hud-button';
+  button.className = 'hud-button hud-glass hud-glass-button';
   button.addEventListener('click', () => {
     button.blur(); // so later key presses don't re-click the button
     onToggleMode();
@@ -99,7 +124,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
 
   // Campus clock: small, top left, on its own dark pill so it reads by day and by night
   const clock = document.createElement('div');
-  clock.className = 'hud-clock';
+  clock.className = 'hud-clock hud-glass';
   clock.setAttribute('aria-label', 'Campus time');
   clock.innerHTML = '<i></i><span></span>';
   row.prepend(clock);
@@ -118,10 +143,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
   root.appendChild(credits);
 
   // One-line hint at the bottom
+  let hintText = '';
   const hint = document.createElement('div');
-  hint.className = 'hud-hint';
+  hint.className = 'hud-hint hud-glass';
   hint.hidden = true;
-  root.appendChild(hint);
+  const stack = document.createElement('div');
+  stack.className = 'hud-stack';
+  stack.appendChild(hint);
+  root.appendChild(stack);
 
   // Help overlay: shown on load and on H
   const help = document.createElement('div');
@@ -147,10 +176,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
       clock.classList.toggle('night', night);
     },
     root,
+    stack, // the bottom-middle stack (scooter-hud.js and drone-hud.js add to it)
     // Where the corner map goes: above the clock and the mode button, top right
     mountMap(element) { corner.prepend(element); },
+    // text: 'Click to look around  ·  W A S D to move  ·  …': keys are shown as keycaps, the dots as quiet separators
     setHint(text) {
-      hint.textContent = text || '';
+      if (text === hintText) return;
+      hintText = text || '';
+      hint.innerHTML = hintHtml(hintText);
       hint.hidden = !text;
     },
     // Adds an attribution line, e.g. for an outside 3D model once it has loaded

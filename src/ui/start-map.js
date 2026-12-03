@@ -14,6 +14,15 @@ const DRAG = 5; // pixels a press must move to count as a drag, not a click
 const MIN_SCALE = 0.12, MAX_SCALE = 6; // pixels per meter
 const ROOM = 900; // meters round the playable area the map may be moved to
 
+// Resolves once the element's opacity has actually reached `target` (the fade may run late on a busy page:
+// waiting on the real opacity, not a timer, means nothing is uncovered before the cover is complete)
+function opacityReached(element, target) {
+  return new Promise((resolve) => {
+    const look = () => (Math.abs(parseFloat(getComputedStyle(element).opacity) - target) < 0.001 ? resolve() : requestAnimationFrame(look));
+    requestAnimationFrame(look);
+  });
+}
+
 const CSS = `
   .start-map { position: fixed; inset: 0; z-index: 20; background: ${COLORS.ground}; opacity: 0; transition: opacity .45s ease;
     font-family: system-ui, sans-serif; color: #F7EFE4; user-select: none; }
@@ -295,7 +304,7 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
     if (!spot.ok) { say(spot.message); return; }
     chosen = spot; busy = true; tip.hidden = true; toast.hidden = true;
     redraw();
-    setTimeout(() => onChoose(spot), 320); // a moment to see the pin land
+    onChoose(spot); // the map stays up (with the pin) until the world behind it is ready (main.js, deploy.js)
   }
 
   function say(text) {
@@ -309,21 +318,27 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
   return {
     // The map data and names (from surroundings.js), whenever they are ready
     setData(nextFeatures, nextLabels) { features = nextFeatures; labels = nextLabels; loading.hidden = true; widths.clear(); redraw(); },
-    show() {
+    // Fades in; resolves once it covers the whole screen
+    show(seconds = 0.45) {
       root.hidden = false; open = true; chosen = null; busy = false; hover = null; tip.hidden = true; toast.hidden = true;
+      root.style.transitionDuration = `${seconds}s`;
       resize(); fit();
       requestAnimationFrame(() => root.classList.add('on'));
       canvas.focus({ preventScroll: true });
+      return opacityReached(root, 1);
     },
+    // A deployment failed: the map is usable again, with a message
+    release(message) { busy = false; chosen = null; redraw(); if (message) say(message); },
     // Fades away; resolves when gone
     hide(seconds = 0.45) {
       root.style.transitionDuration = `${seconds}s`;
       root.classList.remove('on');
-      return new Promise((resolve) => setTimeout(() => { root.hidden = true; open = false; resolve(); }, seconds * 1000));
+      return opacityReached(root, 0).then(() => { root.hidden = true; open = false; });
     },
     choose, // for automated checks: as a click at a world point
     say,
     get open() { return open; },
+    get busy() { return busy; },
     get ready() { return !!features; },
     get toastText() { return toast.hidden ? '' : toast.textContent; },
     get view() { return { cx, cz, scale, width, height }; },

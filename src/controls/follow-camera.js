@@ -68,5 +68,8 @@ export function createFollowCamera(camera, { distance: farthest = CAMERA_DISTANC
   return {
     update,
     reset(y = 0) { distance = farthest; baseY = y; },
+    // How far back the third-person camera stays (the drone's camera eases to the walker's while landing)
+    setDistance(d) { farthest = d; },
+    get distance() { return distance; },
   };
 }

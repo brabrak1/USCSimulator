@@ -2,8 +2,9 @@
 // exactly one state, and each state has one thing steering the camera:
 //   loading     the loading screen is up; nothing is drawn for the visitor
 //   intro       the camera tour plays behind the menu (tour.js steers)
+//   transition  from the menu to the starting map (nothing steers)
 //   choosing    the starting map asks where to begin (ui/start-map.js; nothing steers)
-//   transition  fading from the starting map into exploration (nothing steers)
+//   deploying   the player is put down at the chosen spot behind the map, which then fades away (deploy.js)
 //   exploring   walk mode or drone mode (walk-controls.js or drone/drone.js steers)
 //   error       loading failed; the visitor can retry
 import * as THREE from 'three';
@@ -31,6 +32,7 @@ import { createSpawnFinder, messageFor } from './spawn.js';
 import { createStartMap } from './ui/start-map.js';
 import { buildStartLabels, cleanName } from './start-map-labels.js';
 import { buildMinimapFeatures } from './minimap-features.js';
+import { createDeployment } from './deploy.js';
 import { BOUNDS, project } from './projection.js';
 
 const query = new URLSearchParams(window.location.search);
@@ -104,6 +106,8 @@ const surroundings = createSurroundings({ hud });
 let spawn = null; // made once the campus has loaded; remade with the water once the map files are read
 let placeNames = new Map(); // building id -> its readable name
 const nameOf = (id) => placeNames.get(id) ?? null;
+// Someone standing at (x, z) (a student, outdoors): nobody is put down on top of them
+const someoneAt = (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 0.65);
 const startMap = createStartMap({
   bounds: BOUNDS,
   check: (x, z) => (spawn ? spawn.find(x, z) : { ok: false, why: 'blocked', message: 'The campus is still loading.' }),
@@ -138,7 +142,7 @@ function inRing(ring, x, z) {
 // Called when a campus has loaded: the finder now, the map's drawing and names when the map files are read
 function prepareStart(loaded) {
   const world = { collision: loaded.collision, surfaces: loaded.surfaces, bounds: BOUNDS };
-  spawn = createSpawnFinder(world, { nameOf });
+  spawn = createSpawnFinder(world, { nameOf, people: someoneAt });
   surroundings.ready.then((data) => {
     if (campus !== loaded) return;
     if (!data) { // the map files could not be read: the buildings alone, no names
@@ -151,7 +155,7 @@ function prepareStart(loaded) {
       size: p.circle ? Math.PI * p.circle.radius ** 2 : ringArea(p.ring),
       contains: p.circle ? (x, z) => Math.hypot(x - p.circle.x, z - p.circle.z) < p.circle.radius : (x, z) => inRing(p.ring, x, z),
     })).sort((a, b) => a.size - b.size); // the most particular (smallest) area that holds the point names it
-    spawn = createSpawnFinder(world, { water: waterRings(data.mapFiles['water.geojson'] ?? []), nameOf });
+    spawn = createSpawnFinder(world, { water: waterRings(data.mapFiles['water.geojson'] ?? []), nameOf, people: someoneAt });
     startMap.setData(data.features, buildStartLabels({ places: data.places, outlines: loaded.buildingOutlines, mapFiles: data.mapFiles }));
   });
 }
@@ -181,7 +185,7 @@ function setCameraNear(near) {
 }
 
 function drawFrame() {
-  lighting.update(state === 'exploring' && mode === 'walk' ? 450 : shadowReachFor(camera.position.y));
+  lighting.update((state === 'exploring' || state === 'deploying') && mode === 'walk' ? 450 : shadowReachFor(camera.position.y));
   if (state === 'choosing') return; // the starting map covers the view: nothing to draw
   renderer.render(scene, camera);
 }
@@ -264,10 +268,10 @@ function summonScooter() {
 
 // ---------- exploring ----------
 // Walking (or riding) at a spot. facing: a yaw; from: the height to stand at (a landing), else the highest ground there
-function enterWalk(x, z, facing, { capture = true, from = Infinity } = {}) {
+function enterWalk(x, z, facing, { capture = true, from = Infinity, pitch = null } = {}) {
   mode = 'walk';
   setCameraNear(WALK_NEAR);
-  walkControls.enter(x, z, facing, capture && document.pointerLockElement !== canvas, from);
+  walkControls.enter(x, z, facing, capture && document.pointerLockElement !== canvas, from, pitch === null ? null : { pitch });
   surroundings.minimap?.setZoom(walkControls.riding ? 'bike' : 'walk');
   hud.setMode('walk');
   updateHint();
@@ -291,7 +295,8 @@ function enterDrone() {
 function landDrone() {
   if (!drone.flying || !spawn) return false;
   const { x, z } = drone.position;
-  const spot = spawn.find(x, z, { from: drone.underside, reach: DRONE.landingReach });
+  // Good ground right below, or within DRONE.landingReach, with nothing between it and the drone (spawn.js)
+  const spot = spawn.landing(x, z, { underside: drone.underside, reach: DRONE.landingReach });
   if (!spot.ok) {
     drone.notify(landingMessage(spot));
     summonOnLanding = false;
@@ -299,8 +304,8 @@ function landDrone() {
   }
   drone.land(spot, (at) => {
     if (drone.firstPerson !== walkControls.firstPerson) walkControls.toggleFirstPerson(); // the view carries over
-    enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05 });
-    walkControls.look(drone.yaw, walkControls.firstPerson ? Math.min(drone.pitch, 0.6) : THREE.MathUtils.clamp(drone.pitch, 0.1, 0.9));
+    // Standing still at the spot (no speed carried over), looking where the drone looked, the camera where the drone's ended
+    enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05, pitch: drone.pitch });
     if (summonOnLanding) { summonOnLanding = false; scooter.summon(); }
   });
   updateHint();
@@ -310,13 +315,23 @@ function landingMessage(spot) {
   if (spot.why === 'outside') return 'No landing here: this is the edge of the campus. Fly back in, then press <kbd>Tab</kbd>.';
   if (spot.why === 'water') return 'No landing on water. Fly over dry ground, then press <kbd>Tab</kbd>.';
   if (spot.why === 'building') return `No safe ground below${spot.name ? ` (over ${escapeHtml(spot.name)})` : ''}. Fly over a path, lawn or plaza, then press <kbd>Tab</kbd>.`;
+  if (spot.why === 'covered') return 'Something overhead is between the drone and the ground. Fly out into the open, then press <kbd>Tab</kbd>.';
+  if (spot.why === 'people') return 'Someone is standing below. Move a little, then press <kbd>Tab</kbd>.';
   return 'No room to land here. Fly over open ground, then press <kbd>Tab</kbd>.';
 }
 const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// Tab. In the middle of a change (taking off, landing, growing back) it is remembered and done once the change ends.
+let toggleWanted = false;
 function toggleMode() {
-  if (mode === 'drone') landDrone();
-  else if (!drone.active) enterDrone(); // a drone still settling into a walker finishes first
+  if (mode === 'drone' && drone.flying) landDrone();
+  else if (mode === 'walk' && !drone.active) enterDrone();
+  else toggleWanted = !toggleWanted; // a second Tab during the change cancels the first
+}
+// Every frame: a Tab remembered from the middle of a change
+function settleToggle() {
+  if (!toggleWanted || hud.helpOpen) return;
+  if ((mode === 'drone' && drone.flying) || (mode === 'walk' && !drone.active)) { toggleWanted = false; toggleMode(); }
 }
 
 function updateHint() {
@@ -334,35 +349,54 @@ document.addEventListener('pointerlockchange', () => {
   updateHint();
 });
 
-// "Explore campus": fade to dark, then the starting map asks where to begin. Accepted once.
+// "Explore campus": the menu fades out as the view darkens, the starting map fades in over the dark, and
+// once it covers the screen the opening screen is removed for good (so it can never show through later).
 async function startExploring() {
   if (state !== 'intro') return;
   state = 'transition';
-  await intro.fadeOut(reducedMotion ? 0.01 : 0.35);
+  await intro.cover(reducedMotion ? 0.01 : 0.35);
   tour.stop();
   state = 'choosing';
-  startMap.show();
+  mapCovers = startMap.show(reducedMotion ? 0.01 : 0.45).then(() => intro.dismiss());
 }
+let mapCovers = null; // resolves once the starting map covers the screen and the opening screen is gone
 
-// A spot chosen on the starting map ({ x, y, z } from spawn.js): the player is put down there, and the map fades away
-async function beginAt(spot) {
-  if (state !== 'choosing') return;
-  state = 'transition';
-  enterWalk(spot.x, spot.z, spawn.facing(spot.x, spot.z, spot.y), { capture: false, from: spot.y + 0.05 });
-  campus.trees?.regroup(camera.position);
-  students.show(); // they first appear behind the fade
-  drawFrame();
-  await startMap.hide(reducedMotion ? 0.01 : 0.35);
-  await intro.leave(reducedMotion ? 0.01 : 0.7);
-  hud.setVisible(true);
-  lastFrame = performance.now(); // no time jump on the first exploring frame
-  exploredFor = 0; // the "Press B" message's time starts now, with the player on the ground
-  state = 'exploring';
-  clock.resume('screen'); // campus time starts now
-  updateHint();
-  canvas.tabIndex = -1;
-  canvas.focus({ preventScroll: true }); // keys now go to the campus, not a hidden button
-}
+// A spot chosen on the starting map ({ x, y, z } from spawn.js): see deploy.js for the order of things.
+// The starting map covers the screen until the world behind it has been drawn at the spot.
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const deployment = createDeployment({
+  place(spot) {
+    if (state !== 'choosing' || !spawn) throw new Error('not choosing');
+    state = 'deploying';
+    enterWalk(spot.x, spot.z, spawn.facing(spot.x, spot.z, spot.y), { capture: false, from: spot.y + 0.05 });
+    campus.grass?.prepare(spot.x, spot.z); // the lawns round the spot, built now rather than in the first frames of play
+    campus.trees?.regroup(camera.position);
+    students.show(); // they first appear behind the cover
+  },
+  // Chosen while the map was still fading in: wait until it covers the screen (and the opening screen is gone).
+  // Then two frames drawn at the spot (the render loop draws while deploying), so the first thing seen is the new place.
+  async settle() { await mapCovers; await nextFrame(); await nextFrame(); },
+  async reveal() {
+    hud.setVisible(true); // under the map, fading in with the world
+    await startMap.hide(reducedMotion ? 0.01 : 0.5);
+  },
+  begin() {
+    lastFrame = performance.now(); // no time jump on the first exploring frame
+    exploredFor = 0; // the "Press B" message's time starts now, with the player on the ground and in control
+    state = 'exploring';
+    clock.resume('screen'); // campus time starts now
+    updateHint();
+    canvas.tabIndex = -1;
+    canvas.focus({ preventScroll: true }); // keys now go to the campus, not a hidden button
+  },
+  fail(error) {
+    console.warn('Starting there failed; choose again.', error);
+    hud.setVisible(false);
+    if (state === 'deploying') state = 'choosing';
+    startMap.release('Something went wrong starting there. Choose a spot again.');
+  },
+});
+function beginAt(spot) { return deployment.deploy(spot); }
 
 // Click to capture the pointer (looking around on foot and as a drone)
 canvas.addEventListener('click', () => {
@@ -428,6 +462,7 @@ renderer.setAnimationLoop(() => {
       walkControls.update(dt, { paused: hud.helpOpen });
       drone.update(dt, { paused: hud.helpOpen }); // the drone settling into the walker after a landing
     }
+    settleToggle();
     exploredFor += dt;
     const scooterView = scooter.update(dt, { walking: mode === 'walk', paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce });
     if (walkControls.riding !== wasRiding) { // e.g. Space jumped off
@@ -449,7 +484,7 @@ renderer.setAnimationLoop(() => {
   waterTime += dt;
   campus.updateWater(waterTime);
   // Grass detail is centered on the player when walking, on the drone when flying (fine when low), on the camera otherwise
-  const walking = state === 'exploring' && mode === 'walk';
+  const walking = (state === 'exploring' || state === 'deploying') && mode === 'walk';
   if (state === 'exploring' && mode === 'drone') campus.grass?.update(drone.position, waterTime, drone.altitude < 5 ? 'walk' : 'map');
   else campus.grass?.update(walking ? walkControls.position : camera.position, waterTime, walking ? 'walk' : 'map');
   drawFrame();
@@ -489,6 +524,7 @@ if (query.has('debug')) {
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },
+      deployment, intro,
       freeze() { tour.stop(); state = 'frozen'; },
     });
   });
