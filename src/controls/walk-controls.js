@@ -38,12 +38,18 @@ export function createWalkControls(camera, domElement, character) {
 
   // Mouse or trackpad movement while the pointer is captured
   document.addEventListener('mousemove', (event) => {
-    if (!enabled || document.pointerLockElement !== domElement) return;
-    yaw -= event.movementX * LOOK_SENSITIVITY;
-    pitch += event.movementY * LOOK_SENSITIVITY;
-    if (event.movementX) sinceLook = 0;
-    clampPitch();
+    if (document.pointerLockElement !== domElement) return;
+    turnBy(event.movementX, event.movementY);
   });
+  // The view turned by (dx, dy) pixels of mouse movement, or of a finger dragged on a touch screen
+  // (ui/touch-controls.js: no pointer to capture there)
+  function turnBy(dx, dy) {
+    if (!enabled) return;
+    yaw -= dx * LOOK_SENSITIVITY;
+    pitch += dy * LOOK_SENSITIVITY;
+    if (dx) sinceLook = 0;
+    clampPitch();
+  }
 
   function clampPitch() {
     // Third-person: don't let the camera dip under the ground or flip overhead
@@ -182,7 +188,7 @@ export function createWalkControls(camera, domElement, character) {
   }
 
   return {
-    update, enter, exit, toggleFirstPerson, capturePointer,
+    update, enter, exit, toggleFirstPerson, capturePointer, turnBy,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     setPeople(fn) { people = fn; },
     get enabled() { return enabled; },

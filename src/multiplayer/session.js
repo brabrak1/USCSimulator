@@ -41,6 +41,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
   const ui = createNetHud({ hud, onRetry: () => client.retry()?.catch(() => {}), onNewAppearance: () => client.newAppearance() });
   ui.setVisible(false);
   let welcome = null, receivedAt = 0, offsetUsed = null, joined = false;
+  let mapPlayers = null; // watchPlayers(fn): the starting map's dots
 
   // ---------- the shared clock ----------
   // The campus time the server sent, placed on this browser's own timeline using the best estimate of the
@@ -56,6 +57,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
 
   client.on('status', ({ status, detail }) => {
     ui.setStatus(status);
+    if (status !== 'online') mapPlayers?.([], status); // no dots from a connection that is gone (they come back with it)
     if (status === 'replaced' || status === 'outdated') { remotes.clear(); students.useLocal(); ui.notify(detail, 8); }
     if (status === 'disconnected') students.useLocal(); // the browser's own students carry on from here
     if (status === 'disconnected' && joined) ui.notify(`${detail} Your game goes on; click the status to try again.`, 8);
@@ -87,6 +89,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
   client.on('nr', (m) => students.remote?.remove(m.s));
   client.on('said', (m) => students.answer(m.s, m));
   client.on('count', (m) => ui.setCount(m.online, m.capacity));
+  client.on('pm', (m) => mapPlayers?.(Array.isArray(m.p) ? m.p.filter((e) => e[0] !== client.nid).map(([n, x, z]) => ({ n, x, z })) : [], 'online'));
   client.on('err', (m) => { if (m.code === 'busy') ui.notify(m.msg, 3); });
 
   // Leaving the page: say goodbye, so others see this player go at once
@@ -119,6 +122,13 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
       remotes.frame(dt, { serverNow: client.serverNow(), focus });
     },
     someoneAt: (x, z, radius = 0.65) => remotes.someoneAt(x, z, radius),
+    // The starting map is open: fn(players, status) with everyone else on campus, [{ n, x, z }], at once and about once a
+    // second (players [] while the connection is down; status: client status). fn null: closed, nothing more is sent
+    watchPlayers(fn) {
+      mapPlayers = fn;
+      client.watchMap(!!fn);
+      if (fn && client.status !== 'online') fn([], client.status);
+    },
     leave() { client.leave(); remotes.clear(); students.useLocal(); clock.unshare(); hud.setOnline(false); ui.setVisible(false); joined = false; },
     get online() { return client.status === 'online'; },
     get status() { return client.status; },

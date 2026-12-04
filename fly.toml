@@ -1,11 +1,11 @@
-# Fly.io settings for the shared campus on one 512 MB machine. Not deployed:
+# Fly.io settings for the shared campus on one machine with 1 GB of memory.
 # see README, Multiplayer: Deploying to Fly.io, for the steps.
 # Deploy from this folder with: fly deploy --ha=false (uses this file and the Dockerfile).
 app = "usc-simulator"
-primary_region = "iad"
+primary_region = "lax"
 kill_signal = "SIGTERM" # the server tells everyone it is restarting; browsers reconnect by themselves
 kill_timeout = 10
-# Room to spill over instead of being stopped for memory (the server stays near 100 MB)
+# Emergency memory headroom; normal play should not depend on swap.
 swap_size_mb = 512
 
 [build]
@@ -17,6 +17,7 @@ swap_size_mb = 512
   MP_STATIC_DIR = "dist"
   MP_WORLD = "grid"
   MP_CAPACITY = "100"
+  MP_NPC = "400"
   # Fly's proxy sets this to the browser's address (and overwrites what a browser sends)
   MP_CLIENT_IP_HEADER = "fly-client-ip"
   MP_MAX_PER_IP = "8"
@@ -44,6 +45,7 @@ swap_size_mb = 512
     timeout = "5s"
 
 [[vm]]
-  memory = "512mb"
+  memory = "1gb"
   cpu_kind = "shared"
-  cpus = 1
+  # Trial accounts allow at most two CPUs per machine. Recheck after adding billing.
+  cpus = 2

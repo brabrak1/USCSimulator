@@ -39,6 +39,7 @@ const HELP_HTML = `
   </div>
   <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
   <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
+  <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around; the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 
@@ -92,6 +93,10 @@ const CSS = `
   .hud-help .columns { display: flex; gap: 28px; }
   .hud-help .both { margin-top: 14px; }
   .hud-help .dismiss { margin-top: 14px; opacity: .6; font-size: 12px; }
+  .hud-help .touch-note { display: none; }
+  body.touch-device .hud-help .touch-note { display: block; }
+  body.touch-device .hud-help .panel { max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; max-width: calc(100vw - 24px); }
+  @media (max-width: 760px) { body.touch-device .hud-help .columns { flex-direction: column; gap: 0; } }
   [hidden] { display: none !important; }
 `;
 

@@ -13,7 +13,8 @@
 //   outdated      the server speaks a newer protocol: reload the page
 //
 // Events (on(name, fn)): status, welcome, add, rm, u, ap, c, count, spawned, err,
-// and for the campus students the server runs: nu (updates), nr (out of range), said (an answer)
+// and for the campus students the server runs: nu (updates), nr (out of range), said (an answer);
+// pm: where everyone on campus is, for the starting map (only while watchMap(true))
 import { PROTOCOL_VERSION, CLOSE } from './protocol.js';
 import { NET } from './settings.js';
 
@@ -30,6 +31,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
   let offset = null, bestRtt = Infinity, rtts = []; // server ms - browser ms, from the quickest recent ping
   let lastPong = 0, seq = 0, correction = 0, lastSent = null, lastSentAt = -Infinity;
   let onJoined = null; // { resolve, reject } of a join() under way
+  let mapWanted = false; // the starting map is open: ask for pm on every connection (again after a reconnect)
   const traffic = { sent: 0, received: 0, bytesIn: 0, bytesOut: 0 };
 
   function setStatus(next, text = '') {
@@ -118,6 +120,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
       case 'err': emit('err', m); return;
       case 'add': case 'rm': case 'u': emit(m.t, m); return;
       case 'nu': case 'nr': case 'said': emit(m.t, m); return;
+      case 'pm': if (mapWanted) emit('pm', m); return;
     }
   }
 
@@ -134,6 +137,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
     ping();
     pingTimer = timers.setInterval(heartbeat, (m.cfg?.heartbeat ?? settings.heartbeat) * 1000);
     setStatus('online', '');
+    if (mapWanted) send({ t: 'map', on: 1 });
     emit('welcome', m);
     if (onJoined) { onJoined.resolve(m); onJoined = null; }
   }
@@ -199,6 +203,14 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
       return true;
     },
     newAppearance() { return send({ t: 'newap' }); },
+    // The starting map opened (true) or closed (false): while open, pm events say where everyone on campus is.
+    // Kept over reconnects; nothing is sent until joined
+    watchMap(on) {
+      on = !!on;
+      if (on === mapWanted) return;
+      mapWanted = on;
+      if (status === 'online') send({ t: 'map', on: on ? 1 : 0 });
+    },
     // Ask campus student n where they are going (the answer comes back as a said event). -> false if not connected
     askStudent(n) { return send({ t: 'ask', s: n }); },
     // For checks: the connection breaks as a network failure would (the client then reconnects by itself)

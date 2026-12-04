@@ -4,6 +4,7 @@
 // connecting / neterror: joining the shared campus after Explore campus, and what went wrong (multiplayer).
 // covered: the menu has gone and the dark fade covers the view (on the way to the starting map).
 import { CREDITS } from '../credits.js';
+import { renderCredits } from './credits-panel.js';
 
 // online: offer the shared campus (a display name, and "Play offline" beside it)
 export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () => {}, online = false }) {
@@ -13,6 +14,7 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
   const explore = find('.intro-explore'), openControls = find('.intro-open-controls'), retry = find('.intro-retry');
   const pause = find('.intro-pause'), caption = find('.intro-caption'), fade = find('.intro-fade');
   const controls = find('.intro-controls'), closeControls = find('.intro-close-controls');
+  const credits = find('.intro-credits-panel'), openCredits = find('.intro-open-credits'), closeCredits = find('.intro-close-credits'), creditsBody = find('.intro-credits-body');
   const nameField = find('.intro-name'), nameInput = find('.intro-name-input'), offline = find('.intro-offline'), onlineInfo = find('.intro-online');
   const netRetry = find('.intro-net-retry'), netOffline = find('.intro-net-offline');
   let paused = false;
@@ -26,21 +28,52 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
   // Only the buttons of the current screen can be reached with the keyboard
   function setState(state) {
     root.dataset.state = state;
-    for (const [button, where] of [[explore, 'menu'], [openControls, 'menu'], [pause, 'menu'], [retry, 'error'], [nameInput, 'menu'], [offline, 'menu'], [netRetry, 'neterror'], [netOffline, 'neterror']]) {
+    for (const [button, where] of [[explore, 'menu'], [openControls, 'menu'], [openCredits, 'menu'], [pause, 'menu'], [retry, 'error'], [nameInput, 'menu'], [offline, 'menu'], [netRetry, 'neterror'], [netOffline, 'neterror']]) {
       button.tabIndex = state === where ? 0 : -1;
     }
   }
 
   function showControls(show) {
+    if (show) closeAll();
     controls.hidden = !show;
     (show ? closeControls : openControls).focus(); // move focus in, and back out again
   }
   openControls.addEventListener('click', () => showControls(true));
   closeControls.addEventListener('click', () => showControls(false));
+
+  // Credits: filled from the shared credits data the first time it opens; scrolls; sections open and close
+  let creditsFilled = false;
+  function showCredits(show) {
+    if (show) {
+      closeAll();
+      if (!creditsFilled) { renderCredits(creditsBody); creditsFilled = true; }
+      credits.hidden = false;
+      creditsBody.scrollTop = 0;
+      (creditsBody.querySelector('summary') ?? closeCredits).focus({ preventScroll: true });
+    } else {
+      credits.hidden = true;
+      openCredits.focus({ preventScroll: true }); // back to the button that opened it
+    }
+  }
+  openCredits.addEventListener('click', () => showCredits(true));
+  closeCredits.addEventListener('click', () => showCredits(false));
+  // What Tab can reach in the credits: links, section headings and Close that are showing (not inside a closed section)
+  // (a closed section hides all but its own heading: judged from the sections themselves, as some browsers still lay out what they hide)
+  const shown = (el) => { for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) if (!d.open && el.closest('summary')?.parentElement !== d) return false; return true; };
+  const reachable = () => [...credits.querySelectorAll('summary, a[href], button')].filter(shown);
+  function closeAll() { controls.hidden = true; credits.hidden = true; }
+
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !controls.hidden) showControls(false);
-    // Keep Tab inside the open panel (it has a single button)
+    if (event.key === 'Escape' && !credits.hidden) { event.preventDefault(); showCredits(false); return; }
+    // Keep Tab inside the open panel (the controls have a single button; the credits go round their links and sections)
     if (event.key === 'Tab' && !controls.hidden) { event.preventDefault(); closeControls.focus(); }
+    if (event.key === 'Tab' && !credits.hidden) {
+      const list = reachable(), at = list.indexOf(document.activeElement);
+      const next = at < 0 ? (event.shiftKey ? list.at(-1) : list[0]) : list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length];
+      event.preventDefault();
+      next?.focus();
+    }
   });
   explore.addEventListener('click', () => onExplore());
   offline.addEventListener('click', () => onOffline());
@@ -100,21 +133,22 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
     setFade(amount) { fade.style.transitionDuration = '0s'; fade.style.opacity = String(amount); },
     // On to the starting map: the menu fades out as the view darkens. Resolves when dark.
     cover(seconds) {
-      controls.hidden = true;
+      closeAll();
       fade.style.transitionDuration = `${seconds}s`;
       setState('covered');
       return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
     },
     // Removed at once (the starting map now covers everything): the opening screen is never seen again
-    dismiss() { controls.hidden = true; setState('gone'); },
+    dismiss() { closeAll(); setState('gone'); },
     get state() { return root.dataset.state; },
     // Leaving for exploration: everything fades away, then is removed entirely
     leave(seconds) {
-      controls.hidden = true;
+      closeAll();
       root.style.transitionDuration = `${seconds}s`;
       setState('leaving');
       return new Promise((resolve) => setTimeout(() => { setState('gone'); resolve(); }, seconds * 1000));
     },
     get controlsOpen() { return !controls.hidden; },
+    get creditsOpen() { return !credits.hidden; },
   };
 }

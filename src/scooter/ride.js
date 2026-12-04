@@ -229,7 +229,10 @@ export function createScooterRide(world, settings = SCOOTER) {
     get mode() { return settings.modes[mode]; },
     get modeIndex() { return mode; },
     get moving() { return Math.abs(speed) > STOPPED; },
-    // For checks: put it somewhere directly
-    place(x, z, h = 0) { mover.teleport(x, z); heading = h; speed = 0; accel = 0; placed = true; },
+    // Put it somewhere directly (a correction from the server, and the checks). y: the height it stands at, so
+    // it stays on that floor where floors are stacked (a Coliseum tunnel under the stands); without y, the highest
+    place(x, z, h = 0, y = null) { mover.teleport(x, z, Number.isFinite(y) ? y + 0.05 : Infinity); heading = h; speed = 0; accel = 0; steer = 0; lean = 0; placed = true; },
+    // Gone (the server has no scooter for this player): B summons it again. Never while riding it.
+    remove() { if (riding) return false; placed = false; speed = 0; accel = 0; steer = 0; lean = 0; return true; },
   };
 }

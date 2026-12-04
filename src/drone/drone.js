@@ -42,10 +42,16 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
   let heading = 0, tiltPitch = 0, tiltRoll = 0, scripted = null;
 
   domElement.ownerDocument.addEventListener('mousemove', (event) => {
-    if (!phase || phase === 'vanish' || document.pointerLockElement !== domElement) return; // vanishing: the walker looks again
-    yaw -= event.movementX * LOOK_SENSITIVITY;
-    pitch = clampPitch(pitch + event.movementY * LOOK_SENSITIVITY);
+    if (document.pointerLockElement !== domElement) return;
+    turnBy(event.movementX, event.movementY);
   });
+  // The view turned by (dx, dy) pixels of mouse movement, or of a finger dragged on a touch screen
+  // (ui/touch-controls.js: no pointer to capture there)
+  function turnBy(dx, dy) {
+    if (!phase || phase === 'vanish') return; // vanishing: the walker looks again
+    yaw -= dx * LOOK_SENSITIVITY;
+    pitch = clampPitch(pitch + dy * LOOK_SENSITIVITY);
+  }
   const clampPitch = (p) => (firstPerson ? THREE.MathUtils.clamp(p, -1.2, 1.5) : THREE.MathUtils.clamp(p, -0.5, 1.45));
 
   function ensureModel() {
@@ -99,6 +105,33 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
   }
   // How far below the drone's middle the camera's target (the walker's feet) is
   function aimOffset() { return firstPerson ? AIM.first : AIM.third; }
+
+  // At once, no transformation (a correction from the server, which cannot wait for one): flying at (x, y, z),
+  // ending any take-off or landing under way (a landing's onLanded is not called). Call start() first if a walker.
+  function fly(x, y, z) {
+    if (!phase) return false;
+    ensureModel();
+    flight.place(x, y, z);
+    phase = 'flying'; t = 0; landed = null; from = null; to = null;
+    model.group.visible = true; model.group.scale.setScalar(1);
+    character.group.scale.setScalar(1); character.group.visible = false;
+    ring.visible = false;
+    pitch = clampPitch(pitch);
+    follow.setDistance(CAMERA_BACK);
+    follow.reset(s.y - aimOffset());
+    show(0);
+    return true;
+  }
+  // At once, no landing: the drone is gone and the walker shows again (the caller puts the walker down)
+  function stop() {
+    if (!phase) return false;
+    phase = null; t = 0; landed = null; from = null; to = null;
+    if (model) { model.group.visible = false; model.group.scale.setScalar(1); }
+    if (ring) ring.visible = false;
+    character.group.scale.setScalar(1); character.group.visible = true;
+    ui.update(0, null);
+    return true;
+  }
 
   // One frame. paused: help is open (everything holds still)
   function update(dt, { paused = false } = {}) {
@@ -168,7 +201,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
   }
 
   return {
-    start, land, update,
+    start, land, fly, stop, update, turnBy,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     setPeople(fn) { world.people = fn; }, // see flight.js
     toggleFirstPerson() { if (phase !== 'flying') return; firstPerson = !firstPerson; follow.reset(s.y - aimOffset()); pitch = clampPitch(pitch); },

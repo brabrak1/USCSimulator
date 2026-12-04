@@ -24,13 +24,18 @@
     "check-exteriors": "node scripts/check-exteriors.mjs",
     "survey": "sh survey/run.sh",
     "statues": "node scripts/build-statues.mjs",
+    "credits": "node scripts/build-credits.mjs",
     "nav": "node scripts/build-nav.mjs",
     "check-nav": "node scripts/check-nav.mjs --routes",
     "check-appearance": "node scripts/check-appearance.mjs --report",
     "check-npc": "node --expose-gc scripts/check-npc.mjs --report",
     "check-multiplayer": "node scripts/check-multiplayer.mjs",
     "load-test": "node scripts/load-test-multiplayer.mjs",
-    "check-browser-multiplayer": "node scripts/check-browser-multiplayer.mjs"
+    "check-browser-multiplayer": "node scripts/check-browser-multiplayer.mjs",
+    "check-browser-recovery": "node scripts/check-browser-recovery.mjs",
+    "check-browser-controls": "node scripts/check-browser-controls.mjs",
+    "check-browser-map-players": "node scripts/check-browser-map-players.mjs",
+    "check-browser-credits": "node scripts/check-browser-credits.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

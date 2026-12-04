@@ -282,6 +282,155 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   check('rising 20 m in a second on foot is not', guard.check(memory, { x: 0.5, y: 26, z: 0, m: 0 }, null, 1.5) === 'speed');
 }
 
+// ---------- recovering: a correction is a state the browser can take, and then is believed ----------
+// The browser takes a correction at once (main.js applyCorrection): the place, the mode, its scooter (a rider's
+// is under them). Its next report is that state; if the server refused it, every report after a correction
+// would be refused too, and the refusals would end in a kick (a server restart, a dropped connection, a drone
+// landing or a Coliseum tunnel all used to start such a loop).
+{
+  // The browser's answer to its latest correction. asWalker: corrected to riding while it could not be riding
+  // (a drone): it walks there instead. -> true when the answer was believed (no new correction)
+  const answer = (a, { asWalker = false, dt = 1 / 15 } = {}) => {
+    const c = a.last('c'), before = a.all('c').length;
+    a.ack = c.id;
+    const m = asWalker && c.m === MODE.ride ? MODE.walk : c.m;
+    a.state = { x: c.x, y: c.y, z: c.z, h: c.h, m, g: 1, vy: 0, l: 0, sc: m === MODE.ride ? [c.x, c.y, c.z, c.h] : c.sc };
+    a.move({}, dt);
+    delete a.state.sc; // reported once; unchanged after that
+    return a.all('c').length === before;
+  };
+  const server = (game, a) => game.debug.players.get(a.nid);
+  const takeOff = (a) => { a.move({ m: MODE.droneUp, y: a.state.y + 1 }); a.move({ m: MODE.drone, y: a.state.y + 1.6 }); };
+
+  const game = campus();
+  // Walking, refused for speed
+  const a = player(game, 'Fixed', 0, 0);
+  a.move({ x: 200 });
+  check('recovering: a refused walk is corrected, and the corrected state is believed', a.last('c')?.why === 'speed' && answer(a));
+  // Taking off: corrected to flying (the browser cannot be put into the middle of a take-off)
+  const up = player(game, 'TakingOff', 10, 0);
+  up.move({ m: MODE.droneUp, y: 1 }); up.move({ x: 300 });
+  check('recovering: a correction during a take-off is to flying, not taking off', up.last('c')?.m === MODE.drone && server(game, up).state.m === MODE.drone);
+  check('...and flying there is believed (no take-off modes refused after it)', answer(up) && (up.move({ y: 2.5 }), !up.all('c').some((c) => c.id > up.ack)));
+  // Landing: corrected to flying; the landing that follows is in the game's order
+  const down = player(game, 'Landing', 20, 0);
+  takeOff(down); for (let i = 1; i <= 8; i++) down.move({ y: 2.6 + i });
+  down.move({ m: MODE.droneDown, y: 9 }); down.move({ x: 400 });
+  check('recovering: a correction during a landing is to flying', down.last('c')?.m === MODE.drone && answer(down));
+  down.move({ m: MODE.droneDown, y: 6 }); down.move({ y: 2 }); down.move({ m: MODE.droneVanish, y: 0 }); down.move({ m: MODE.walk });
+  check('...and landing again afterwards is believed', server(game, down).state.m === MODE.walk && down.all('c').length === 1);
+  // Growing back after a landing: corrected to walking
+  const grow = player(game, 'GrowingBack', 30, 0);
+  takeOff(grow); grow.move({ m: MODE.droneDown, y: 1.5 }); grow.move({ m: MODE.droneVanish, y: 0 }); grow.move({ z: 300 });
+  check('recovering: a correction while growing back is to walking, and believed', grow.last('c')?.m === MODE.walk && answer(grow));
+  // Riding: corrected to riding with the scooter under the rider; or walking there, for a browser no longer riding
+  const rider = player(game, 'Rider', 40, 0);
+  rider.move({ sc: [41, 0, 0, 0] }); delete rider.state.sc;
+  rider.move({ x: 40.8, m: MODE.ride }); for (let i = 1; i <= 5; i++) rider.move({ x: 40.8 + i });
+  rider.move({ x: 400 });
+  const rc = rider.last('c');
+  check('recovering: a refused ride is corrected to riding, the scooter under the rider', rc?.m === MODE.ride && Array.isArray(rc.sc) && Math.hypot(rc.sc[0] - rc.x, rc.sc[2] - rc.z) < 0.01 && answer(rider));
+  rider.move({ x: 500 });
+  check('...and walking where the server had the rider is believed too', answer(rider, { asWalker: true }) && server(game, rider).state.m === MODE.walk);
+  // A drone reporting a scooter the server does not have, far below: told it has none, and having none is believed
+  const flier = player(game, 'Flier', 60, 0);
+  takeOff(flier); for (let i = 1; i <= 10; i++) flier.move({ y: 2.6 + i * 2 });
+  flier.move({ sc: [60, 0, 1.6, 0] });
+  check('recovering: a drone reporting a scooter the server does not have is told it has none', flier.last('c')?.why === 'scooter' && flier.last('c').sc === 0);
+  check('...and having none is believed (no new scooter summoned beside a walker who is not there)', answer(flier) && server(game, flier).scooter === null);
+  // A parked scooter moved further than it can roll: put back where the server has it, and that is believed
+  const parker = player(game, 'Parker', 80, 0);
+  parker.move({ sc: [81, 0, 0, 0] }); delete parker.state.sc;
+  parker.move({ sc: [81, 0, 300, 0] });
+  check('recovering: a scooter moved impossibly is put back, and that is believed', parker.last('c')?.why === 'scooter' && parker.last('c').sc[2] === 0 && answer(parker));
+
+  // Random play with refusals mixed in: every answer to a correction is believed
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const order = [MODE.walk, MODE.droneUp, MODE.drone, MODE.droneDown, MODE.droneVanish];
+  const fuzz = player(game, 'Fuzz', -100, 50);
+  let refusedAnswers = 0, corrections = 0;
+  for (let i = 0; i < 400; i++) {
+    const r = rand();
+    if (r < 0.12) fuzz.move({ x: fuzz.state.x + (rand() < 0.5 ? 400 : -400) }); // impossible
+    else if (r < 0.17) fuzz.move({ sc: [fuzz.state.x + 60, 0, fuzz.state.z, 0] }); // a scooter far away
+    else {
+      const k = order.indexOf(fuzz.state.m);
+      const next = rand() < 0.25 ? order[(k + 1) % order.length] : fuzz.state.m;
+      const flying = next === MODE.droneUp || next === MODE.drone || next === MODE.droneDown;
+      fuzz.move({ m: next, x: fuzz.state.x + rand() - 0.5, y: flying ? Math.min(30, Math.max(1, fuzz.state.y + rand() * 2 - (next === MODE.droneDown ? 2 : 0.5))) : 0 });
+    }
+    delete fuzz.state.sc;
+    const c = fuzz.last('c');
+    if (c && c.id > (fuzz.ack ?? 0)) { corrections++; if (!answer(fuzz)) refusedAnswers++; T += 2.5; } // refusals spread out: this is not a cheat to kick
+  }
+  check('recovering: in random play with refusals, every corrected state is believed', corrections > 30 && refusedAnswers === 0 && !fuzz.conn.closed, `${refusedAnswers} of ${corrections} answers refused`);
+}
+
+// ---------- recovering from a lost server, a dropped connection, and a kick ----------
+{
+  const SECRET = { MP_SECRET: 'restart-check-'.padEnd(40, 'x') }; // production keeps one secret across restarts
+  const logs = [];
+  let game = campus(SECRET, { log: (line) => logs.push(line) });
+  const a = player(game, 'Restart', 20, 8);
+  a.move({ sc: [19.5, 0, 6.5, 0] }); delete a.state.sc; // a scooter parked beside them
+  a.move({ m: MODE.droneUp, y: 1 }); a.move({ m: MODE.drone, y: 2.6 });
+  for (let i = 1; i <= 15; i++) a.move({ x: 20 + i * 2.5, y: 2.6 + i * 1.3 }); // flying away and up
+  // The server restarts: nothing remembered. The browser reconnects with its credential and carries on.
+  game = campus(SECRET, { log: (line) => logs.push(line) });
+  const b = connect(game);
+  const welcome = b.hello({ token: a.token, resume: { ...a.state, sc: [19.5, 0, 6.5, 0] } });
+  const kept = game.debug.players.get(welcome.nid);
+  check('after a server restart, a drone reconnects where it was, without a correction', welcome.resumed && kept.state.m === MODE.drone && !b.last('c'));
+  check('...and keeps its parked scooter (it used to be forgotten)', kept.scooter?.x === 19.5 && kept.scooter?.z === 6.5);
+  // The browser reports its scooter with the next state (it always does after joining), hovering for a while
+  b.nid = welcome.nid; b.q = 0; b.state = { ...a.state }; b.move = a.move.bind(b);
+  b.move = (changes, dt = 1 / 15) => { T += dt; Object.assign(b.state, changes); b.send({ t: 'st', q: ++b.q, ...b.state, ack: b.ack ?? 0 }); };
+  b.move({ sc: [19.5, 0, 6.5, 0] }); delete b.state.sc;
+  for (let i = 0; i < 60; i++) b.move({ x: b.state.x + 0.1 });
+  check('...so its reports are believed, and nothing is refused (it used to be kicked in about 2 seconds)', !b.last('c') && !b.conn.closed && game.metrics().refused === 0);
+
+  // A restart while riding: put down walking (the server checks the place like a spawn), the scooter kept
+  const r = connect(game);
+  const rw = r.hello({ resume: { x: 50, y: 0, z: 30, h: 1, m: MODE.ride, g: 1, vy: 0, l: 0, sc: [50, 0, 30, 1] } });
+  const rc = r.last('c');
+  check('after a restart, a rider is put down walking, told so with their scooter', rw.resumed && rc?.m === MODE.walk && Array.isArray(rc.sc) && rc.sc[0] === 50);
+  // A scooter the server cannot keep (off the map): told there is none
+  const o = connect(game);
+  o.hello({ resume: { x: 60, y: 20, z: 30, h: 0, m: MODE.drone, g: 1, vy: 0, l: 0, sc: [5000, 0, 30, 0] } });
+  check('after a restart, a scooter off the map is not kept, and the browser is told it has none', o.last('c')?.why === 'resume' && o.last('c').sc === 0 && game.debug.players.get(o.last('welcome').nid).scooter === null);
+
+  // A dropped connection with the session kept: a scooter the server cannot believe is not dropped silently
+  const s = player(game, 'Session', 100, 40);
+  s.move({ sc: [101, 0, 40, 0] }); delete s.state.sc;
+  s.drop(); T += 2;
+  const s2 = connect(game);
+  s2.hello({ token: s.token, resume: { ...s.state, sc: [101, 0, 400, 0] } });
+  check('a reconnect reporting an impossible scooter is corrected back to the server\'s (no silent mismatch)', s2.last('c')?.why === 'resume' && s2.last('c').sc?.[2] === 40);
+
+  // Taking off, or landing, while the connection was down: corrected to the mode the server kept, at once
+  const t = player(game, 'Outage', 140, 40);
+  t.move({ x: 140.5 }); t.drop(); T += 3;
+  const t2 = connect(game);
+  t2.hello({ token: t.token, resume: { ...t.state, m: MODE.drone, y: 12 } });
+  check('took off during an outage: corrected to walking where the server had them', t2.last('c')?.why === 'resume' && t2.last('c').m === MODE.walk);
+  const l = player(game, 'Outage2', 160, 40);
+  l.move({ m: MODE.droneUp, y: 1 }); l.move({ m: MODE.drone, y: 3 }); l.drop(); T += 3;
+  const l2 = connect(game);
+  l2.hello({ token: l.token, resume: { ...l.state, m: MODE.walk, y: 0 } });
+  check('landed during an outage: corrected to flying where the server had the drone (not to a take-off)', l2.last('c')?.m === MODE.drone);
+
+  // A kick says every reason in its window, not only the last
+  const cheat = player(game, 'Mixed', 200, 40);
+  for (let i = 0; i < NET.limits.maxStrikes * 2 && !cheat.conn.closed; i++) {
+    cheat.move(i % 3 ? { x: cheat.state.x + 300 } : { m: MODE.drone }, 0.07);
+    const c = cheat.last('c'); // acknowledged, and carried on from, then refused again
+    if (c) { cheat.ack = c.id; Object.assign(cheat.state, { x: c.x, y: c.y, z: c.z, m: c.m }); }
+  }
+  const line = logs.find((x) => /kicked/.test(x) && /move-speed x\d+/.test(x));
+  check('a kick is logged with a count of every refused reason in the window', cheat.conn.closed?.code === CLOSE.kicked && !!line && /move-mode x\d+/.test(line), line ?? logs.filter((x) => /kicked/.test(x)).join(' | '));
+}
+
 // ---------- spawning ----------
 {
   const game = campus();
@@ -427,6 +576,57 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   check('two players\' clocks agree: campus time at any moment is the same from either welcome', Math.abs((ca.campus + ((T * 1000 - ca.at) / 1000) * ca.rate) - (aa.campus + ((T * 1000 - aa.at) / 1000) * aa.rate)) < 1e-6);
 }
 
+// ---------- the starting map's players (pm): only while asked, only players put down ----------
+{
+  const game = campus();
+  const a = player(game, 'A', 20, 8), b = player(game, 'B', 400, -200);
+  const chooser = connect(game); chooser.hello({ name: 'Choosing too' }); // connected, still on the starting map
+  const w = connect(game); const ww = w.hello({ name: 'Watcher' });
+  const dots = (c) => { const m = c.last('pm'); return m ? new Map(m.p.map(([n, x, z]) => [n, [x, z]])) : null; };
+  game.sweep(); tick(game, 3);
+  check('map: nobody is sent the players before asking', !w.last('pm') && !a.last('pm') && !chooser.last('pm'));
+  w.send({ t: 'map', on: 1 });
+  let d = dots(w);
+  check('map: asking sends everyone put down at once, in whole meters, far apart too', d && d.size === 2 && JSON.stringify(d.get(a.nid)) === '[20,8]' && JSON.stringify(d.get(b.nid)) === '[400,-200]');
+  check('map: not the watcher itself, nor a player still choosing', !d.has(ww.nid) && !d.has(chooser.last('welcome').nid));
+  check('map: only the number, x and z (no names, looks or anything else)', w.last('pm').p.every((e) => e.length === 3 && e.every(Number.isInteger)) && Object.keys(w.last('pm')).join() === 't,p');
+  w.clear(); game.sweep();
+  check('map: nothing again while nothing changed', !w.last('pm'));
+  for (let i = 1; i <= 15; i++) a.move({ x: 20 + i * 0.2 });
+  tick(game, 2); game.sweep();
+  check('map: a player who moved is sent again (about once a second)', JSON.stringify(dots(w)?.get(a.nid)) === '[23,8]');
+  const late = player(game, 'Late', -100, 50);
+  w.clear(); game.sweep();
+  check('map: a player put down since appears', dots(w)?.has(late.nid) && dots(w).size === 3);
+  w.clear(); late.drop(); game.sweep();
+  check('map: a player who disconnected goes at once (while kept for a reconnect)', dots(w) && !dots(w).has(late.nid) && dots(w).size === 2 && game.debug.sessions.size === 1);
+  w.clear(); tick(game, 30); // broadcasts (15 a second) send the map nothing
+  check('map: nothing with the broadcasts (only from the once-a-second sweep)', !w.last('pm'));
+  for (let i = 0; i < 6; i++) { for (let k = 1; k <= 15; k++) a.move({ x: 23 + i + k / 15 }); game.sweep(); }
+  check('map: one a second while someone moves (one per sweep)', w.all('pm').length === 6);
+  w.clear();
+  w.send({ t: 'map', on: 0 }); for (let k = 1; k <= 15; k++) a.move({ x: 30 + k / 15 }); game.sweep();
+  check('map: closing the map stops them', !w.last('pm'));
+  w.send({ t: 'map', on: 1 }); w.clear();
+  T += 1; w.send({ t: 'spawn', r: 1, x: 60, z: 8 });
+  for (let k = 1; k <= 15; k++) a.move({ x: 31 + k / 15 }); game.sweep();
+  check('map: once put down, no more (everyone near is a figure now)', w.last('spawned')?.ok === true && !w.last('pm'));
+  // A reconnect: a new connection asks again
+  const v = connect(game); v.hello({ name: 'V' }); v.send({ t: 'map', on: 1 });
+  v.drop();
+  const v2 = connect(game); v2.hello({ token: v.last('welcome').token });
+  for (let k = 1; k <= 15; k++) a.move({ x: 32 + k / 15 }); game.sweep();
+  check('map: a new connection is sent nothing until it asks again', !v2.last('pm'));
+  v2.send({ t: 'map', on: 1 });
+  check('map: ...and everything at once when it does', dots(v2)?.size === 3);
+  // Checked like any message
+  const strikes = () => game.debug.links.size;
+  check('map: on must be 0 or 1', parseClientMessage('{"t":"map","on":"yes"}').error === 'invalid' && parseClientMessage('{"t":"map","on":1}').msg.on === true && parseClientMessage('{"t":"map","on":0}').msg.on === false);
+  v2.send({ t: 'map', on: 1, n: a.nid });
+  check('map: a map message naming another player is refused', v2.last('err')?.code === 'forbidden' && strikes() > 0);
+  void b;
+}
+
 // ---------- the browser's pieces ----------
 {
   // Interpolation: drawn a moment late, between updates; a long move is a jump
@@ -500,6 +700,23 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   check('a dropped connection goes to reconnecting', client.status === 'reconnecting');
   timers.run(1100); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
   check('...and reconnects with its credential, restoring the same player where it was', client.status === 'online' && client.nid === welcome.nid && client.welcome.resumed === true && game.online === 1 && game.debug.players.get(welcome.nid).state.x === 20.5);
+  // The starting map's players: a second browser, still choosing, asks before it has even joined; asked again after a reconnect
+  {
+    const mapStorage = new Map();
+    const mapClient = createNetClient({ url: 'ws://test/mp', store: createGuestStore({ getItem: (k) => mapStorage.get(k) ?? null, setItem: (k, v) => mapStorage.set(k, v), removeItem: (k) => mapStorage.delete(k) }), WebSocketImpl: StandIn, now: () => clockMs, timers });
+    const seenPm = [];
+    mapClient.on('pm', (m) => seenPm.push(m));
+    mapClient.watchMap(true);
+    const mapWelcome = await mapClient.join('Map');
+    check('client: watching the map before joining asks once joined; the server answers at once with those put down', seenPm.length === 1 && seenPm[0].p.length === 1 && seenPm[0].p[0][0] === welcome.nid);
+    sockets.at(-1).close();
+    await new Promise((r) => setTimeout(r, 0));
+    timers.run(1100); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    check('client: ...and again after a reconnect', mapClient.status === 'online' && mapClient.nid === mapWelcome.nid && seenPm.length === 2 && game.debug.players.get(mapWelcome.nid).watching === true);
+    mapClient.watchMap(false);
+    check('client: closing the map tells the server', game.debug.players.get(mapWelcome.nid).watching === false);
+    mapClient.leave();
+  }
   // Another tab takes over: this one stops, and does not fight back
   const other = connect(game);
   other.hello({ token: store.token });

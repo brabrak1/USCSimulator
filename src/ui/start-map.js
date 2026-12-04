@@ -6,9 +6,12 @@
 // closes onto that spot; a spot that cannot be used gets a message instead.
 // Drawn on a 2D canvas from the same map data as the corner map, in its
 // colors, with names from start-map-labels.js. The playable area is lit; the
-// surroundings are dimmed but shown, for bearings.
+// surroundings are dimmed but shown, for bearings. Online, other players
+// already exploring are shown as dots (setPlayers, from the server; no figures).
 import { GOLD, CARDINAL } from '../config.js';
+import { CREDITS } from '../credits.js';
 
+const PLAYER_DOT = '#3FD8F2'; // other players: a cyan dot (the chosen spot is a cardinal and gold pin)
 const COLORS = { ground: '#2A313B', lawn: '#4B7A47', plaza: '#756F62', water: '#4E8FC4', road: '#8E939B', path: '#CFC7B2', building: '#B4553F', edge: '#6B2D20', residence: '#9CC8F0' };
 const DRAG = 5; // pixels a press must move to count as a drag, not a click
 const MIN_SCALE = 0.12, MAX_SCALE = 6; // pixels per meter
@@ -53,6 +56,8 @@ const CSS = `
   .start-map .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
   .start-map .legend i.line { height: 4px; border-radius: 2px; }
   .start-map .legend i.edge { background: none; border: 2px dashed ${GOLD}; height: 8px; width: 12px; }
+  .start-map .legend i.dot { width: 10px; height: 10px; margin: 0 2px; border-radius: 50%; background: ${PLAYER_DOT}; box-shadow: 0 0 0 1.5px #0B1418, 0 0 0 3px rgba(255,255,255,.7); }
+  .start-map .legend .players small { font-weight: 600; opacity: .7; }
   .start-map .loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; opacity: .8; }
   .start-map .credit { position: absolute; right: 70px; bottom: 8px; font-size: 10.5px; opacity: .6; pointer-events: none; }
 `;
@@ -76,20 +81,22 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
       <span><i style="background:${COLORS.building}"></i>Building</span><span><i style="background:${COLORS.residence}"></i>Residence hall (name)</span>
       <span><i style="background:${COLORS.lawn}"></i>Lawn or park</span><span><i style="background:${COLORS.plaza}"></i>Plaza</span>
       <span><i class="line" style="background:${COLORS.road}"></i>Street</span><span><i class="line" style="background:${COLORS.path}"></i>Path</span>
-      <span><i class="edge"></i>Playable area</span>
+      <span><i class="edge"></i>Playable area</span><span class="players" hidden><i class="dot"></i>Online players <small></small></span>
     </div>
     <div class="zoom"><button type="button" data-do="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-do="out" aria-label="Zoom out" title="Zoom out (-)">&minus;</button><button type="button" class="fit" data-do="fit" aria-label="Show the whole campus" title="Whole campus (0)">&#10530;</button></div>
     <div class="tip" hidden></div><div class="toast" role="status" hidden></div>
     <div class="loading">Loading the map</div>
-    <div class="credit">© OpenStreetMap contributors · USC Facilities Planning &amp; Management</div>`;
+    <div class="credit">${CREDITS.filter((c) => c.mapText).map((c) => escape(c.mapText)).join(' · ')}</div>`;
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
   const tip = root.querySelector('.tip'), toast = root.querySelector('.toast'), loading = root.querySelector('.loading');
+  const playersKey = root.querySelector('.legend .players'), playersNote = playersKey.querySelector('small');
 
   let features = null, labels = null;
   let cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2, scale = 0.5;
   let width = 0, height = 0, density = 1, open = false, chosen = null, busy = false;
   let hover = null, frameWanted = false, toastTimer = 0;
+  let players = null; // other players on campus [{ n, x, z }] (online), or null (offline: no dots)
   const widths = new Map(); // text widths, measured once per font and text
 
   const toScreen = (x, z) => [(x - cx) * scale + width / 2, (z - cz) * scale + height / 2];
@@ -157,6 +164,7 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
     ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = GOLD; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', 0, 1);
     ctx.restore();
+    drawPlayers();
     // Scale bar
     const meters = [50, 100, 200, 500, 1000].find((m) => m * scale >= 70) ?? 1000;
     ctx.fillStyle = '#F7EFE4'; ctx.fillRect(width - 70 - meters * scale, height - 22, meters * scale, 3);
@@ -164,6 +172,20 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
     // The spot chosen (or pointed at)
     if (chosen) pin(chosen.x, chosen.z, 1);
     else if (hover?.spot) pin(hover.spot.x, hover.spot.z, hover.spot.ok ? 0.55 : 0);
+  }
+
+  // Other players: the same size on screen at any zoom, under the chosen spot's pin
+  function drawPlayers() {
+    if (!players?.length) return;
+    ctx.beginPath();
+    for (const p of players) {
+      const [sx, sy] = toScreen(p.x, p.z);
+      if (sx < -8 || sx > width + 8 || sy < -8 || sy > height + 8) continue;
+      ctx.moveTo(sx + 5, sy); ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+    }
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); // a pale halo, then a dark ring: seen on any ground
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0B1418'; ctx.stroke();
+    ctx.fillStyle = PLAYER_DOT; ctx.fill();
   }
 
   function pin(x, z, strength) {
@@ -335,6 +357,15 @@ export function createStartMap({ bounds, check, nameAt = () => null, onChoose })
       root.classList.remove('on');
       return opacityReached(root, 0).then(() => { root.hidden = true; open = false; });
     },
+    // Online: everyone else exploring the campus, [{ n, x, z }] in world meters ([] while the connection is down:
+    // status says why). null: offline, no dots and no legend entry
+    setPlayers(list, status = 'online') {
+      players = list ? list.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.z)) : null;
+      playersKey.hidden = !players;
+      playersNote.textContent = !players ? '' : status !== 'online' ? '(reconnecting…)' : players.length ? `(${players.length} exploring)` : '(none exploring yet)';
+      redraw();
+    },
+    get players() { return players; },
     choose, // for automated checks: as a click at a world point
     say,
     get open() { return open; },

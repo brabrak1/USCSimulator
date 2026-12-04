@@ -20,6 +20,8 @@ export function createDebug(app) {
     drone: app.drone, enterDrone: app.enterDrone, landDrone: app.landDrone, toggleMode: app.toggleMode,
     // The starting map and the spawn finder: __debug.chooseStart(x, z) is a click at a world point
     startMap: app.startMap, get spawn() { return app.spawn; }, chooseStart: app.chooseStart, deployment: app.deployment, intro: app.intro,
+    // Touch controls (src/ui/touch-controls.js): __debug.touch.active, .mode; isHeld('forward') reads keys and touch together
+    touch: app.touch, isHeld: app.isHeld,
     restartStudents: app.restartStudents, // __debug.restartStudents(250) or ('stress'): a new population of that size
     // Multiplayer (src/multiplayer/): __debug.multiplayer.remotes.info(), .client.status, .store; localState() is what is sent
     get multiplayer() { return app.multiplayer; }, get playingOnline() { return app.playingOnline; }, localState: app.localState,

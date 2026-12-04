@@ -18,7 +18,7 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **Keep your bearings.** A map in the top right corner shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
-Everything works with a laptop keyboard and trackpad. Phones and tablets are not supported.
+Everything works with a laptop keyboard and trackpad. On a phone or tablet, touch controls appear once you are on campus (see Controls). They have been checked in an emulated phone browser but not yet on real devices.
 
 ## Controls
 
@@ -32,10 +32,13 @@ Everything works with a laptop keyboard and trackpad. Phones and tablets are not
 
 **Tab** switches between walking and the drone. **B** summons the electric scooter (see below). **M** hides or shows the corner map and **N** makes it larger or smaller. **H** shows the controls; the campus clock stops while they are open.
 
+**Touch screens.** On a phone or tablet (or a laptop's touch screen, once it is touched), touch controls appear during play. The left thumb is a joystick. On foot it walks the way you push it, at walking speed (**Run** for more). On the scooter it is the throttle, brake and steering, and as a drone it flies; both follow how far you push. Dragging anywhere on the right turns the view (no pointer to capture). Buttons at the bottom right change with what you are doing: **Jump**, **Run** (stays on until tapped again), **Talk** or **Ride**, **Scooter**, **Drone** and **View** on foot; **Jump off**, **Get off**, **Mode**, **Drone** and **View** on the scooter; **Up** and **Down** (held), **Fast**, **Land**, **Scooter** and **View** as a drone. **?** opens the help. Movement, looking and the buttons work at the same time. The keyboard and mouse work exactly as before, and a mouse click hides the touch controls again. `?touch` in the address shows them on any computer.
+
 ## Choosing where to begin
 
 **Explore campus** on the menu opens a top-down map of USC and the surrounding neighborhood, drawn from the same saved map data as the corner map: buildings, lawns, plazas, water, streets, and paths, with the names of buildings, residence halls (in blue), lawns and plazas, USC Village, Exposition Park, and the major streets. More names appear as you zoom in. The surroundings are dimmed; the playable area is lit and outlined in gold.
 
+- **Online**, other players already exploring are shown as cyan dots where they are, updated about once a second (the legend says how many). Nobody still choosing a spot is shown, and neither are you.
 - **Drag** to move the map (a press that moves more than a few pixels is a drag, never a choice). **Scroll** or **pinch** zooms about the pointer; the **+**, **−**, and whole-campus buttons and the + − 0 and arrow keys do the same.
 - **Pointing** at the map shows what is there and whether you can start there.
 - **Clicking** open ground starts you there at once, standing, facing the longest clear view; the map fades away into the campus. A spot inside a building, in water, against a wall or on a piece of furniture moves to the nearest open ground within 3 m. Farther than that, or outside the playable area, a message says why and you choose again.
@@ -156,17 +159,17 @@ The game finds the server at the same address as the page (`/mp`); `npm run dev`
 
 `/mp/status` says how many are on campus. `/mp/metrics` gives the server's memory, CPU, tick times and traffic, but only to the same machine unless `MP_METRICS=1`.
 
-### Deploying to Fly.io (prepared, not deployed)
+### Deploying to Fly.io
 
-The `Dockerfile` and `fly.toml` are set up for **one machine with 512 MB**. The image builds the site, the spawn grid and gzip copies of the site's files, and runs the server with a capped memory size. The server then uses about 190 MB with 100 players and 400 students. Secure connections come from Fly (pages on https, so the campus connection is wss), so nothing in the game assumes localhost.
+The `Dockerfile` and `fly.toml` are set up for **one machine with two shared CPUs and 1 GB of memory in Los Angeles**, within the current Fly trial's two-CPU limit. Four shared CPUs are the recommended starting point for 50 players after enabling billing, followed by a sustained load test on Fly. The image builds the site, the spawn grid and gzip copies of the site's files, and runs the server with a capped memory size. A local 60-second test with 50 players and 400 students peaked at about 189 MB; CPU capacity still needs validation on Fly. Secure connections come from Fly (pages on https, so the campus connection is wss), so nothing in the game assumes localhost.
 
 Deploy from this folder with `flyctl`, so that Fly uses this `Dockerfile` and `fly.toml`. If Fly sets the app up by itself (for example "Launch from GitHub" in the dashboard), it may treat the game as a plain static site: the page loads but no campus server runs, and the menu says the campus cannot be reached.
 
 1. Install `flyctl` (`brew install flyctl`) and sign in (`fly auth login`).
-2. Check that `app` in `fly.toml` is your app's name (it is `uscsimulator`).
+2. Check that `app` in `fly.toml` is your app's name (it is `usc-simulator`).
 3. `fly secrets set MP_SECRET=$(openssl rand -hex 32)` (kept by Fly, never in the repository).
 4. `fly deploy --ha=false`, then `fly scale count 1`.
-5. Check `https://uscsimulator.fly.dev/healthz` says `ok` and `https://uscsimulator.fly.dev/mp/status` shows the player count, then open the site.
+5. Check `https://usc-simulator.fly.dev/healthz` says `ok` and `https://usc-simulator.fly.dev/mp/status` shows the player count, then open the site.
 
 Keep it at **exactly one machine**: the campus lives in one process, so two machines would make two separate campuses. With `auto_stop_machines`, Fly stops the machine when nobody is connected and starts it on the next visit; the campus clock then starts again at 4 p.m. Set `min_machines_running = 1` to keep it running. All players connect to one region (`primary_region`, Los Angeles); players far away will see others with more delay.
 
@@ -180,6 +183,10 @@ Keep it at **exactly one machine**: the campus lives in one process, so two mach
 | `npm run spawn-grid` | Rebuilds the server's spawn grid and checks it against the game's own spawn finder |
 | `npm run check-multiplayer` | Server and connection checks without a browser (part of `npm run check`) |
 | `npm run check-browser-multiplayer` | Several real browsers on one campus: seeing each other, looks, reloading, reconnecting, new appearance, a late joiner, walking to flying, leaving, the shared clock, a full campus. Needs the server and `npm run dev` running and Playwright, as `check-browser` |
+| `npm run check-browser-recovery` | The real game recovering from a server correction with one correction and no kick: a server restart while flying with a scooter parked, taking off or landing while the connection is down, a drone told it has no scooter, and a correction while riding (or parked) in a Coliseum tunnel. Runs its own campus server; needs `npm run dev` running and Playwright, as `check-browser` |
+| `npm run check-browser-controls` | The controls in the real game: on a desktop, keys and mouse behave as they always have (walking, sprinting, jumping, mouse look, the camera, the scooter, the drone, M / N / H / Esc) with no touch overlay; on a phone, the joystick and looking at once, each mode's buttons, cancelled touches, help opening over a held thumb, losing focus; and keys and touch together (letting go of one never lets go of the other). Needs `npm run dev` running and Playwright, as `check-browser` |
+| `npm run check-browser-map-players` | The starting map's dots for other players, in real browsers on one campus: players far apart shown where the server has them and following them, the dots staying on them while the map is moved, zoomed, dragged and resized, a player joining and leaving, nobody still choosing and never yourself, a dropped connection clearing them and the reconnect bringing them back, none once put down, none offline. Runs its own campus server; needs `npm run dev` running and Playwright, as `check-browser` |
+| `npm run check-browser-credits` | The Credits page on the opening menu: the button beside Controls and Play offline (styled like them), opening and closing it (Close, Escape), focus going in and back to the button, Tab staying inside it, sections opening from the keyboard, scrolling, links opening in a new tab, the reference list loading, unknown provenance marked, phone screens, and the attribution on the menu and the starting map unchanged. Runs its own campus server; needs `npm run dev` running and Playwright, as `check-browser` |
 | `npm run load-test` | 100 simulated players for a minute (half gathered in one place, some riding and flying), then one more who must be refused. Reports traffic, corrections and the server's memory, CPU and tick time |
 | `node scripts/check-render-crowd.mjs` | One browser's frame times and draw calls with the students alone, then with 99 players gathered around it |
 
@@ -232,6 +239,7 @@ Adding `?stats` to the page address shows frame rate, `?debug` exposes developer
 ### Commands that need extra files
 
 - `npm run fetch-osm` and `npm run fetch-usc-gis` download the map data again. The data is already saved in `public/data/`, so you only need these to refresh it.
+- `npm run credits` rebuilds the Credits page's list of reference photographs from LANDMARKS.md and the reference packs in `Additional Source Imagery/` (not in this repository). Without the packs it keeps their entries as they were.
 - `npm run statues` and `npm run survey` need source files that are not in this repository (a supplied statue model and a USGS LiDAR survey). The survey step also needs Python. Their results that the app uses are already in `public/`.
 - The survey part of `npm run check` is skipped, with a message, until the survey tools have been set up. The other two checks run anywhere.
 
@@ -283,8 +291,12 @@ Planned, in order: lamps at their real locations and a rideable bicycle. Multipl
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License.
 - Building footprints, door locations, trees, fountains, and landscape areas from USC Facilities Planning & Management's public GIS layers.
-- Roof-height reference measurements from the USGS 3D Elevation Program (LiDAR) and a USDA NAIP aerial photo. These are used for checking only and are not drawn by default.
+- Elevation data from the U.S. Geological Survey 3D Elevation Program (LiDAR, 2023–24). Its measurements set the heights of 109 buildings and the generated shapes of the USC Village courtyards, the Coliseum bowl and the West 28th Street houses. The survey's automatic roof reconstruction is not drawn (see [survey/README.md](survey/README.md)).
+- A USDA NAIP aerial photograph (2024), used to align and check the model; it is drawn only in the `?aerial` inspection view.
+- The clock tower model and the Coliseum crowd come from a supplied package whose author and license are not recorded.
 - Statue figures are derived from a supplied 3D model whose license is not stated. Their provenance is recorded as unknown in [LANDMARKS.md](LANDMARKS.md).
-- Reference photographs were used to model landmarks and are not included in this repository or the published site.
+- Reference photographs and street-level imagery were used to model landmarks and are not included in this repository or the published site.
+
+The **Credits** page on the opening menu lists every source with what it was used for, separating what is drawn in the game from what was only looked at. The sources and their licenses are recorded in `src/credits.js`. The per-image list of reference photographs (`src/credits-references.js`) is generated by `npm run credits` from LANDMARKS.md and the reference packs' own records; run it where those packs are, and again whenever they change.
 
 No license has been chosen for this project's own code yet.

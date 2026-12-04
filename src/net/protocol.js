@@ -16,6 +16,7 @@
 //   newap   { t }                     give me a new appearance
 //   ping    { t, c }                  heartbeat; c: browser time (ms)
 //   ask     { t, s }                  ask campus student number s where they are going (they must be within reach)
+//   map     { t, on }                 on: 1 while the starting map is open (send me pm), 0 once it closes
 //   bye     { t }                     leaving (page closed)
 //
 // Server -> browser
@@ -28,12 +29,17 @@
 //   rm      { t, n: [nid], why }      players out of range ('range') or gone ('left')
 //   u       { t, ts, p: [entry], k: [scooter] }       movement of players in range (only what changed)
 //   ap      { t, n, ap, rev, why }    an appearance changed (also sent to its owner)
-//   c       { t, id, x, y, z, h, m, sc, why }         correction: the server refused my movement; carry on from here
+//   c       { t, id, x, y, z, h, m, sc, why }         correction: the server refused my movement (or part of a resume);
+//              take exactly this state at once and carry on from it. m is only walk, ride or drone (never a take-off,
+//              landing or growing back); sc: my scooter [x, y, z, heading] (keep its height), or 0: I have none
 //   pong    { t, c, s }               s: server time (ms)
 //   count   { t, online, capacity }
 //   nu      { t, ts, p: [student] }   campus students in range: new ones and those that changed (only what changed)
 //   nr      { t, s: [number] }        campus students out of range, or gone indoors
 //   said    { t, s, text, kind }      a student's answer to ask (or ok: false when they could not be asked)
+//   pm      { t, p: [[nid, x, z]] }   for the starting map (only after map on, and only before being put down): every other
+//              player on campus, in whole meters; at once, then about once a second while it changes. Only players
+//              connected and put down (none still choosing, nobody disconnected, no campus students)
 //
 // Campus students (NPCs) are run once, on the server, so everyone sees the same ones: server/students.mjs.
 import { NET } from './settings.js';
@@ -167,6 +173,9 @@ export function parseClientMessage(text, maxBytes = NET.limits.maxMessageBytes) 
     case 'ping':
       if (!finite(m.c)) return { ok: false, error: 'invalid' };
       return { ok: true, msg: { ...out, t: 'ping', c: m.c } };
+    case 'map':
+      if (m.on !== 0 && m.on !== 1 && m.on !== true && m.on !== false) return { ok: false, error: 'invalid' };
+      return { ok: true, msg: { ...out, t: 'map', on: m.on === 1 || m.on === true } };
     case 'bye': return { ok: true, msg: { ...out, t: 'bye' } };
     default: return { ok: false, error: 'unknown-type' };
   }

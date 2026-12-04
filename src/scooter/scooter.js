@@ -40,6 +40,17 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
     return true;
   }
 
+  // Where the server has it (a correction): x, y, z, h as the server sent them, on the same floor
+  function place(x, y, z, h) {
+    if (walkControls.riding) return false;
+    ride.place(x, z, h, y);
+    ensureModel();
+    lastX = ride.state.x; lastZ = ride.state.z;
+    return true;
+  }
+  // The server has no scooter for this player (a correction): it is taken away, not summoned again
+  function remove() { return !walkControls.riding && ride.remove(); }
+
   const canMount = () => !walkControls.riding && ride.canMount(walkControls.position);
 
   // E in walk mode: off if riding, on if within reach. -> true if it did either (then E asks no student)
@@ -57,7 +68,8 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
   function update(dt, { walking = false, paused = false, banner = false } = {}) {
     const riding = walkControls.riding;
     if (!riding && ride.placed) ride.step(paused ? 0 : dt); // rolling on after a jump, or standing (gravity)
-    if (model) {
+    if (model) model.group.visible = ride.placed;
+    if (model && ride.placed) {
       const s = ride.state;
       appear = Math.min(1, appear + dt / APPEAR);
       const pop = 1 - Math.pow(1 - appear, 3);
@@ -78,7 +90,7 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
   }
 
   return {
-    summon, interact, cycleMode, update, canMount,
+    summon, place, remove, interact, cycleMode, update, canMount,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     get riding() { return walkControls.riding; },
     get placed() { return ride.placed; },

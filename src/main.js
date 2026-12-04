@@ -15,9 +15,10 @@ import { createTextures } from './textures.js';
 import { loadCampus } from './loading.js';
 import { addAerialOverlay } from './aerial-overlay.js';
 import { createWalkControls } from './controls/walk-controls.js';
-import { actionsFor, suspendInput, clearInput } from './controls/input.js';
+import { actionsFor, suspendInput, clearInput, isHeld } from './controls/input.js';
 import { createHud } from './ui/hud.js';
 import { createIntro } from './ui/intro.js';
+import { createTouchControls } from './ui/touch-controls.js';
 import { createTour } from './tour.js';
 import { TOUR_SHOTS } from './tour-shots.js';
 import { createStats } from './ui/stats.js';
@@ -106,6 +107,14 @@ const hud = createHud({
 });
 // Drone mode (src/drone/): Tab turns the walker into a drone and back
 const drone = createDrone({ scene, lighting, camera, domElement: canvas, character, hud });
+// Touch controls (ui/touch-controls.js): on phones and tablets only, during play. They hold the same actions as the
+// keys (controls/input.js), run the same shortcuts as their keys, and turn the view as the mouse does.
+const touch = createTouchControls({
+  onAction: (action) => { if (state === 'exploring') shortcut([action]); },
+  onLook: (dx, dy) => (mode === 'drone' ? drone.turnBy(dx, dy) : walkControls.turnBy(dx, dy)),
+  onChange: () => updateHint(),
+  force: query.has('touch'),
+});
 hud.setVisible(false);
 hud.hideHelp();
 const stats = query.has('stats') ? createStats(renderer) : null; // development readout: add ?stats to the address
@@ -309,21 +318,39 @@ function localState() {
   out.x = at.x; out.y = at.y; out.z = at.z;
   return out;
 }
-// The server refused this player's movement (too fast, out of order): carry on from where it says
+// The server refused this player's movement (too fast, out of order): carry on from exactly the state it sends,
+// at once. The next report is then that same state, which the server believes; anything else (a landing glide,
+// a take-off, the highest floor, a scooter summoned again) is refused again, and enough refusals end in a kick.
+// The server only ever corrects to walking, riding or flying (game.mjs correct()).
 function applyCorrection(c) {
   if (state !== 'exploring' && state !== 'deploying') return;
-  const droneMode = c.m === MODE.droneUp || c.m === MODE.drone || c.m === MODE.droneDown;
-  if (mode === 'drone' && drone.active) {
-    if (droneMode || !drone.flying) drone.flight.place(c.x, c.y, c.z);
-    else drone.land({ x: c.x, y: c.y, z: c.z }, (at) => enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05, pitch: drone.pitch }));
+  summonOnLanding = false; toggleWanted = false; // a Tab or B waiting on a take-off or landing no longer applies
+  if (c.m === MODE.droneUp || c.m === MODE.drone || c.m === MODE.droneDown) {
+    // Flying, at the server's place: a walker or rider turns into the drone there and then (no take-off)
+    if (mode !== 'drone') enterDrone();
+    drone.fly(c.x, c.y, c.z);
+    updateHint();
   } else {
+    // On foot (or riding): a drone, or a person growing back after a landing, is put down there and then (no glide)
+    if (drone.active) {
+      const wasFlying = mode === 'drone', view = { yaw: drone.yaw, pitch: drone.pitch, firstPerson: drone.firstPerson };
+      drone.stop();
+      if (wasFlying) {
+        if (view.firstPerson !== walkControls.firstPerson) walkControls.toggleFirstPerson();
+        enterWalk(c.x, c.z, view.yaw, { from: c.y + 0.05, pitch: view.pitch });
+      }
+    }
     if (walkControls.riding && c.m !== MODE.ride) walkControls.dismount();
-    if (walkControls.riding) { scooter.ride.place(c.x, c.z, c.h); } else walkControls.mover.teleport(c.x, c.z, c.y + 0.05);
-    if (droneMode && !drone.active) { enterDrone(); drone.flight.place(c.x, c.y, c.z); }
+    // Riding: the scooter (and its rider) on the server's floor. Corrected to riding while not on it: walking
+    // there instead, which the server believes (riding to walking is in the game's order)
+    if (walkControls.riding) scooter.ride.place(c.x, c.z, c.h, c.y);
+    else walkControls.mover.teleport(c.x, c.z, c.y + 0.05);
   }
-  // The scooter as the server has it
-  if (Array.isArray(c.sc) && !walkControls.riding) scooter.ride.place(c.sc[0], c.sc[2], c.sc[3]);
-  else if (c.sc === 0 && scooter.placed && !walkControls.riding) scooter.summon(); // the server has none: brought back beside the player
+  // The scooter as the server has it, on the server's floor; none: taken away (B summons it again)
+  if (!walkControls.riding) {
+    if (Array.isArray(c.sc)) scooter.place(c.sc[0], c.sc[1], c.sc[2], c.sc[3]);
+    else if (c.sc === 0) scooter.remove();
+  }
 }
 const multiplayer = multiplayerWanted ? createMultiplayer({
   query, env: import.meta.env, scene, camera, lighting, hud, clock, students, character,
@@ -414,6 +441,7 @@ function settleToggle() {
 function updateHint() {
   const locked = document.pointerLockElement === canvas;
   if (state !== 'exploring' || hud.helpOpen) hud.setHint('');
+  else if (touch?.active) hud.setHint(touch.hint()); // touch controls: how the thumbs work, until they have been used
   else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  H for help');
   else if (mode === 'drone') hud.setHint('');
   else if (!locked && walkControls.riding) hud.setHint('Click to look around  ·  W / S speed and brake  ·  A / D steer  ·  H for help');
@@ -452,6 +480,14 @@ async function startExploring(online = false) {
   mapCovers = startMap.show(reducedMotion ? 0.01 : 0.45).then(() => intro.dismiss());
 }
 let mapCovers = null; // resolves once the starting map covers the screen and the opening screen is gone
+// The starting map's dots for other players: asked for while the online starting map is open, and only then
+let watchingMap = false;
+function watchMapPlayers(on) {
+  if (on === watchingMap) return;
+  watchingMap = on;
+  multiplayer.watchPlayers(on ? (list, status) => startMap.setPlayers(list, status) : null);
+  if (!on) startMap.setPlayers(null);
+}
 
 // A spot chosen on the starting map ({ x, y, z } from spawn.js): see deploy.js for the order of things.
 // The starting map covers the screen until the world behind it has been drawn at the spot.
@@ -503,6 +539,7 @@ async function beginAt(spot) {
 
 // Click to capture the pointer (looking around on foot and as a drone)
 canvas.addEventListener('click', () => {
+  if (touch.active) return; // touch controls look without a pointer to capture
   if (state === 'exploring' && !hud.helpOpen) walkControls.capturePointer();
 });
 
@@ -510,13 +547,17 @@ canvas.addEventListener('click', () => {
 // Nothing here fires while typing in a text field.
 window.addEventListener('keydown', (event) => {
   if (state !== 'exploring') return; // the intro's own buttons handle keys until then
-  const actions = actionsFor(event), action = actions[0];
+  shortcut(actionsFor(event), { repeat: event.repeat, event });
+});
+// One key press (or a touch button, ui/touch-controls.js) as the actions it stands for
+function shortcut(actions, { repeat = false, event = null } = {}) {
+  const action = actions[0];
   if (!action) return;
   // E: on or off the scooter if it is in reach (that comes first), else ask the student you face where they are going.
   // As a drone, E only climbs (held, read by drone.js) and Q descends: nothing else.
-  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !event.repeat) { if (!scooter.interact()) students.ask(); updateHint(); return; }
-  if (action === 'toggleMode' || action === 'jump') event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
-  if (event.repeat) return;
+  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !repeat) { if (!scooter.interact()) students.ask(); updateHint(); return; }
+  if (event && (action === 'toggleMode' || action === 'jump')) event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
+  if (repeat) return;
   if (action === 'help') {
     hud.toggleHelp();
   } else if (hud.helpOpen) {
@@ -534,7 +575,8 @@ window.addEventListener('keydown', (event) => {
   } else if (action === 'minimapSize') {
     surroundings.minimap?.toggleSize();
   }
-});
+}
+
 
 // Keep the view sized to the window
 window.addEventListener('resize', () => {
@@ -552,6 +594,10 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min((now - lastFrame) / 1000, 0.05); // capped, so returning from a hidden tab causes no jump
   lastFrame = now;
   if (state === 'loading' || state === 'error' || !campus) return; // nothing to show yet
+  // Online, the starting map shows where everyone else is (from the server, while it is open)
+  if (multiplayer) watchMapPlayers(playingOnline && (state === 'choosing' || state === 'deploying') && startMap.open);
+  // Touch controls: up only in play with nothing over it, with the buttons of the moment
+  touch.update({ show: state === 'exploring' && !hud.helpOpen, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
 
   if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
@@ -630,7 +676,7 @@ if (query.has('debug')) {
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },
-      deployment, intro,
+      deployment, intro, touch, isHeld,
       get multiplayer() { return multiplayer; }, get playingOnline() { return playingOnline; }, localState,
       freeze() { tour.stop(); state = 'frozen'; },
     });

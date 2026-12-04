@@ -27,6 +27,8 @@ import { createMoveGuard } from './movement.mjs';
 import { createIdentity, randomSeed } from './identity.mjs';
 import { BOUNDS } from '../src/projection.js';
 
+// The mode a correction puts a player in: a drone taking off or landing is flying, a person growing back is walking
+const settledMode = (m) => (m === MODE.droneUp || m === MODE.droneDown ? MODE.drone : m === MODE.droneVanish ? MODE.walk : m);
 const PERSONAL_SPACE = 0.7; // meters: nobody is put down closer than this to another player
 const SAFE_SPOT = { x: 20, z: 8 }; // open ground on Trousdale Parkway (config.START): the last resort for a resume
 
@@ -68,12 +70,16 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   function strike(link, code, msg) {
     stats.refused++;
     const at = now();
-    link.strikes.push(at);
-    while (link.strikes.length && link.strikes[0] < at - config.limits.strikeWindow) link.strikes.shift();
+    link.strikes.push({ at, code });
+    while (link.strikes.length && link.strikes[0].at < at - config.limits.strikeWindow) link.strikes.shift();
     if (msg !== null) send(link, { t: 'err', code, msg: msg ?? code });
     if (link.strikes.length > config.limits.maxStrikes) {
       stats.kicked++;
-      log(`kicked ${link.player ? identity.label(link.player.guest) : 'a connection'}: too many refused messages (last: ${code})`);
+      // Every reason in the window, not only the last: a kick is often a mix
+      const tally = new Map();
+      for (const s of link.strikes) tally.set(s.code, (tally.get(s.code) ?? 0) + 1);
+      const reasons = [...tally].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} x${n}`).join(', ');
+      log(`kicked ${link.player ? identity.label(link.player.guest) : 'a connection'}: too many refused messages (last: ${code}; ${reasons})`);
       send(link, { t: 'err', code: 'kicked', msg: 'Disconnected after too many refused messages.' });
       close(link, CLOSE.kicked, 'kicked');
     }
@@ -117,6 +123,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       case 'spawn': return spawn(player, msg);
       case 'newap': return newAppearance(player);
       case 'ask': return askStudent(player, msg);
+      case 'map': return watchMap(player, msg.on);
       case 'ping': return send(link, { t: 'pong', c: msg.c, s: wallNow() });
       case 'bye': close(link, 1000, 'bye'); return;
       case 'hello': strike(link, 'invalid', 'Already introduced.'); return;
@@ -184,6 +191,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     }
     player.link = link;
     link.player = player;
+    player.watching = false; player.mapSent = null; // a new connection asks again for the starting map's players (map)
     player.students.clear(); // a new connection knows no students yet: everyone near is sent afresh
     player.name = cleanName(msg.name, config.limits.nameLength) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
     player.lastQ = -1;
@@ -222,27 +230,45 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     return { ok: true, x, y: 0, z };
   }
 
-  // A reconnecting player's own account of where they are. -> a reason when it was not believed (then corrected), or null
+  // A reconnecting player's own account of where they are. -> a reason when any of it was not believed (then
+  // corrected: the browser is told the whole state the server kept, scooter included), or null
   function resume(player, next, at) {
     const reported = { x: next.x, y: next.y, z: next.z, h: next.h, m: next.m, g: next.g, vy: next.vy, l: next.l };
     if (player.spawned && player.memory) {
       const memory = { ...player.memory };
-      if (!guard.check(memory, reported, player.scooter, at)) { place(player, reported, memory); takeScooter(player, next.sc, at); return null; }
+      if (!guard.check(memory, reported, player.scooter, at)) { place(player, reported, memory); return takeScooter(player, next.sc, at) ? null : 'resume'; }
       place(player, player.state, guard.start(player.state, at)); // stay where the server had them
       return 'resume';
     }
     // The server has no record (it restarted): check the place like a spawn
-    if (isDroneMode(reported.m) && guard.inside(reported)) { place(player, { ...reported, m: MODE.drone }, null); return reported.m === MODE.drone ? null : 'resume'; }
-    let spot = findSpot(reported.x, reported.z, player, reported.y + 0.5);
-    if (!spot.ok) spot = findSpot(SAFE_SPOT.x, SAFE_SPOT.z, player);
-    if (!spot.ok) spot = { x: SAFE_SPOT.x, y: 0, z: SAFE_SPOT.z };
-    const moved = Math.hypot(spot.x - reported.x, spot.z - reported.z) > 0.5 || Math.abs(spot.y - reported.y) > 0.6;
-    place(player, { x: spot.x, y: spot.y, z: spot.z, h: reported.h, m: MODE.walk, g: true, vy: 0, l: 0 }, null);
-    return moved || reported.m !== MODE.walk ? 'resume' : null;
+    let why;
+    if (isDroneMode(reported.m) && guard.inside(reported)) {
+      place(player, { ...reported, m: MODE.drone }, null);
+      why = reported.m === MODE.drone ? null : 'resume';
+    } else {
+      let spot = findSpot(reported.x, reported.z, player, reported.y + 0.5);
+      if (!spot.ok) spot = findSpot(SAFE_SPOT.x, SAFE_SPOT.z, player);
+      if (!spot.ok) spot = { x: SAFE_SPOT.x, y: 0, z: SAFE_SPOT.z };
+      const moved = Math.hypot(spot.x - reported.x, spot.z - reported.z) > 0.5 || Math.abs(spot.y - reported.y) > 0.6;
+      place(player, { x: spot.x, y: spot.y, z: spot.z, h: reported.h, m: MODE.walk, g: true, vy: 0, l: 0 }, null);
+      why = moved || reported.m !== MODE.walk ? 'resume' : null;
+    }
+    // Their scooter: with no record there is nothing to check it against but the map (as for a drone's place),
+    // so it is kept where the browser has it. Without this the browser's next report of it reads as a new
+    // scooter far from its owner, refused again and again.
+    if (next.sc !== undefined) {
+      const sc = next.sc && guard.inside(next.sc) ? next.sc : null;
+      setScooter(player, sc, at);
+      if (next.sc && !sc) why = 'resume';
+    }
+    return why;
   }
+  // The scooter a reconnecting browser reports. -> false when it was not believed (the caller corrects)
   function takeScooter(player, sc, at) {
-    if (sc === undefined) return;
-    if (!guard.checkScooter(player.scooter, sc, player.state, at - player.scooterAt)) setScooter(player, sc, at);
+    if (sc === undefined) return true;
+    if (guard.checkScooter(player.scooter, sc, player.state, at - player.scooterAt)) return false;
+    setScooter(player, sc, at);
+    return true;
   }
 
   // ---------- leaving ----------
@@ -281,6 +307,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.state = { x: state.x, y: state.y, z: state.z, h: state.h, m: state.m, g: state.g, vy: state.vy ?? 0, l: state.l ?? 0 };
     player.memory = memory ?? guard.start(player.state, now());
     player.spawned = true;
+    player.watching = false; // off the starting map: everyone near is sent as a figure from now on
     player.seq++; player.stateAt = now();
     grid.set(player.nid, player.state.x, player.state.z);
   }
@@ -329,17 +356,49 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.kseq++; player.scooterAt = at;
   }
 
-  // The browser's movement was refused: it is told where the server has it, and carries on from there
+  // The browser's movement was refused: it is told where the server has it, and carries on from there.
+  // A correction is a state the browser takes at once, so its next report (the same state) is believed:
+  // a take-off or landing is told as flying, and growing back after a landing as walking, because the
+  // browser cannot jump into the middle of those changes (and would report the modes around them).
   function correct(player, why) {
     stats.corrections++;
     player.correction++; player.correctedAt = now();
     const s = player.state, m = player.memory;
-    if (m) { s.x = m.x; s.y = m.y; s.z = m.z; s.m = m.m; } // the last believed place
+    if (m) {
+      m.m = settledMode(m.m);
+      s.x = m.x; s.y = m.y; s.z = m.z; s.m = m.m; // the last believed place
+      player.seq++; player.stateAt = now();
+      grid.set(player.nid, s.x, s.z);
+    }
     send(player.link, { t: 'c', id: player.correction, x: s.x, y: s.y, z: s.z, h: s.h, m: s.m, sc: player.scooter ? [player.scooter.x, player.scooter.y, player.scooter.z, player.scooter.h] : 0, why });
   }
 
   // Asking a campus student where they are going (s: the student's number). Answered by the server's student,
   // who stops and turns for everyone. Once a second at most.
+  // ---------- the starting map's players ----------
+  // Everyone put down on campus, as dots: [[nid, x, z]] in whole meters, as one JSON text. Those still choosing,
+  // disconnected (kept for a reconnect), or campus students are not players here; a watcher is never put down, so
+  // it is never in its own list
+  function mapText() {
+    const list = [];
+    for (const p of players.values()) if (p.spawned && p.state) list.push(`[${p.nid},${Math.round(p.state.x)},${Math.round(p.state.z)}]`);
+    return `{"t":"pm","p":[${list.join(',')}]}`;
+  }
+  // A browser opening (on) or closing its starting map: the players at once, then from sweep() while they change
+  function watchMap(player, on) {
+    player.watching = on && !player.spawned;
+    player.mapSent = null;
+    if (player.watching) { player.mapSent = mapText(); send(player.link, player.mapSent); } // the first never skipped
+  }
+  function sendMapPlayers() {
+    let text = null;
+    for (const p of players.values()) {
+      if (!p.watching) continue;
+      text ??= mapText(); // made once a second, and only while someone is choosing where to begin
+      if (text !== p.mapSent) { p.mapSent = text; send(p.link, text, true); }
+    }
+  }
+
   function askStudent(player, msg) {
     const at = now();
     if (!students || !player.spawned || isDroneMode(player.state.m)) { send(player.link, { t: 'said', s: msg.s, ok: false, why: 'unavailable' }); return; }
@@ -438,7 +497,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
 
   // ---------- once a second ----------
   // Connections that never introduced themselves or went quiet are closed; old sessions are forgotten;
-  // everyone hears how many are on campus when that changes
+  // everyone hears how many are on campus when that changes; the starting maps open see where everyone is
   function sweep() {
     const at = now();
     for (const link of [...links]) {
@@ -458,6 +517,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       lastCount = players.size; lastCountAt = at;
       for (const p of players.values()) send(p.link, { t: 'count', online: players.size, capacity: config.capacity }, true);
     }
+    sendMapPlayers();
   }
 
   function shutdown() {

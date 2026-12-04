@@ -82,7 +82,7 @@
       #intro button:focus-visible { outline: 2px solid #FFCC00; outline-offset: 3px; }
       /* Browsers without glass blur get a more solid background so text stays readable */
       @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .glass { background: rgba(58,10,14,.72); } .intro-controls { background: rgba(40,8,10,.9) !important; }
+        .glass { background: rgba(58,10,14,.72); } .intro-controls, .intro-credits-panel { background: rgba(40,8,10,.94) !important; }
       }
 
       .intro-foot-left { left: 22px; bottom: 18px; display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity .6s ease; }
@@ -104,11 +104,53 @@
       .intro-controls dt { font-weight: 500; } .intro-controls dd { margin: 0; opacity: .9; }
       .intro-controls .close { display: block; margin: 18px auto 0; }
       .intro-controls-note { margin: 14px 0 0; font-size: 12px; opacity: .8; }
+      /* Credits: the same glass panel, a fixed heading and Close, the list scrolling between them */
+      .intro-credits-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box;
+        max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; padding: 22px 26px 18px; border-radius: 18px;
+        border: 1px solid rgba(247,239,228,.32); background: rgba(40,8,10,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        font-size: 13px; line-height: 1.5; }
+      .intro-credits-panel[hidden] { display: none; }
+      .intro-credits-panel h2 { margin: 0 0 6px; font-weight: 300; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; }
+      .intro-credits-author { margin: 0 0 14px; font-size: 16px; font-weight: 500; letter-spacing: .03em; color: #FFCC00; }
+      .intro-credits-body { overflow: auto; min-height: 0; flex: 1 1 auto; margin: 0 -8px; padding: 0 8px; overscroll-behavior: contain; }
+      .intro-credits-body:focus { outline: none; }
+      .intro-credits-body details { border-top: 1px solid rgba(247,239,228,.18); }
+      .intro-credits-body summary { cursor: pointer; padding: 9px 2px; display: flex; align-items: baseline; gap: 10px; list-style: none; }
+      .intro-credits-body summary::-webkit-details-marker { display: none; }
+      .intro-credits-body summary::before { content: '›'; display: inline-block; width: 10px; color: #FFCC00; transition: transform .15s ease; }
+      .intro-credits-body details[open] > summary::before { transform: rotate(90deg); }
+      .intro-credits-body summary:focus-visible { outline: 2px solid #FFCC00; outline-offset: 1px; border-radius: 4px; }
+      .credit-title { font-weight: 500; letter-spacing: .04em; }
+      .credit-kind { margin-left: auto; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+      .credit-section[data-kind="shown"] .credit-kind { color: #FFCC00; opacity: .9; }
+      .credit-about { margin: 0 0 10px 20px; opacity: .85; }
+      .credit-entries, .credit-refs { margin: 0 0 12px 20px; padding: 0; list-style: none; }
+      .credit-entry { margin: 0 0 12px; } .credit-entry p { margin: 0; }
+      .credit-name { font-weight: 500; } .credit-by, .credit-license span { opacity: .75; font-weight: 400; }
+      .credit-license span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-right: 4px; }
+      .credit-used, .credit-links, .credit-count { opacity: .88; margin: 2px 0 6px; }
+      .credit-flag { font-style: normal; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(255,204,0,.6); color: #FFE27A; white-space: nowrap; }
+      .intro-credits-body a { color: #FFE9A8; text-decoration: underline; text-decoration-color: rgba(255,204,0,.5); text-underline-offset: 2px; }
+      .intro-credits-body a:focus-visible { outline: 2px solid #FFCC00; outline-offset: 2px; border-radius: 2px; }
+      .intro-credits-body h4 { margin: 12px 0 4px 20px; font-weight: 400; font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: #FFCC00; }
+      .credit-group { margin-left: 20px; } .credit-group summary { padding: 6px 2px; } .credit-group summary small { opacity: .6; }
+      .credit-refs li { margin: 0 0 6px; font-size: 12px; overflow-wrap: anywhere; } .credit-refs small { opacity: .7; }
+      .ref-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: .8; }
+      .intro-credits-panel .close { display: block; margin: 14px auto 0; flex: none; }
 
       @media (max-width: 560px) {
         .intro-title { letter-spacing: .26em; margin-right: -.26em; }
         .glass { letter-spacing: .2em; padding-left: calc(34px + .2em); }
         .intro-credits { position: absolute; left: 22px; right: 22px; bottom: 52px; max-width: none; text-align: left; }
+      }
+      /* Short screens (a phone held sideways): the menu moves up and closes up, clear of the caption and the attribution */
+      @media (max-height: 520px) {
+        .intro-center { top: max(10px, env(safe-area-inset-top)); }
+        .intro-title { font-size: clamp(20px, 3.4vw, 30px); }
+        .intro-slot { margin-top: 10px; }
+        .intro-menu, .intro-error { gap: 9px; }
+        .intro-name input { padding-top: 6px; padding-bottom: 6px; }
+        .glass { padding-top: 11px; padding-bottom: 11px; }
       }
       @media (prefers-reduced-motion: reduce) {
         #intro, #intro * { transition-duration: .01s !important; animation: none !important; }
@@ -134,6 +176,7 @@
             <button type="button" class="glass intro-explore" tabindex="-1">Explore campus</button>
             <div class="row">
               <button type="button" class="quiet intro-open-controls" tabindex="-1" aria-haspopup="dialog">Controls</button>
+              <button type="button" class="quiet intro-open-credits" tabindex="-1" aria-haspopup="dialog">Credits</button>
               <button type="button" class="quiet intro-offline" tabindex="-1" hidden>Play offline</button>
             </div>
             <p class="intro-online" aria-live="polite"></p>
@@ -162,10 +205,18 @@
         <dl><dt>B</dt><dd>summon it</dd><dt>E</dt><dd>get on / off</dd><dt>W / S</dt><dd>go / brake</dd><dt>A / D</dt><dd>steer</dd><dt>R</dt><dd>Eco, Sport, Sports +</dd><dt>Space</dt><dd>jump off</dd></dl>
         <h3>Drone</h3>
         <dl><dt>Tab</dt><dd>become the drone / land</dd><dt>W A S D / arrows</dt><dd>fly</dd><dt>E / Q</dt><dd>up / down</dd><dt>Shift</dt><dd>fly faster</dd></dl>
+        <h3>Touch screens</h3>
+        <dl><dt>Left thumb</dt><dd>move (or steer and fly)</dd><dt>Drag on the right</dt><dd>look around</dd><dt>Buttons</dt><dd>jump, ride, fly, change the view</dd></dl>
         <h3>Anytime</h3>
         <dl><dt>H</dt><dd>show these controls</dd><dt>M / N</dt><dd>corner map on or off / larger</dd></dl>
         <p class="intro-controls-note">After Explore campus, click the map to choose where to begin.</p>
         <button type="button" class="glass close intro-close-controls">Close</button>
+      </div>
+      <div class="intro-credits-panel" role="dialog" aria-modal="true" aria-labelledby="intro-credits-title" hidden>
+        <h2 id="intro-credits-title">Credits</h2>
+        <p class="intro-credits-author">Built and developed by Brady K '30</p>
+        <div class="intro-credits-body" tabindex="-1"></div>
+        <button type="button" class="glass close intro-close-credits">Close</button>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>
