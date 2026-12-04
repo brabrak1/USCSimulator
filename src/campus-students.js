@@ -17,6 +17,8 @@ import { createStudent } from './character/student.js';
 import { studentStride } from './character/character.js';
 import { studentLook } from './npc/roster.js';
 
+const RESYNC_JUMP = 900; // campus seconds (15 campus minutes) the clock may jump before the students are placed afresh
+
 // count: a number, a preset name from NPC.presets (off, light, medium, default, stress), or nothing for the default
 // clock: the campus clock (clock.js); students keep to its time, and stop with it
 // hud: the interface (hud.js), for the prompt and the speech bubble
@@ -99,6 +101,16 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     figure.dispose(); light.shadow.map?.dispose(); light.dispose(); target.dispose();
   }
 
+  // Campus time can jump: joining a shared (multiplayer) clock, or coming back to a hidden tab while a shared
+  // clock ran on. Students far behind or ahead of the clock are placed afresh where their day has them by
+  // now, rather than hurrying through hours of their timetable. Nothing to do with who is connected: only the time.
+  function resyncIfJumped(dt = 0) {
+    if (!population || population.students.length < wanted) return false; // still being placed (they take the current time)
+    if (Math.abs(clock.seconds - population.time - dt * clock.rate) < RESYNC_JUMP) return false;
+    start(latest, positionOf);
+    return true;
+  }
+
   // Where a student's bubble sits: a little above their head, lower when they are seated
   const headOf = (agent) => {
     const scale = population?.studentOf(agent)?.scale ?? 1, b = agent.body;
@@ -115,6 +127,7 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     // when walking, from the camera when flying the drone)
     update(dt, player, mode = 'walk') {
       if (!population) return;
+      if (resyncIfJumped(dt)) return;
       frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       population.update(dt, { player: mode === 'walk' ? player : null, viewpoint: camera.position, time: clock.seconds, rate: clock.rate, mode, inView });
     },
@@ -127,6 +140,8 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     },
     // The player pressed E in walk mode: ask the student they face where they are going
     ask() { return conversation.ask(); },
+    // Campus time was just set (a shared clock joined): re-place everyone if it jumped. -> true if they were re-placed
+    resync: () => resyncIfJumped(0),
     // Ends any conversation and hides the prompt (drone mode, help)
     quiet() { conversation.clear(); speech?.hide(); },
     get conversation() { return conversation; },

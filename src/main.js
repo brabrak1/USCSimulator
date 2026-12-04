@@ -2,6 +2,7 @@
 // exactly one state, and each state has one thing steering the camera:
 //   loading     the loading screen is up; nothing is drawn for the visitor
 //   intro       the camera tour plays behind the menu (tour.js steers)
+//   connecting  joining the shared campus after Explore campus (the tour goes on behind; multiplayer only)
 //   transition  from the menu to the starting map (nothing steers)
 //   choosing    the starting map asks where to begin (ui/start-map.js; nothing steers)
 //   deploying   the player is put down at the chosen spot behind the map, which then fades away (deploy.js)
@@ -13,7 +14,6 @@ import { createLighting } from './lighting.js';
 import { createTextures } from './textures.js';
 import { loadCampus } from './loading.js';
 import { addAerialOverlay } from './aerial-overlay.js';
-import { createCharacter } from './character/character.js';
 import { createWalkControls } from './controls/walk-controls.js';
 import { actionsFor, suspendInput, clearInput } from './controls/input.js';
 import { createHud } from './ui/hud.js';
@@ -35,10 +35,19 @@ import { buildMinimapFeatures } from './minimap-features.js';
 import { createDeployment } from './deploy.js';
 import { createColiseumCrowd } from './coliseum-crowd.js';
 import { BOUNDS, project } from './projection.js';
+import { createLocalCharacter } from './multiplayer/local-character.js';
+import { createMultiplayer, statusUrl } from './multiplayer/session.js';
+import { createGuestStore } from './net/identity.js';
+import { resolveAppearance } from './character/appearance.js';
+import { MODE } from './net/protocol.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let state = 'loading';
+// Multiplayer (src/multiplayer/): one shared public campus. ?offline plays alone (as before multiplayer), and so
+// do development and automated runs (?debug) unless they add ?online. The menu also offers "Play offline".
+const multiplayerWanted = !query.has('offline') && (!query.has('debug') || query.has('online'));
+let playingOnline = false; // chosen at Explore campus: on the shared campus, or alone
 
 // ---------- campus time (clock.js) ----------
 // One clock for the whole campus. It runs only while the visitor is exploring:
@@ -67,13 +76,16 @@ const coliseumCrowd = createColiseumCrowd(scene, lighting); // stadium spectator
 const textures = createTextures(renderer);
 let campus = null; // everything loading.js loads: ground, buildings, trees, collision...
 
-// The character stays hidden until exploring.
-// The look can be changed here, e.g. createCharacter({ backpack: null, hair: '#6B4A2B' }).
-const character = createCharacter();
+// The character stays hidden until exploring. Its look is the appearance this browser was last given on the
+// shared campus (the server's; see multiplayer/session.js), else the default USC look. Online, the server's
+// appearance replaces it on joining.
+function savedLook() {
+  try { const ap = createGuestStore().appearance; return ap?.record ? resolveAppearance(ap.record).look : {}; } catch { return {}; }
+}
+const character = createLocalCharacter(savedLook(), { prepare: (group) => lighting.addShadows(group) });
 character.group.position.set(START.x, 0, START.z);
 character.group.visible = false;
 scene.add(character.group);
-lighting.addShadows(character.group);
 
 // Controls (switched off until exploring)
 const walkControls = createWalkControls(camera, canvas, character);
@@ -83,6 +95,7 @@ const hud = createHud({
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
+    // (online, the shared clock does not stop for one player's help: clock.js ignores the pause while shared)
     if (open) { clock.pause('help'); students.quiet(); } else clock.resume('help');
     suspendInput(open);
     if (open && document.pointerLockElement === canvas) document.exitPointerLock();
@@ -109,7 +122,8 @@ let spawn = null; // made once the campus has loaded; remade with the water once
 let placeNames = new Map(); // building id -> its readable name
 const nameOf = (id) => placeNames.get(id) ?? null;
 // Someone standing at (x, z) (a student, outdoors): nobody is put down on top of them
-const someoneAt = (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 0.65);
+// (a student, outdoors, or another player on the shared campus)
+const someoneAt = (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 0.65) || !!(playingOnline && multiplayer?.someoneAt(x, z, 0.65));
 const startMap = createStartMap({
   bounds: BOUNDS,
   check: (x, z) => (spawn ? spawn.find(x, z) : { ok: false, why: 'blocked', message: 'The campus is still loading.' }),
@@ -163,7 +177,10 @@ function prepareStart(loaded) {
 }
 
 // ---------- intro ----------
-const intro = createIntro({ onExplore: startExploring, onRetry: load, onPauseChange: (paused) => (tour.paused = paused) });
+const intro = createIntro({
+  onExplore: () => startExploring(multiplayerWanted), onOffline: () => startExploring(false), onRetry: load,
+  onPauseChange: (paused) => (tour.paused = paused), online: multiplayerWanted,
+});
 const shadowReachFor = (height) => THREE.MathUtils.clamp(height * 4, 450, 6000);
 const tour = createTour(camera, TOUR_SHOTS, {
   fadeOut: (seconds) => intro.fadeOut(seconds),
@@ -227,7 +244,20 @@ async function load() {
   campus.warmedUp();
   state = 'intro';
   intro.showMenu();
-  if (query.has('debug') && query.has('explore')) startExploring(); // for automated tests
+  showCampusStatus();
+  if (query.has('debug') && query.has('explore')) startExploring(multiplayerWanted); // for automated tests
+}
+
+// The menu says how many are on the shared campus (or that it cannot be reached)
+async function showCampusStatus() {
+  if (!multiplayer) return;
+  try {
+    const response = await fetch(statusUrl(multiplayer.url), { cache: 'no-store' });
+    const info = await response.json();
+    intro.setOnlineInfo(info.online >= info.capacity ? `The shared campus is full (${info.capacity} players)` : `Shared campus · ${info.online} of ${info.capacity} here now`);
+  } catch {
+    intro.setOnlineInfo('The shared campus cannot be reached right now. You can still explore offline.');
+  }
 }
 
 // The campus students, each keeping to their own day on the campus clock (campus-students.js).
@@ -253,8 +283,51 @@ drone.setPeople((x, z, low, high, radius) => {
 // "Press B for electric scooter." shows for the first SCOOTER.announce real seconds of exploring.
 const scooter = createScooter({
   scene, lighting, hud, walkControls,
-  busy: (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 1.3),
+  busy: (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 1.3) || !!(playingOnline && multiplayer?.someoneAt(x, z, 1.3)),
 });
+
+// ---------- multiplayer (src/multiplayer/) ----------
+// This player's state for the network: where they are, which way they face, and what they are doing
+// (protocol.js MODE), plus their scooter. null while not on campus.
+function localState() {
+  if (state !== 'exploring' && state !== 'deploying') return null;
+  const ride = scooter.ride, out = { x: 0, y: 0, z: 0, h: 0, m: MODE.walk, g: true, vy: 0, l: 0, sc: scooter.placed ? [ride.state.x, ride.state.y, ride.state.z, ride.heading] : null };
+  let at;
+  if (mode === 'drone' && drone.active) {
+    at = drone.position;
+    out.m = drone.phase === 'rising' ? MODE.droneUp : drone.phase === 'landing' ? MODE.droneDown : MODE.drone;
+    out.h = drone.model?.group.rotation.y ?? drone.yaw + Math.PI;
+  } else {
+    at = walkControls.position;
+    out.h = character.group.rotation.y;
+    if (drone.active) out.m = MODE.droneVanish; // growing back after a landing
+    else if (walkControls.riding) { out.m = MODE.ride; out.h = ride.heading; out.l = ride.lean; }
+    else { out.g = at.grounded; out.vy = at.vy; }
+  }
+  out.x = at.x; out.y = at.y; out.z = at.z;
+  return out;
+}
+// The server refused this player's movement (too fast, out of order): carry on from where it says
+function applyCorrection(c) {
+  if (state !== 'exploring' && state !== 'deploying') return;
+  const droneMode = c.m === MODE.droneUp || c.m === MODE.drone || c.m === MODE.droneDown;
+  if (mode === 'drone' && drone.active) {
+    if (droneMode || !drone.flying) drone.flight.place(c.x, c.y, c.z);
+    else drone.land({ x: c.x, y: c.y, z: c.z }, (at) => enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05, pitch: drone.pitch }));
+  } else {
+    if (walkControls.riding && c.m !== MODE.ride) walkControls.dismount();
+    if (walkControls.riding) { scooter.ride.place(c.x, c.z, c.h); } else walkControls.mover.teleport(c.x, c.z, c.y + 0.05);
+    if (droneMode && !drone.active) { enterDrone(); drone.flight.place(c.x, c.y, c.z); }
+  }
+  // The scooter as the server has it
+  if (Array.isArray(c.sc) && !walkControls.riding) scooter.ride.place(c.sc[0], c.sc[2], c.sc[3]);
+  else if (c.sc === 0 && scooter.placed && !walkControls.riding) scooter.summon(); // the server has none: brought back beside the player
+}
+const multiplayer = multiplayerWanted ? createMultiplayer({
+  query, env: import.meta.env, scene, camera, lighting, hud, clock, students, character,
+  localState, onCorrection: applyCorrection,
+  blocked: (from, to) => !!campus?.collision && campus.collision.raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
+}) : null;
 let exploredFor = 0; // real seconds since the player was put down (for the "Press B" message)
 let wasRiding = false;
 let summonOnLanding = false; // B pressed as a drone: the scooter comes once the drone has landed
@@ -353,8 +426,23 @@ document.addEventListener('pointerlockchange', () => {
 
 // "Explore campus": the menu fades out as the view darkens, the starting map fades in over the dark, and
 // once it covers the screen the opening screen is removed for good (so it can never show through later).
-async function startExploring() {
+// online: join the shared campus first (the tour goes on behind "Connecting…"); else play alone, as before multiplayer.
+async function startExploring(online = false) {
   if (state !== 'intro') return;
+  if (online && multiplayer) {
+    state = 'connecting';
+    intro.showConnecting('Connecting to the shared campus');
+    try {
+      await multiplayer.join(intro.name);
+    } catch (error) {
+      state = 'intro';
+      intro.showNetError(error.message || 'The shared campus could not be reached.', { canRetry: error.code !== 'outdated' });
+      return;
+    }
+    playingOnline = true;
+  } else if (multiplayer) {
+    multiplayer.leave(); // nothing shared: the clock is this browser's own again
+  }
   state = 'transition';
   await intro.cover(reducedMotion ? 0.01 : 0.35);
   tour.stop();
@@ -380,6 +468,7 @@ const deployment = createDeployment({
   async settle() { await mapCovers; await nextFrame(); await nextFrame(); },
   async reveal() {
     hud.setVisible(true); // under the map, fading in with the world
+    if (playingOnline) multiplayer.show();
     await startMap.hide(reducedMotion ? 0.01 : 0.5);
   },
   begin() {
@@ -398,7 +487,17 @@ const deployment = createDeployment({
     startMap.release('Something went wrong starting there. Choose a spot again.');
   },
 });
-function beginAt(spot) { return deployment.deploy(spot); }
+// Online, the server has the last word on where a player may be put down (the same spawn checks, and nobody
+// on top of another player); it may move the spot a little
+async function beginAt(spot) {
+  if (playingOnline && multiplayer) {
+    if (deployment.busy || deployment.done) return false;
+    const answer = await multiplayer.spawn(spot, spawn?.facing(spot.x, spot.z, spot.y) ?? 0);
+    if (!answer.ok) { startMap.release(answer.message); return false; }
+    spot = { ...spot, x: answer.x, y: answer.y, z: answer.z };
+  }
+  return deployment.deploy(spot);
+}
 
 // Click to capture the pointer (looking around on foot and as a drone)
 canvas.addEventListener('click', () => {
@@ -452,7 +551,7 @@ renderer.setAnimationLoop(() => {
   lastFrame = now;
   if (state === 'loading' || state === 'error' || !campus) return; // nothing to show yet
 
-  if (state === 'intro') {
+  if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
   } else if (state === 'exploring') {
     const flying = mode === 'drone';
@@ -473,13 +572,15 @@ renderer.setAnimationLoop(() => {
       updateHint();
     }
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
-    // Students carry on by themselves; like everything else they hold still while help is open.
-    // A drone sees them by the camera (and does not bump into them as a walker does).
-    if (!hud.helpOpen) students.update(dt, walkControls.position, flying ? 'map' : 'walk');
+    // Students carry on by themselves; offline, like everything else they hold still while help is open (online the
+    // shared clock runs on, so they do too). A drone sees them by the camera (and does not bump into them as a walker does).
+    if (!hud.helpOpen || playingOnline) students.update(dt, walkControls.position, flying ? 'map' : 'walk');
     students.talk(dt, { walking: mode === 'walk' && !drone.active && !hud.helpOpen && !walkControls.riding, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt });
     const me = flying ? drone.position : walkControls.position;
     surroundings.update(dt, { walking: true, player: me, heading: flying ? drone.yaw : walkControls.yaw, quiet: hud.helpOpen, announce: !flying || drone.altitude < 25 });
   }
+  // Other players on the shared campus: this player's state goes out, theirs is drawn (src/multiplayer/)
+  if (playingOnline && (state === 'exploring' || state === 'deploying')) multiplayer.frame(dt, mode === 'drone' ? camera.position : walkControls.position);
   dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
   navDev?.update(dt); // development only (?nav); null in normal play
   collisionDev?.update(dt); // development only (?collision); null in normal play
@@ -528,6 +629,7 @@ if (query.has('debug')) {
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },
       deployment, intro,
+      get multiplayer() { return multiplayer; }, get playingOnline() { return playingOnline; }, localState,
       freeze() { tour.stop(); state = 'frozen'; },
     });
   });

@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "server": "node server/index.mjs",
+    "spawn-grid": "node scripts/build-spawn-grid.mjs",
     "fetch-osm": "node scripts/fetch-osm.js",
     "fetch-usc-gis": "node scripts/fetch-usc-gis.js",
-    "check": "node scripts/check-vegetation.js && node scripts/check-movement.mjs && node scripts/check-stairs.mjs && node scripts/check-collision.mjs && node scripts/check-time.mjs && node scripts/check-nav.mjs && node scripts/check-exteriors.mjs && node scripts/check-appearance.mjs && node --expose-gc scripts/check-npc.mjs && node scripts/check-scooter.mjs && node scripts/check-drone.mjs && node scripts/check-deploy.mjs && sh survey/check.sh",
+    "check": "node scripts/check-vegetation.js && node scripts/check-movement.mjs && node scripts/check-stairs.mjs && node scripts/check-collision.mjs && node scripts/check-time.mjs && node scripts/check-nav.mjs && node scripts/check-exteriors.mjs && node scripts/check-appearance.mjs && node --expose-gc scripts/check-npc.mjs && node scripts/check-scooter.mjs && node scripts/check-drone.mjs && node scripts/check-deploy.mjs && node scripts/check-multiplayer.mjs && sh survey/check.sh",
     "check-movement": "node scripts/check-movement.mjs",
     "check-scooter": "node scripts/check-scooter.mjs --report",
     "check-drone": "node scripts/check-drone.mjs --report",
@@ -24,10 +26,14 @@
     "nav": "node scripts/build-nav.mjs",
     "check-nav": "node scripts/check-nav.mjs --routes",
     "check-appearance": "node scripts/check-appearance.mjs --report",
-    "check-npc": "node --expose-gc scripts/check-npc.mjs --report"
+    "check-npc": "node --expose-gc scripts/check-npc.mjs --report",
+    "check-multiplayer": "node scripts/check-multiplayer.mjs",
+    "load-test": "node scripts/load-test-multiplayer.mjs",
+    "check-browser-multiplayer": "node scripts/check-browser-multiplayer.mjs"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "osmtogeojson": "^3.0.0-beta.5",

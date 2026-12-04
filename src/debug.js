@@ -21,6 +21,8 @@ export function createDebug(app) {
     // The starting map and the spawn finder: __debug.chooseStart(x, z) is a click at a world point
     startMap: app.startMap, get spawn() { return app.spawn; }, chooseStart: app.chooseStart, deployment: app.deployment, intro: app.intro,
     restartStudents: app.restartStudents, // __debug.restartStudents(250) or ('stress'): a new population of that size
+    // Multiplayer (src/multiplayer/): __debug.multiplayer.remotes.info(), .client.status, .store; localState() is what is sent
+    get multiplayer() { return app.multiplayer; }, get playingOnline() { return app.playingOnline; }, localState: app.localState,
     buildings: () => app.scene.getObjectByName('buildings').userData.buildings,
     // Walks every tour path and lists any point inside a building or a tree's crown
     checkTour(steps = 60) {

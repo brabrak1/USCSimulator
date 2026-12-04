@@ -38,7 +38,7 @@ const HELP_HTML = `
     </div>
   </div>
   <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
-  <p class="both">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
+  <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
   <p class="dismiss">Click anywhere or press H to close</p>
 `;
 
@@ -179,6 +179,14 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
     stack, // the bottom-middle stack (scooter-hud.js and drone-hud.js add to it)
     // Where the corner map goes: above the clock and the mode button, top right
     mountMap(element) { corner.prepend(element); },
+    // Something more under the clock and the mode button (the multiplayer row: ui/net-hud.js)
+    mountCorner(element) { corner.append(element); },
+    // Online, the shared campus clock never stops for one player's help panel
+    setOnline(online) {
+      help.querySelector('.clock-note').textContent = online
+        ? 'Campus time runs eight times as fast as real time. You are on the shared campus: the clock keeps running for everyone while this help is open.'
+        : 'Campus time runs eight times as fast as real time. The clock stops while this help is open.';
+    },
     // text: 'Click to look around  ·  W A S D to move  ·  …': keys are shown as keycaps, the dots as quiet separators
     setHint(text) {
       if (text === hintText) return;

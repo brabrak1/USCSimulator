@@ -30,14 +30,15 @@
         background: radial-gradient(ellipse at 50% 46%, rgba(30,6,8,.50) 0%, rgba(30,6,8,.30) 38%, rgba(22,4,6,.62) 100%); }
       /* Brief fade used when the camera jumps to the next place */
       .intro-fade { inset: 0; background: #1E0507; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
-      #intro[data-state="menu"] .intro-backdrop, #intro[data-state="leaving"] .intro-backdrop { opacity: 0; pointer-events: none; }
-      #intro[data-state="menu"] .intro-vignette { opacity: 1; }
+      #intro[data-state="menu"] .intro-backdrop, #intro[data-state="leaving"] .intro-backdrop,
+      #intro[data-state="connecting"] .intro-backdrop, #intro[data-state="neterror"] .intro-backdrop { opacity: 0; pointer-events: none; }
+      #intro[data-state="menu"] .intro-vignette, #intro[data-state="connecting"] .intro-vignette, #intro[data-state="neterror"] .intro-vignette { opacity: 1; }
 
       .intro-center { left: 0; right: 0; top: 34vh; text-align: center; padding: 0 20px; transition: opacity .35s ease; }
       .intro-title { margin: 0; font-weight: 200; font-size: clamp(22px, 4.6vw, 46px); line-height: 1.2;
         letter-spacing: .42em; margin-right: -.42em; /* the last letter's spacing would push it off-center */
         text-transform: uppercase; text-shadow: 0 1px 18px rgba(20,4,6,.55); }
-      .intro-slot { position: relative; height: 190px; margin-top: 30px; }
+      .intro-slot { position: relative; height: 270px; margin-top: 26px; }
       .intro-slot > * { position: absolute; left: 0; right: 0; top: 0; transition: opacity .6s ease; }
 
       .intro-progress { width: min(260px, 60vw); height: 2px; margin: 0 auto; background: rgba(247,239,228,.22); overflow: hidden; border-radius: 1px; }
@@ -48,8 +49,23 @@
       .intro-status { margin: 18px 0 0; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; opacity: .75; }
 
       .intro-menu, .intro-error { opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-      #intro[data-state="menu"] .intro-menu, #intro[data-state="error"] .intro-error { opacity: 1; pointer-events: auto; }
-      #intro[data-state="menu"] .intro-loading, #intro[data-state="error"] .intro-loading { opacity: 0; }
+      #intro[data-state="menu"] .intro-menu, #intro[data-state="error"] .intro-error, #intro[data-state="neterror"] .intro-error { opacity: 1; pointer-events: auto; }
+      #intro[data-state="menu"] .intro-loading, #intro[data-state="error"] .intro-loading, #intro[data-state="neterror"] .intro-loading { opacity: 0; }
+      /* A load error offers Retry; a connection error offers Try again and Play offline */
+      .intro-net-actions { display: none; flex-direction: column; align-items: center; gap: 10px; }
+      #intro[data-state="neterror"] .intro-net-actions { display: flex; }
+      #intro[data-state="neterror"] .intro-retry { display: none; }
+      /* The display name for the shared campus */
+      .intro-name { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; opacity: .9; }
+      .intro-name[hidden] { display: none; }
+      .intro-name input { font: inherit; font-size: 14px; letter-spacing: .06em; text-transform: none; text-align: center; color: #F7EFE4;
+        width: min(280px, 78vw); box-sizing: border-box; padding: 10px 16px; border-radius: 999px; outline: none;
+        border: 1px solid rgba(247,239,228,.32); background: rgba(40,8,10,.32);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      .intro-name input::placeholder { color: rgba(247,239,228,.5); }
+      .intro-name input:focus-visible { border-color: #FFCC00; }
+      .intro-online { margin: 0; min-height: 1.4em; font-size: 11px; letter-spacing: .12em; opacity: .75; text-shadow: 0 1px 8px rgba(20,4,6,.8); }
+      .intro-menu .row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
       .intro-error p { margin: 0; max-width: 420px; font-size: 14px; line-height: 1.5; letter-spacing: .04em; }
 
       /* Glass pill buttons */
@@ -113,12 +129,22 @@
             <p class="intro-status" aria-live="polite">Preparing campus</p>
           </div>
           <div class="intro-menu">
+            <label class="intro-name" hidden><span>Your name on campus</span>
+              <input type="text" class="intro-name-input" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Guest" tabindex="-1"></label>
             <button type="button" class="glass intro-explore" tabindex="-1">Explore campus</button>
-            <button type="button" class="quiet intro-open-controls" tabindex="-1" aria-haspopup="dialog">Controls</button>
+            <div class="row">
+              <button type="button" class="quiet intro-open-controls" tabindex="-1" aria-haspopup="dialog">Controls</button>
+              <button type="button" class="quiet intro-offline" tabindex="-1" hidden>Play offline</button>
+            </div>
+            <p class="intro-online" aria-live="polite"></p>
           </div>
           <div class="intro-error" role="alert">
             <p class="intro-error-text"></p>
             <button type="button" class="glass intro-retry" tabindex="-1">Retry</button>
+            <div class="intro-net-actions">
+              <button type="button" class="glass intro-net-retry" tabindex="-1">Try again</button>
+              <button type="button" class="quiet intro-net-offline" tabindex="-1">Play offline</button>
+            </div>
           </div>
         </div>
       </main>

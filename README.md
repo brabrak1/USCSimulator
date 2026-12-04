@@ -97,6 +97,100 @@ Each band is left a few meters farther out than it is entered, so nobody flicker
 
 **Limitations.** Students in the middle distance use the same detailed figure as nearby ones; distant students glide along their routes without steering round each other (too far away to see); 600 is for testing, and busy places cost noticeably more on slow processors; students only say where they are going next; measured on one computer.
 
+## Multiplayer
+
+Everyone who chooses **Explore campus** joins one shared public campus on one server, up to 100 players at once. There are no rooms or invitations. **Play offline** on the menu plays alone, exactly as before.
+
+- **Your name and look.** Type a display name on the menu; no account is needed. Each player gets their own generated student look, which everyone sees the same way, and no two players on campus look alike. Your browser remembers your name and look. **New appearance** (top right while playing) gives you a new look, which everyone sees at once.
+- **What others see.** Walking, running, jumping, riding your scooter, flying the drone (taking off and landing too), and where you parked your scooter. Names float over nearby players. Players pass through each other.
+- **What stays yours.** Your camera, menus and help. The campus students (NPCs) are computed in each browser and are not shared.
+- **Time.** Online, the campus clock and day and night follow the server, so everyone has the same time. Opening help does not stop the clock online; offline it still does.
+- **Connection.** The pill at the top right says *Online · N on campus*, or that it is reconnecting. If the connection drops you keep playing and it reconnects by itself, as the same player in the same place. Reloading the page brings you back to the starting map as the same player, never as a second copy. A full campus says so, with **Try again** and **Play offline**.
+
+### Running it on your computer
+
+Two terminals:
+
+```sh
+npm run server      # the campus server, on port 8787
+npm run dev         # the game, as before; it finds the server by itself
+```
+
+Open http://localhost:5173 in two different browsers (or one normal and one private window, since each browser profile is one player) and choose **Explore campus** in both. If the server is not running, the menu says the campus cannot be reached and offers **Play offline**.
+
+`npm run spawn-grid` (about 30 seconds) makes `server/data/spawn-grid.bin`, a small precomputed map of where players may be put down. With it the server starts in a moment and uses about 100 MB of memory. Without it the server builds the whole campus world instead, which takes about a second and 280 MB. Run it again after changing the map, buildings or furniture; the server warns when the grid is older than the map data.
+
+### How it works
+
+- **One server process** (`server/`) holds the campus: who is connected, their names and looks, where each one is, the shared clock. Browsers connect to it over a WebSocket at `/mp`. The messages are in `src/net/protocol.js` (protocol version 1); a browser with an older protocol is told to reload.
+- **Who decides what.** Each browser moves its own player, so the controls respond at once, and reports where it got to 15 times a second. The server checks every report before accepting it: numbers must be valid, the player must stay on the map, speed must be possible for walking, riding or flying, mode changes must follow the game's order (for example, you can only get on your own scooter, within reach), and the scooter can only appear beside its owner. The server corrects a report it does not believe, sending the player back to the last believed place, and closes connections that keep sending refused messages. The server alone decides identity, names, looks, where players are put down, and the time.
+- **Not checked by the server:** walls and buildings. The server does not run the game's physics, so a modified browser could walk through a wall at walking speed. Speed, map edges and the scooter and drone rules are enforced. This is the usual trade-off for a game like this; see the limitations below.
+- **Identity.** On first joining, the server issues a signed guest credential that the browser keeps. Reconnecting proves identity with that credential; a player number sent by a browser proves nothing. If the same guest joins from a second tab, the newest connection wins and the older one is told why. After a dropped connection, the player's place and look are kept for 60 seconds.
+- **Looks.** The server chooses or checks every look: a saved look is kept unless someone else on campus already looks the same (then a new one is chosen and saved), and a look a browser invented is refused. Looks are versioned with the generator, so a saved look stays the same after updates. A look is sent only when a player joins, changes it, or comes into someone's range.
+- **Many players in one place.** Each browser is told only about players within 300 m, the farther ones less often (15, 5 and 2 updates a second within 60, 150 and 300 m). In a crowd, only the 24 nearest get the full rate, so 100 players in one plaza cost each browser at most about 600 small updates a second (about 21 KB/s). The browser draws the nearest 100 as full figures with names and shadows for the nearest few, and farther ones as simple figures. Updates are only sent when something changed.
+- **Smooth movement.** Other players are shown about a tenth of a second in the past and moved smoothly between updates, with that delay adapting to the connection. They are not predicted ahead, so they stop exactly where they stopped.
+
+### Settings
+
+The server reads environment variables (all optional; full list at the top of `server/config.mjs`):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `MP_PORT`, `MP_HOST` | 8787, 0.0.0.0 | Where the server listens |
+| `MP_CAPACITY` | 100 | Players at once |
+| `MP_SECRET` | random per start | Signs guest credentials (at least 32 characters). Set it in production so reconnecting works across restarts. Never put it in a file in the repository |
+| `MP_ALLOWED_ORIGINS` | see below | Web addresses whose pages may connect, comma-separated. Unset: any localhost page in development, and only the server's own address in production |
+| `MP_STATIC_DIR` | none | Also serve the built site from this folder (for example `dist`), so one process does everything |
+| `MP_WORLD` | auto | `grid` (the spawn grid only, for small servers), `full` (build the campus world), `auto` (grid if present), `0` (neither) |
+| `MP_CLIENT_IP_HEADER` / `MP_TRUST_PROXY` | none | Behind a proxy: how to find a player's real address (Fly.io: `MP_CLIENT_IP_HEADER=fly-client-ip`) |
+| `MP_MAX_PER_IP` | 0 (no limit) | Connections from one address |
+| `MP_TICK_RATE`, `MP_SEND_RATE` | 15, 15 | Updates a second from the server, and from each browser |
+| `MP_NEAR`, `MP_MID`, `MP_FAR` | 60, 150, 300 | Distances of the update bands, in meters |
+| `MP_START_HOUR`, `MP_TIME_RATE` | 16, 8 | The shared clock: starting hour and speed |
+| `MP_TLS_CERT`, `MP_TLS_KEY` | none | Serve secure connections directly (normally a proxy or host does this instead) |
+| `NODE_ENV=production` | | Production defaults: strict origins, no connections without an origin |
+
+The game finds the server at the same address as the page (`/mp`); `npm run dev` passes that on to port 8787. For a server elsewhere, build with `VITE_MULTIPLAYER_URL=wss://example.org/mp`, or add `?server=wss://example.org/mp` to the page address. `?offline` skips multiplayer.
+
+`/mp/status` says how many are on campus. `/mp/metrics` gives the server's memory, CPU, tick times and traffic, but only to the same machine unless `MP_METRICS=1`.
+
+### Deploying to Fly.io (prepared, not deployed)
+
+The `Dockerfile` and `fly.toml` are set up for **one machine with 512 MB**. The image builds the site, the spawn grid and gzip copies of the site's files, and runs the server with a capped memory size. The server then uses about 100 MB with 100 players. Secure connections come from Fly (pages on https, so the campus connection is wss), so nothing in the game assumes localhost.
+
+1. Install `flyctl` and sign in (`fly auth login`).
+2. `fly launch --no-deploy --copy-config`, choose an app name, and check that `app` in `fly.toml` is that name.
+3. `fly secrets set MP_SECRET=$(openssl rand -hex 32)` (kept by Fly, never in the repository).
+4. `fly deploy --ha=false`, then `fly scale count 1`.
+5. Open `https://<app name>.fly.dev`, and check `https://<app name>.fly.dev/mp/status`.
+
+Keep it at **exactly one machine**: the campus lives in one process, so two machines would make two separate campuses. With `auto_stop_machines`, Fly stops the machine when nobody is connected and starts it on the next visit; the campus clock then starts again at 4 p.m. Set `min_machines_running = 1` to keep it running. All players connect to one region (`primary_region`, Los Angeles); players far away will see others with more delay.
+
+**CPU on a small machine.** Memory is not the limit at 512 MB; CPU may be. With 100 players the server used about 9% of one core of an Apple M5 laptop. A Fly *shared* CPU is slower and is only guaranteed a fraction of a core over time, with short bursts allowed. Before relying on it for 100 players, run the load test against the deployed server and watch Fly's CPU and throttling graphs. If it is throttled, use `shared-cpu-2x` (still 512 MB) or lower `MP_TICK_RATE` to 10 (about a third less work, slightly less smooth movement).
+
+### Measuring
+
+| Command | What it does |
+|---|---|
+| `npm run server` | Starts the campus server |
+| `npm run spawn-grid` | Rebuilds the server's spawn grid and checks it against the game's own spawn finder |
+| `npm run check-multiplayer` | Server and connection checks without a browser (part of `npm run check`) |
+| `npm run check-browser-multiplayer` | Several real browsers on one campus: seeing each other, looks, reloading, reconnecting, new appearance, a late joiner, walking to flying, leaving, the shared clock, a full campus. Needs the server and `npm run dev` running and Playwright, as `check-browser` |
+| `npm run load-test` | 100 simulated players for a minute (half gathered in one place, some riding and flying), then one more who must be refused. Reports traffic, corrections and the server's memory, CPU and tick time |
+| `node scripts/check-render-crowd.mjs` | One browser's frame times and draw calls with the students alone, then with 99 players gathered around it |
+
+Measured on an Apple M5 MacBook Pro (Node 24, the server started as in the Docker image):
+
+- **Server, 100 players for 60 to 90 s**, 50 gathered in one place: all joined in about 3 seconds and the 101st was refused. Memory was 97 MB at start and at most 87 to 125 MB while playing, with about 11 MB in use after cleanup, which stayed flat over two minutes. CPU was 9% of one core. Each update round took 3.5 ms on average and 5.5 ms at worst for 99 in 100. Traffic was 1.6 MB/s out and 130 KB/s in. Each player received 16 KB/s on average (21 KB/s in the crowd) and sent 1.3 KB/s. There were no corrections and no skipped updates. With the full campus world instead of the grid, the server alone used 280 to 400 MB.
+- **Browser, Chrome on the M5's GPU, 1280 x 720, 400 students**: 60 fps both alone and with 99 players gathered around (20 of them on scooters and 10 flying). The game's own work per frame went from 2.9 to 4.2 ms, and draw calls from 199 to 930. Slower computers will feel the crowd more; this was measured on one computer only.
+- **First visit download**: 13.6 MB of site files are sent as 3.2 MB.
+
+**Limitations and next steps.**
+- **Not checked by the server.** Walls (see above) and the content of names beyond length and allowed characters. There are no reporting or moderation tools.
+- **One process, one region.** The campus does not survive a server restart, apart from saved names and looks. Players reconnect by themselves after a restart, and are put back at the starting map if the server has no record of them.
+- **Simulated load, local machine.** The load test uses simulated players on the same machine as the server, so real network delay, real browsers on slow computers, and a real 512 MB Fly machine still need testing.
+- **Next steps:** test the deployed server with the load test and a few real players, add server-side wall checks if cheating becomes a problem, and add markers for players on the corner map.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) (a recent LTS version).
@@ -125,6 +219,7 @@ Then open the address it prints, usually http://localhost:5173.
 | `npm run check-scooter` | Runs only the electric scooter checks (speeds, braking, walls, stairs, summoning), with a summary |
 | `npm run check-drone` | Runs only the drone, landing, and starting-spot checks, with a summary |
 | `npm run check-deploy` | Runs only the start-of-play checks (the order of the transition from the starting map, no return of the opening screen) |
+| `npm run server` | Starts the multiplayer campus server (see Multiplayer) |
 | `npm run check-browser` | Plays the real game in headless Chrome: the start of play frame by frame (also with the CPU slowed six times) and the drone landing in many places. Needs `npm run dev` running and [Playwright](https://playwright.dev) (set `PLAYWRIGHT_DIR` to a folder whose `node_modules` has it); not part of `npm run check` |
 
 Adding `?stats` to the page address shows frame rate, `?debug` exposes developer tools in the browser console, `?aerial` lays an aerial photo over the ground, `?nav` shows the walking network, building doors, and a route tester, `?students` opens a preview of twenty generated students instead of the campus (`?students=new` shows every clothing option added in Phase 17, `?students=campus&n=150` the first 150 campus students themselves, with sitting, studying, eating, and phone poses), `?time=21.5` starts the campus clock at 9:30 p.m. and `?timescale=60` runs it at a campus minute per real second, and `?npc=0` turns off the campus students (`?npc=250` sets how many, up to 600; `?npc=off`, `light`, `medium`, `default`, and `stress` are presets of 0, 100, 200, 400, and 600; 600 is a stress setting for testing).
@@ -155,6 +250,9 @@ src/                the app
   drone/            drone mode: how it flies, how it looks, the transformation
   vegetation/       trees, lawns, and planting beds
   ui/               on-screen controls and the intro
+  net/              multiplayer messages, settings, the connection, smoothing others' movement, player looks
+  multiplayer/      other players drawn in the game, and the multiplayer session
+server/             the multiplayer server (one shared campus)
 public/data/        saved map data
 public/models/      statue files
 scripts/            data downloads and checks
@@ -170,11 +268,11 @@ survey/             offline LiDAR processing (reference only)
 
 ## Status and roadmap
 
-Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, 400 students with daily schedules who use it, sit at the tables and benches, and say where they are going when asked, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, the Coliseum with its sunken bowl, peristyle, and tower, the track stadium, Rawlinson Stadium, a corner map, place names shown on arrival, an electric scooter, a map for choosing where to begin, and a drone.
+Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, 400 students with daily schedules who use it, sit at the tables and benches, and say where they are going when asked, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, the Coliseum with its sunken bowl, peristyle, and tower, the track stadium, Rawlinson Stadium, a corner map, place names shown on arrival, an electric scooter, a map for choosing where to begin, a drone, and a shared online campus for up to 100 players.
 
 Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students only go indoors at verified doors and are not shown inside, and there are no lamps or lit windows at night yet (the night is moonlit).
 
-Planned, in order: lamps at their real locations, a rideable bicycle, and multiplayer. Details are in [SPEC.md](SPEC.md).
+Planned, in order: lamps at their real locations and a rideable bicycle. Multiplayer is built and tested locally but not yet deployed (see Multiplayer). Details are in [SPEC.md](SPEC.md).
 
 ## Data and credits
 

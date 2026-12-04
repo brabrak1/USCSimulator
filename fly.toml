@@ -1,0 +1,49 @@
+# Fly.io settings for the shared campus on one 512 MB machine. Not deployed:
+# see README, Multiplayer: Deploying to Fly.io, for the steps.
+# Set `app` to your own app name (fly launch --no-deploy writes it).
+app = "usc-simulator"
+primary_region = "lax"
+kill_signal = "SIGTERM" # the server tells everyone it is restarting; browsers reconnect by themselves
+kill_timeout = 10
+# Room to spill over instead of being stopped for memory (the server stays near 100 MB)
+swap_size_mb = 512
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  MP_PORT = "8787"
+  MP_STATIC_DIR = "dist"
+  MP_WORLD = "grid"
+  MP_CAPACITY = "100"
+  # Fly's proxy sets this to the browser's address (and overwrites what a browser sends)
+  MP_CLIENT_IP_HEADER = "fly-client-ip"
+  MP_MAX_PER_IP = "8"
+  # MP_SECRET is a secret, not set here: fly secrets set MP_SECRET=$(openssl rand -hex 32)
+
+[http_service]
+  internal_port = 8787
+  force_https = true # pages on https, so the campus connection is wss:// (same origin)
+  # ONE machine: every player must be on the same process to share one campus. Never scale past 1
+  # (fly scale count 1; deploy with --ha=false). Stopping when nobody is connected saves money;
+  # the campus clock then starts again at MP_START_HOUR on the next visit.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250 # 100 players plus page and data downloads; the server itself refuses past capacity
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

@@ -1,0 +1,13 @@
+# An allowlist: only what the image needs. Everything else (source imagery,
+# LiDAR and survey data, reference notes, screenshots, zips) never enters the
+# build context, so it cannot end up in an image by accident.
+*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!public/
+!src/
+!server/
+!scripts/
+server/data/
