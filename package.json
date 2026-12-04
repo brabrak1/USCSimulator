@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/index.mjs",
+    "start": "NODE_ENV=production node --max-old-space-size=256 --max-semi-space-size=2 server/index.mjs",
     "spawn-grid": "node scripts/build-spawn-grid.mjs",
     "fetch-osm": "node scripts/fetch-osm.js",
     "fetch-usc-gis": "node scripts/fetch-usc-gis.js",

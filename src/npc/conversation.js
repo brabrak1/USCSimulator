@@ -75,6 +75,12 @@ export function createConversation(settings = NPC.talk) {
   return {
     update(dt, options = {}) { lastPopulation = options.population ?? null; lastPlayer = options.player ?? null; return update(dt, options); },
     ask,
+    // The answer arrived (online, the server's students answer): shown from now, for the bubble's time
+    answer(agent, text, kind) {
+      if (!active || active.agent !== agent) return false;
+      active.text = text; active.kind = kind; active.bubble = true; active.bubbleUntil = clock + settings.bubble;
+      return true;
+    },
     // Ends any conversation at once (map view, help, a new population)
     clear() { release(); target = null; },
     get active() { return active; },

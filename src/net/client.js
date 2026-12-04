@@ -12,7 +12,8 @@
 //   replaced      this guest joined from another tab or window (no automatic retry)
 //   outdated      the server speaks a newer protocol: reload the page
 //
-// Events (on(name, fn)): status, welcome, add, rm, u, ap, c, count, spawned, err
+// Events (on(name, fn)): status, welcome, add, rm, u, ap, c, count, spawned, err,
+// and for the campus students the server runs: nu (updates), nr (out of range), said (an answer)
 import { PROTOCOL_VERSION, CLOSE } from './protocol.js';
 import { NET } from './settings.js';
 
@@ -116,6 +117,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
       case 'count': emit('count', m); return;
       case 'err': emit('err', m); return;
       case 'add': case 'rm': case 'u': emit(m.t, m); return;
+      case 'nu': case 'nr': case 'said': emit(m.t, m); return;
     }
   }
 
@@ -197,6 +199,8 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
       return true;
     },
     newAppearance() { return send({ t: 'newap' }); },
+    // Ask campus student n where they are going (the answer comes back as a said event). -> false if not connected
+    askStudent(n) { return send({ t: 'ask', s: n }); },
     // For checks: the connection breaks as a network failure would (the client then reconnects by itself)
     simulateDrop() { if (ws) ws.close(4999, 'simulated drop'); },
     // Server time now, in milliseconds (the clock of the welcome and of every update), or null before the first pong

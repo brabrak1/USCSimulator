@@ -47,6 +47,8 @@ let state = 'loading';
 // Multiplayer (src/multiplayer/): one shared public campus. ?offline plays alone (as before multiplayer), and so
 // do development and automated runs (?debug) unless they add ?online. The menu also offers "Play offline".
 const multiplayerWanted = !query.has('offline') && (!query.has('debug') || query.has('online'));
+// While developing: what to do when the campus server is not there (npm run dev starts it; see vite.config.js)
+const DEV_HINT = import.meta.env.DEV ? ' (Developing: restart npm run dev, or run npm run server.)' : '';
 let playingOnline = false; // chosen at Explore campus: on the shared campus, or alone
 
 // ---------- campus time (clock.js) ----------
@@ -256,7 +258,7 @@ async function showCampusStatus() {
     const info = await response.json();
     intro.setOnlineInfo(info.online >= info.capacity ? `The shared campus is full (${info.capacity} players)` : `Shared campus · ${info.online} of ${info.capacity} here now`);
   } catch {
-    intro.setOnlineInfo('The shared campus cannot be reached right now. You can still explore offline.');
+    intro.setOnlineInfo(`The shared campus cannot be reached right now. You can still explore offline.${DEV_HINT}`);
   }
 }
 
@@ -436,7 +438,7 @@ async function startExploring(online = false) {
       await multiplayer.join(intro.name);
     } catch (error) {
       state = 'intro';
-      intro.showNetError(error.message || 'The shared campus could not be reached.', { canRetry: error.code !== 'outdated' });
+      intro.showNetError(`${error.message || 'The shared campus could not be reached.'}${error.code === 'unreachable' ? DEV_HINT : ''}`, { canRetry: error.code !== 'outdated' });
       return;
     }
     playingOnline = true;

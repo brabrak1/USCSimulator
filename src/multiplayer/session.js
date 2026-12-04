@@ -5,9 +5,12 @@
 //   local-character.js       this player's own figure, in the appearance the server gave
 //   ui/net-hud.js            the connection pill, "New appearance", notices
 // and the campus clock (clock.js), which follows the server's time while online.
+// The campus students: while online the server runs them for everyone (so all
+// players see the same students) and they are only drawn here
+// (remote-students.js, through campus-students.js); offline, or once the
+// connection is lost, the browser runs its own again.
 //
-// Kept apart from everything else: the campus students never hear of other
-// players, and nothing here changes how the player moves. main.js asks it for
+// Nothing here changes how the player moves. main.js asks it for
 // a spawn, hands it this player's state each frame, and is told when the
 // server corrected that state (onCorrection).
 import { createNetClient } from '../net/client.js';
@@ -27,7 +30,7 @@ export function serverUrl(query, env = {}) {
 // The same server's status page (how many are on campus), over HTTP(S)
 export const statusUrl = (url) => url.replace(/^ws(s?):/, 'http$1:').replace(/\/?$/, '/status');
 
-// clock: the campus clock. students: the campus students (only told when the time jumps).
+// clock: the campus clock. students: the campus students (campus-students.js).
 // character: createLocalCharacter(). localState(): this player's state for the network, or null while not on campus.
 // onCorrection(c): put the player where the server says ({ x, y, z, h, m, sc }). blocked(from, to): a wall between.
 export function createMultiplayer({ query, env, scene, camera, lighting, hud, clock, students, character, localState, onCorrection, blocked }) {
@@ -53,14 +56,16 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
 
   client.on('status', ({ status, detail }) => {
     ui.setStatus(status);
-    if (status === 'replaced' || status === 'outdated') { remotes.clear(); ui.notify(detail, 8); }
+    if (status === 'replaced' || status === 'outdated') { remotes.clear(); students.useLocal(); ui.notify(detail, 8); }
+    if (status === 'disconnected') students.useLocal(); // the browser's own students carry on from here
     if (status === 'disconnected' && joined) ui.notify(`${detail} Your game goes on; click the status to try again.`, 8);
   });
   client.on('welcome', (m) => {
     const again = joined;
     welcome = m; receivedAt = performance.now(); offsetUsed = null;
     shareClock(true);
-    students.resync(); // the campus time jumped to the server's: students take up their day where it now is
+    if (m.npc > 0) students.useServer({ ask: (n) => client.askStudent(n), now: () => client.serverNow() }); // the server's students, the same for everyone
+    else { students.useLocal(); students.resync(); } // a server without students: the browser's own, at the server's time
     remotes.clear(); // a fresh picture of who is around follows
     character.wear(m.ap.record);
     ui.setCount(m.online, m.capacity);
@@ -78,6 +83,9 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
     else remotes.appearance(m.n, m.ap, m.rev);
   });
   client.on('c', (m) => onCorrection(m));
+  client.on('nu', (m) => students.remote?.receive(m.ts, m.p));
+  client.on('nr', (m) => students.remote?.remove(m.s));
+  client.on('said', (m) => students.answer(m.s, m));
   client.on('count', (m) => ui.setCount(m.online, m.capacity));
   client.on('err', (m) => { if (m.code === 'busy') ui.notify(m.msg, 3); });
 
@@ -111,7 +119,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
       remotes.frame(dt, { serverNow: client.serverNow(), focus });
     },
     someoneAt: (x, z, radius = 0.65) => remotes.someoneAt(x, z, radius),
-    leave() { client.leave(); remotes.clear(); clock.unshare(); hud.setOnline(false); ui.setVisible(false); joined = false; },
+    leave() { client.leave(); remotes.clear(); students.useLocal(); clock.unshare(); hud.setOnline(false); ui.setVisible(false); joined = false; },
     get online() { return client.status === 'online'; },
     get status() { return client.status; },
     get nid() { return client.nid; },

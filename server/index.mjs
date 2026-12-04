@@ -18,6 +18,15 @@ export async function startServer(env = process.env, { log = (line) => console.l
   // A slow browser misses some movement updates past this many queued bytes (never joins or leaves)...
   const MAX_BUFFERED = config.sendBuffer, KILL_BUFFERED = config.sendBuffer * 4; // ...and is closed past this
   const game = createGame({ config, findSpawn, log });
+  // The campus students, run here for everyone (students.mjs); without them each browser runs its own
+  if (config.npc > 0) {
+    try {
+      const { createServerStudents } = await import('./students.mjs');
+      game.setStudents(await createServerStudents({ count: config.npc, campusNow: () => game.clock().campus, rate: config.clock.rate, log }));
+    } catch (error) {
+      log(`campus students could not be started (${error.message}); each browser runs its own`);
+    }
+  }
 
   // ---------- who may connect ----------
   function originAllowed(request) {

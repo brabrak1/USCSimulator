@@ -103,31 +103,32 @@ Everyone who chooses **Explore campus** joins one shared public campus on one se
 
 - **Your name and look.** Type a display name on the menu; no account is needed. Each player gets their own generated student look, which everyone sees the same way, and no two players on campus look alike. Your browser remembers your name and look. **New appearance** (top right while playing) gives you a new look, which everyone sees at once.
 - **What others see.** Walking, running, jumping, riding your scooter, flying the drone (taking off and landing too), and where you parked your scooter. Names float over nearby players. Players pass through each other.
-- **What stays yours.** Your camera, menus and help. The campus students (NPCs) are computed in each browser and are not shared.
+- **The campus students are shared.** Online, the server runs the 400 campus students for everyone, so all players see the same students in the same places, doing the same things. Ask one where they are going and they stop and turn to you for everyone, and the answer comes from the server. If the connection is lost, your browser runs its own students again until it reconnects. Offline play is unchanged.
+- **What stays yours.** Your camera, menus and help.
 - **Time.** Online, the campus clock and day and night follow the server, so everyone has the same time. Opening help does not stop the clock online; offline it still does.
 - **Connection.** The pill at the top right says *Online · N on campus*, or that it is reconnecting. If the connection drops you keep playing and it reconnects by itself, as the same player in the same place. Reloading the page brings you back to the starting map as the same player, never as a second copy. A full campus says so, with **Try again** and **Play offline**.
 
 ### Running it on your computer
 
-Two terminals:
-
 ```sh
-npm run server      # the campus server, on port 8787
-npm run dev         # the game, as before; it finds the server by itself
+npm run dev         # the game, and the campus server with it (port 8787)
 ```
 
-Open http://localhost:5173 in two different browsers (or one normal and one private window, since each browser profile is one player) and choose **Explore campus** in both. If the server is not running, the menu says the campus cannot be reached and offers **Play offline**.
+Open http://localhost:5173 in two different browsers (or one normal and one private window, since each browser profile is one player) and choose **Explore campus** in both. `npm run dev` starts the campus server by itself, unless one is already running (for example `npm run server` in another terminal, which shows its log on its own). Vite reads its settings only when it starts, so **restart `npm run dev`** after pulling these changes. If the menu says the campus cannot be reached, the server is not running: restart `npm run dev`, or run `npm run server`; **Play offline** works either way.
 
-`npm run spawn-grid` (about 30 seconds) makes `server/data/spawn-grid.bin`, a small precomputed map of where players may be put down. With it the server starts in a moment and uses about 100 MB of memory. Without it the server builds the whole campus world instead, which takes about a second and 280 MB. Run it again after changing the map, buildings or furniture; the server warns when the grid is older than the map data.
+`server/data/` holds two precomputed files, kept in the repository. `spawn-grid.bin` is a small map of where players may be put down. `campus.json.gz` is the plain campus world the students walk in: walls, walkable surfaces and ceilings, without anything drawn. With them the server starts in about a second and uses about 175 MB of memory with its 400 students. Without them it builds the whole campus world instead (a few seconds and about 280 MB more). After changing the map, buildings or furniture, run `npm run spawn-grid` (about 30 seconds), which writes both files, and commit them; the server warns when the grid looks older than the map data.
+
+`npm start` runs the server as a host would: production settings, the built site from `dist` (run `npm run build` first), and the port from `PORT` if the host sets one.
 
 ### How it works
 
-- **One server process** (`server/`) holds the campus: who is connected, their names and looks, where each one is, the shared clock. Browsers connect to it over a WebSocket at `/mp`. The messages are in `src/net/protocol.js` (protocol version 1); a browser with an older protocol is told to reload.
+- **One server process** (`server/`) holds the campus: who is connected, their names and looks, where each one is, the shared clock. Browsers connect to it over a WebSocket at `/mp`. The messages are in `src/net/protocol.js` (protocol version 2); a browser with an older protocol is told to reload.
 - **Who decides what.** Each browser moves its own player, so the controls respond at once, and reports where it got to 15 times a second. The server checks every report before accepting it: numbers must be valid, the player must stay on the map, speed must be possible for walking, riding or flying, mode changes must follow the game's order (for example, you can only get on your own scooter, within reach), and the scooter can only appear beside its owner. The server corrects a report it does not believe, sending the player back to the last believed place, and closes connections that keep sending refused messages. The server alone decides identity, names, looks, where players are put down, and the time.
 - **Not checked by the server:** walls and buildings. The server does not run the game's physics, so a modified browser could walk through a wall at walking speed. Speed, map edges and the scooter and drone rules are enforced. This is the usual trade-off for a game like this; see the limitations below.
 - **Identity.** On first joining, the server issues a signed guest credential that the browser keeps. Reconnecting proves identity with that credential; a player number sent by a browser proves nothing. If the same guest joins from a second tab, the newest connection wins and the older one is told why. After a dropped connection, the player's place and look are kept for 60 seconds.
 - **Looks.** The server chooses or checks every look: a saved look is kept unless someone else on campus already looks the same (then a new one is chosen and saved), and a look a browser invented is refused. Looks are versioned with the generator, so a saved look stays the same after updates. A look is sent only when a player joins, changes it, or comes into someone's range.
 - **Many players in one place.** Each browser is told only about players within 300 m, the farther ones less often (15, 5 and 2 updates a second within 60, 150 and 300 m). In a crowd, only the 24 nearest get the full rate, so 100 players in one plaza cost each browser at most about 600 small updates a second (about 21 KB/s). The browser draws the nearest 100 as full figures with names and shadows for the nearest few, and farther ones as simple figures. Updates are only sent when something changed.
+- **The campus students** (`server/students.mjs`) are the game's own students (`src/npc/`, the same schedules, routes and seats), run once on the server on the shared clock, with full detail near any player. Each browser is told about the students outdoors within 200 m of its player (650 m from the drone), at most 160 of them, nearer ones more often (every 2, 5 or 10 updates within 45, 100 and 200 m). A student is sent only when something about them changed, so a seated student costs nothing until they get up. A student's look comes from their number, so only their place and what they are doing are sent. The browser draws them with the usual figures and moves them smoothly between updates (`src/multiplayer/remote-students.js`). Asking a student goes to the server, which checks that you are close enough.
 - **Smooth movement.** Other players are shown about a tenth of a second in the past and moved smoothly between updates, with that delay adapting to the connection. They are not predicted ahead, so they stop exactly where they stopped.
 
 ### Settings
@@ -138,6 +139,7 @@ The server reads environment variables (all optional; full list at the top of `s
 |---|---|---|
 | `MP_PORT`, `MP_HOST` | 8787, 0.0.0.0 | Where the server listens |
 | `MP_CAPACITY` | 100 | Players at once |
+| `MP_NPC` | 400 | Campus students the server runs for everyone (up to 600). `0`: none, and each browser runs its own as before |
 | `MP_SECRET` | random per start | Signs guest credentials (at least 32 characters). Set it in production so reconnecting works across restarts. Never put it in a file in the repository |
 | `MP_ALLOWED_ORIGINS` | see below | Web addresses whose pages may connect, comma-separated. Unset: any localhost page in development, and only the server's own address in production |
 | `MP_STATIC_DIR` | none | Also serve the built site from this folder (for example `dist`), so one process does everything |
@@ -156,17 +158,19 @@ The game finds the server at the same address as the page (`/mp`); `npm run dev`
 
 ### Deploying to Fly.io (prepared, not deployed)
 
-The `Dockerfile` and `fly.toml` are set up for **one machine with 512 MB**. The image builds the site, the spawn grid and gzip copies of the site's files, and runs the server with a capped memory size. The server then uses about 100 MB with 100 players. Secure connections come from Fly (pages on https, so the campus connection is wss), so nothing in the game assumes localhost.
+The `Dockerfile` and `fly.toml` are set up for **one machine with 512 MB**. The image builds the site, the spawn grid and gzip copies of the site's files, and runs the server with a capped memory size. The server then uses about 190 MB with 100 players and 400 students. Secure connections come from Fly (pages on https, so the campus connection is wss), so nothing in the game assumes localhost.
 
-1. Install `flyctl` and sign in (`fly auth login`).
-2. `fly launch --no-deploy --copy-config`, choose an app name, and check that `app` in `fly.toml` is that name.
+Deploy from this folder with `flyctl`, so that Fly uses this `Dockerfile` and `fly.toml`. If Fly sets the app up by itself (for example "Launch from GitHub" in the dashboard), it may treat the game as a plain static site: the page loads but no campus server runs, and the menu says the campus cannot be reached.
+
+1. Install `flyctl` (`brew install flyctl`) and sign in (`fly auth login`).
+2. Check that `app` in `fly.toml` is your app's name (it is `uscsimulator`).
 3. `fly secrets set MP_SECRET=$(openssl rand -hex 32)` (kept by Fly, never in the repository).
 4. `fly deploy --ha=false`, then `fly scale count 1`.
-5. Open `https://<app name>.fly.dev`, and check `https://<app name>.fly.dev/mp/status`.
+5. Check `https://uscsimulator.fly.dev/healthz` says `ok` and `https://uscsimulator.fly.dev/mp/status` shows the player count, then open the site.
 
 Keep it at **exactly one machine**: the campus lives in one process, so two machines would make two separate campuses. With `auto_stop_machines`, Fly stops the machine when nobody is connected and starts it on the next visit; the campus clock then starts again at 4 p.m. Set `min_machines_running = 1` to keep it running. All players connect to one region (`primary_region`, Los Angeles); players far away will see others with more delay.
 
-**CPU on a small machine.** Memory is not the limit at 512 MB; CPU may be. With 100 players the server used about 9% of one core of an Apple M5 laptop. A Fly *shared* CPU is slower and is only guaranteed a fraction of a core over time, with short bursts allowed. Before relying on it for 100 players, run the load test against the deployed server and watch Fly's CPU and throttling graphs. If it is throttled, use `shared-cpu-2x` (still 512 MB) or lower `MP_TICK_RATE` to 10 (about a third less work, slightly less smooth movement).
+**CPU on a small machine.** Memory is not the limit at 512 MB; CPU may be. With 100 players and 400 students the server used about 32% of one core of an Apple M5 laptop (9% without the students). A Fly *shared* CPU is slower and is only guaranteed a fraction of a core over time, with short bursts allowed. Before relying on it for 100 players, run the load test against the deployed server and watch Fly's CPU and throttling graphs. If it is throttled, use `shared-cpu-2x` (still 512 MB), lower `MP_TICK_RATE` to 10 (about a third less work, slightly less smooth movement), or run fewer students with `MP_NPC`.
 
 ### Measuring
 
@@ -182,6 +186,7 @@ Keep it at **exactly one machine**: the campus lives in one process, so two mach
 Measured on an Apple M5 MacBook Pro (Node 24, the server started as in the Docker image):
 
 - **Server, 100 players for 60 to 90 s**, 50 gathered in one place: all joined in about 3 seconds and the 101st was refused. Memory was 97 MB at start and at most 87 to 125 MB while playing, with about 11 MB in use after cleanup, which stayed flat over two minutes. CPU was 9% of one core. Each update round took 3.5 ms on average and 5.5 ms at worst for 99 in 100. Traffic was 1.6 MB/s out and 130 KB/s in. Each player received 16 KB/s on average (21 KB/s in the crowd) and sent 1.3 KB/s. There were no corrections and no skipped updates. With the full campus world instead of the grid, the server alone used 280 to 400 MB.
+- **The same, with the 400 campus students on the server** (60 s, the Fly memory settings): memory 174 MB at start and at most 194 MB with 100 players (heap 66 MB). CPU 32% of one core. Each update round took 17 ms on average and 25 ms for 99 in 100, inside the 67 ms between updates. Traffic was 2.0 MB/s out. Each player received 20 KB/s on average (25 KB/s in the crowd). There were no corrections.
 - **Browser, Chrome on the M5's GPU, 1280 x 720, 400 students**: 60 fps both alone and with 99 players gathered around (20 of them on scooters and 10 flying). The game's own work per frame went from 2.9 to 4.2 ms, and draw calls from 199 to 930. Slower computers will feel the crowd more; this was measured on one computer only.
 - **First visit download**: 13.6 MB of site files are sent as 3.2 MB.
 

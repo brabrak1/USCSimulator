@@ -73,6 +73,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   let clock = 0, frame = 0, nextSearch = 0, searches = 0, longestQueue = 0, visible = false, shortBy = 0, slowestSearch = 0, searchMs = 0;
   let playerBody = null, campusTime = (settings.startHour ?? 16) * 3600;
   const playerRecord = { id: 'the player', x: 0, z: 0, vx: 0, vz: 0, yields: false, free: false, parked: false, full: true };
+  const playerRecords = new Map(); // the server's population: one record per player on campus (all are 'the player' to students)
   const stats = { contacts: 0, pushes: 0, resisted: 0, separations: 0, seatedBumps: 0 };
 
   const requestRoute = (agent) => { if (queued.has(agent)) return; queued.add(agent); queue.push(agent); longestQueue = Math.max(longestQueue, queue.length); };
@@ -287,9 +288,11 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   // ---------- each frame ----------
   // dt: real seconds (0 while paused: nothing happens). time: campus seconds.
   // player: { x, y, z } or null. viewpoint: { x, y, z } of the camera.
+  // players: [{ id, x, z }] everyone on campus, instead of player (the multiplayer server runs the students for
+  // all of them: detail is measured from the nearest, and students keep their distance from each one).
   // mode: 'walk' (detail is measured from the player) or 'map' (from the camera).
   // inView(x, y, z): whether a point is on screen (optional; figures out of view are posed less).
-  function update(dt, { player = null, viewpoint = null, time = null, rate = null, mode = 'walk', inView = null } = {}) {
+  function update(dt, { player = null, players = null, viewpoint = null, time = null, rate = null, mode = 'walk', inView = null } = {}) {
     if (!(dt > 0) || !students.length) return;
     if (rate > 0) settings.rate = rate; // the clock was sped up or slowed down (development)
     clock += dt; frame++;
@@ -313,14 +316,20 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     }
     // Everyone outdoors, where they are and how they move
     const focus = mode === 'map' ? (viewpoint ?? player) : (player ?? viewpoint);
+    const foci = players ?? (focus ? [focus] : null);
+    const awayFrom = (b) => {
+      let best = Infinity;
+      for (const f of foci) { const d = mode === 'map' && !players ? Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z) : Math.hypot(b.x - f.x, b.z - f.z); if (d < best) best = d; }
+      return best;
+    };
     const sim = settings.sim ?? NPC.sim;
     bodies.length = 0;
     for (const student of students) {
       const { agent } = student;
       // Detail: full near the focus, light far from it (left a little farther out than it is entered)
-      const b = agent.body, away = focus ? (mode === 'map' ? Math.hypot(b.x - focus.x, b.y - focus.y, b.z - focus.z) : Math.hypot(b.x - focus.x, b.z - focus.z)) : 0;
+      const b = agent.body, away = foci ? awayFrom(b) : 0;
       student.simAway = away;
-      student.detail = !focus || agent.listening || away < sim.full || (student.detail === 'full' && away < sim.fullOut) ? 'full' : 'light';
+      student.detail = !foci || agent.listening || away < sim.full || (student.detail === 'full' && away < sim.fullOut) ? 'full' : 'light';
       if (agent.hidden) continue;
       const r = student.near, moving = b.moved / dt;
       r.x = b.x; r.z = b.z;
@@ -331,7 +340,15 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
       r.full = student.detail === 'full';
       bodies.push(r);
     }
-    if (player) {
+    if (players) {
+      for (const p of players) {
+        let r = playerRecords.get(p.id);
+        if (!r) playerRecords.set(p.id, r = { id: 'the player', x: p.x, z: p.z, vx: 0, vz: 0, yields: false, free: false, parked: false, full: true, seen: 0 });
+        r.vx = (p.x - r.x) / dt; r.vz = (p.z - r.z) / dt; r.x = p.x; r.z = p.z; r.seen = frame;
+        bodies.push(r);
+      }
+      for (const [id, r] of playerRecords) if (r.seen !== frame) playerRecords.delete(id);
+    } else if (player) {
       const p = playerRecord;
       p.vx = playerBody ? (player.x - playerBody.x) / dt : 0; p.vz = playerBody ? (player.z - playerBody.z) / dt : 0;
       playerBody = playerBody ?? { x: 0, z: 0 }; playerBody.x = player.x; playerBody.z = player.z;
@@ -359,7 +376,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
       props?.update(visuals.shown.filter((s) => s.figure && s.agent.state === 'seated' && s.away < 60 && s.agent.here?.seat.table).map((s) => ({ kind: propFor(s.agent), seat: s.agent.here.seat })).filter((p) => p.kind));
     }
     const end = now();
-    lastFrame = { thinking, fullDetail: full, outdoors: bodies.length - (player ? 1 : 0), searchMs, thinkMs: drawStart - thinkStart, drawMs: end - drawStart };
+    lastFrame = { thinking, fullDetail: full, outdoors: bodies.length - (players ? players.length : player ? 1 : 0), searchMs, thinkMs: drawStart - thinkStart, drawMs: end - drawStart };
     worst.search = Math.max(worst.search, searchMs); worst.think = Math.max(worst.think, drawStart - thinkStart); worst.draw = Math.max(worst.draw, end - drawStart);
   }
   let lastFrame = { thinking: 0, fullDetail: 0, outdoors: 0, searchMs: 0, thinkMs: 0, drawMs: 0 };

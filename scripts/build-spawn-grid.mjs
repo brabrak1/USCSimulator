@@ -1,5 +1,7 @@
-// Builds server/data/spawn-grid.bin: where the multiplayer server may put
-// players down (see server/spawn-grid.mjs). Runs the game's own spawn finder
+// Builds the multiplayer server's data from the game's own world:
+//   server/data/spawn-grid.bin   where players may be put down (server/spawn-grid.mjs)
+//   server/data/campus.json.gz   what the campus students walk on and around (server/campus-data.mjs)
+// The spawn grid Runs the game's own spawn finder
 // over the real collision world at the middle of every half-meter cell of the
 // campus, and then checks a sample of points against the finder directly.
 //   node scripts/build-spawn-grid.mjs        (npm run spawn-grid; about half a minute)
@@ -11,12 +13,14 @@ import { createMover } from '../src/player/mover.js';
 import { project } from '../src/projection.js';
 import { PLAYER } from '../src/config.js';
 import { statSync } from 'node:fs';
+import { writeCampus, CAMPUS_FILE } from '../server/campus-data.mjs';
 import { GRID_FILE, REASONS, writeGrid, readGrid, createGridSpawnFinder } from '../server/spawn-grid.mjs';
 
 const CELL = 0.5;
 const NONE = -32768;
 const started = performance.now();
 const world = await loadWorld();
+writeCampus(world);
 const waterFile = await readData('water.geojson').catch(() => ({ features: [] }));
 const water = (waterFile.features ?? [])
   .flatMap((f) => (f.geometry?.type === 'Polygon' ? [f.geometry.coordinates[0]] : f.geometry?.type === 'MultiPolygon' ? f.geometry.coordinates.map((p) => p[0]) : []))
@@ -75,6 +79,7 @@ for (let n = 0; n < 4000; n++) {
 }
 const kb = Math.round(statSync(GRID_FILE).size / 1024);
 console.log(`spawn grid: ${cols} x ${rows} cells of ${CELL} m, ${counts.good} good, ${counts.lower} lower levels; ${kb} KB on disk; ${Math.round((performance.now() - started) / 1000)} s`);
+console.log(`campus data for the students: ${Math.round(statSync(CAMPUS_FILE).size / 1024)} KB`);
 console.log(`  refused: ${REASONS.slice(1).map((why) => `${why} ${counts[why]}`).join(', ')}`);
 console.log(`  check: ${tried} random points, ${agreed} placed on ground the game's finder accepts, ${refusedBoth} refused by both, ${onlyGame} refused only by the grid, ${mismatch.length} grid spots the game's finder would not accept`);
 sentMoved.sort((a, b) => a - b);

@@ -6,6 +6,11 @@
 // view to measure how far away students are. Asking a student where they are
 // going (walking mode, E) is connected here too: conversation.js keeps the
 // rules, speech.js draws the prompt and the bubble.
+//
+// Online (useServer), the campus server runs the students for everyone and
+// this only draws them (multiplayer/remote-students.js): every player sees the
+// same students, and the server answers when one is asked. Offline, or if the
+// connection is lost (useLocal), the browser runs its own students again.
 import * as THREE from 'three';
 import { NPC, START } from './config.js';
 import { BOUNDS } from './projection.js';
@@ -16,7 +21,9 @@ import { createSpeech } from './ui/speech.js';
 import { createStudent } from './character/student.js';
 import { studentStride } from './character/character.js';
 import { studentLook } from './npc/roster.js';
+import { createRemoteStudents } from './multiplayer/remote-students.js';
 
+const REFUSED = { far: "Sorry, I didn't catch that.", busy: "Sorry, I can't stop right now." };
 const RESYNC_JUMP = 900; // campus seconds (15 campus minutes) the clock may jump before the students are placed afresh
 
 // count: a number, a preset name from NPC.presets (off, light, medium, default, stress), or nothing for the default
@@ -27,6 +34,7 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
   const number = (value) => THREE.MathUtils.clamp(Math.floor(Number(NPC.presets[value] ?? value)) || 0, 0, NPC.maxCount);
   let wanted = number(count);
   let population = null, shown = false, latest = null, positionOf = null, collision = null, spawning = 0;
+  let remote = null, serverNow = () => null; // online: the server's students, drawn (remote-students.js), and its clock (ms)
   const conversation = createConversation(NPC.talk);
   const speech = hud ? createSpeech({ root: hud.root }) : null;
   const frustum = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(), probe = new THREE.Sphere(new THREE.Vector3(), 1.4);
@@ -34,14 +42,15 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
 
   // Called each time the campus has loaded. playerPosition() gives { x, z }.
   async function start(campus, playerPosition) {
+    latest = campus; positionOf = playerPosition; collision = campus.collision;
+    if (remote) return; // online: the server's students are drawn instead
     conversation.clear();
     population?.dispose();
     population = null;
-    latest = campus; positionOf = playerPosition; collision = campus.collision;
     if (wanted <= 0) return;
     try {
       const navigation = await loadNavigation();
-      if (latest !== campus) return; // the campus was reloaded while we waited
+      if (latest !== campus || remote) return; // the campus was reloaded (or the server's students arrived) while we waited
       const made = createPopulation({
         scene, navigation, count: wanted,
         settings: { ...NPC, rate: clock.rate },
@@ -105,10 +114,39 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
   // clock ran on. Students far behind or ahead of the clock are placed afresh where their day has them by
   // now, rather than hurrying through hours of their timetable. Nothing to do with who is connected: only the time.
   function resyncIfJumped(dt = 0) {
+    if (remote) return false; // online: the server keeps the students to the shared clock
     if (!population || population.students.length < wanted) return false; // still being placed (they take the current time)
     if (Math.abs(clock.seconds - population.time - dt * clock.rate) < RESYNC_JUMP) return false;
     start(latest, positionOf);
     return true;
+  }
+
+  // ---------- online: the server's students ----------
+  // ask(n): send the question to the server; now(): the server's time (ms), or null
+  function useServer({ ask, now }) {
+    serverNow = now;
+    if (remote) { remote.clear(); return remote; } // reconnected: a fresh picture follows
+    spawning++; // any placing under way stops
+    conversation.clear();
+    population?.dispose();
+    remote = createRemoteStudents({
+      scene, ask, settings: NPC,
+      collision: { raycast: (...args) => (collision ? collision.raycast(...args) : 1) },
+      onAdd: (group) => lighting.addShadows(group),
+      prepareCrowd: (mesh) => lighting.addShadows(mesh, { cast: false }),
+    });
+    remote.setVisible(shown);
+    population = remote;
+    if (renderer) { for (const mesh of remote.drawn) renderer.compileAsync(mesh, camera, scene).catch(() => {}); warmFigureShaders(); }
+    return remote;
+  }
+  // Offline again (the connection was lost, or the player left): this browser runs its own students
+  function useLocal() {
+    if (!remote) return;
+    conversation.clear();
+    remote.dispose();
+    remote = null; population = null;
+    if (latest) start(latest, positionOf);
   }
 
   // Where a student's bubble sits: a little above their head, lower when they are seated
@@ -129,7 +167,7 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
       if (!population) return;
       if (resyncIfJumped(dt)) return;
       frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      population.update(dt, { player: mode === 'walk' ? player : null, viewpoint: camera.position, time: clock.seconds, rate: clock.rate, mode, inView });
+      population.update(dt, { player: mode === 'walk' ? player : null, viewpoint: camera.position, time: clock.seconds, rate: clock.rate, mode, inView, now: remote ? serverNow() : null });
     },
     // The prompt and the bubble, every frame. walking: in walk mode with nothing else open; yaw: the view direction
     // offer: false while E belongs to something else (the scooter's prompt is up): no "Ask" prompt then
@@ -149,7 +187,16 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     // The player has just moved (walk-controls.js): bumping into students. -> { x, z } to push the player back by
     contact(player, before, dt, running) { return population ? population.contact(player, before, dt, running) : null; },
     get population() { return population; },
+    useServer, useLocal,
+    // The server's students, while online (or null)
+    get remote() { return remote; },
+    // The server answered a question to student n ({ ok, text, kind } or { ok: false, why })
+    answer(n, m) {
+      const agent = remote?.student(n);
+      if (!agent) return false;
+      return conversation.answer(agent, m.ok ? m.text : REFUSED[m.why] ?? REFUSED.busy, m.ok ? m.kind : 'refused');
+    },
     // Development: take everyone away and make a new population of this size (a number or a preset name)
-    restart(value) { wanted = number(value); return latest ? start(latest, positionOf) : null; },
+    restart(value) { wanted = number(value); return latest && !remote ? start(latest, positionOf) : null; },
   };
 }

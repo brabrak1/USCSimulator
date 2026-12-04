@@ -43,6 +43,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   const startedAt = wallNow();
   const campusStart = config.clock.startHour * 3600;
   let nextNid = 1, tick = 0, lastCount = -1, lastCountAt = -Infinity;
+  let students = null, lastStep = null; // the campus students (students.mjs), once loaded: setStudents
   const stats = { joins: 0, leaves: 0, full: 0, replaced: 0, kicked: 0, stale: 0, corrections: 0, refused: 0, forbidden: 0, msgsIn: 0, msgsOut: 0, bytesIn: 0, bytesOut: 0, dropped: 0, tickMs: [], spawns: 0 };
 
   const campusAt = (ms) => campusStart + ((ms - startedAt) / 1000) * config.clock.rate;
@@ -115,6 +116,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       case 'st': return state(player, msg);
       case 'spawn': return spawn(player, msg);
       case 'newap': return newAppearance(player);
+      case 'ask': return askStudent(player, msg);
       case 'ping': return send(link, { t: 'pong', c: msg.c, s: wallNow() });
       case 'bye': close(link, 1000, 'bye'); return;
       case 'hello': strike(link, 'invalid', 'Already introduced.'); return;
@@ -170,7 +172,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
         name: null, ap: assigned.ap, signature: assigned.signature, rev: session?.rev ?? 1, why: assigned.why,
         spawned: false, state: null, seq: 0, stateAt: at, memory: null,
         scooter: null, kseq: 0, scooterAt: at,
-        correction: 0, correctedAt: 0, lastQ: -1, lastAp: -Infinity, lastSpawn: -Infinity,
+        correction: 0, correctedAt: 0, lastQ: -1, lastAp: -Infinity, lastSpawn: -Infinity, lastAsk: -Infinity, students: new Map(),
         view: new Map(), // nid -> { seq, kseq }: what this player's browser last got about each player in range
         known: new Map(), // nid -> appearance revision this browser has been sent
       };
@@ -182,6 +184,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     }
     player.link = link;
     link.player = player;
+    player.students.clear(); // a new connection knows no students yet: everyone near is sent afresh
     player.name = cleanName(msg.name, config.limits.nameLength) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
     player.lastQ = -1;
 
@@ -195,6 +198,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       clock: clock(), capacity: config.capacity, online: players.size, resumed: player.spawned,
       ...(player.spawned ? { state: player.state, sc: player.scooter } : {}),
       cfg: { sendRate: config.sendRate ?? 15, heartbeat: config.heartbeat, tickRate: config.tickRate },
+      npc: students ? students.count : 0, // the server runs the campus students: the browser only draws them
     });
     if (correction) correct(player, correction);
     log(`${existing ? 'rejoined' : session ? 'reconnected' : 'joined'}: ${identity.label(guest)} as #${player.nid} (${players.size}/${config.capacity})${why !== 'kept' ? `, appearance ${why}` : ''}`);
@@ -244,6 +248,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   // ---------- leaving ----------
   // Out of everyone's view now; kept as a session for a reconnect
   function leave(player) {
+    students?.release(player.nid);
     players.delete(player.nid);
     byGuest.delete(player.guest);
     grid.remove(player.nid);
@@ -263,6 +268,8 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   }
   // Back to the starting map (a reload): out of the world, scooter gone
   function despawn(player) {
+    students?.release(player.nid);
+    player.students.clear(); // the browser is back at the starting map: students are sent afresh when it is put down
     player.spawned = false; player.state = null; player.memory = null; player.scooter = null; player.kseq++;
     grid.remove(player.nid);
     announceGone(player.nid); // browsers forget their figure, so they must be sent the look again later
@@ -331,6 +338,17 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     send(player.link, { t: 'c', id: player.correction, x: s.x, y: s.y, z: s.z, h: s.h, m: s.m, sc: player.scooter ? [player.scooter.x, player.scooter.y, player.scooter.z, player.scooter.h] : 0, why });
   }
 
+  // Asking a campus student where they are going (s: the student's number). Answered by the server's student,
+  // who stops and turns for everyone. Once a second at most.
+  function askStudent(player, msg) {
+    const at = now();
+    if (!students || !player.spawned || isDroneMode(player.state.m)) { send(player.link, { t: 'said', s: msg.s, ok: false, why: 'unavailable' }); return; }
+    if (at - player.lastAsk < (config.studentsAskEvery ?? 1)) { send(player.link, { t: 'said', s: msg.s, ok: false, why: 'busy' }); return; }
+    player.lastAsk = at;
+    const answer = students.ask({ id: player.nid, x: player.state.x, y: player.state.y, z: player.state.z }, msg.s);
+    send(player.link, answer.ok ? { t: 'said', s: msg.s, ok: true, text: answer.text, kind: answer.kind } : { t: 'said', s: msg.s, ok: false, why: answer.why });
+  }
+
   function newAppearance(player) {
     const at = now();
     if (at - player.lastAp < config.limits.appearanceCooldown) { send(player.link, { t: 'err', code: 'busy', msg: 'Wait a moment before changing your appearance again.' }); return; }
@@ -362,6 +380,14 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     const entryText = (nid, p) => { let text = entryTexts.get(nid); if (text === undefined) entryTexts.set(nid, text = JSON.stringify(encodeEntry(nid, p.state, (at - p.stateAt) * 1000))); return text; };
     const scooterText = (nid, p) => { let text = scooterTexts.get(nid); if (text === undefined) scooterTexts.set(nid, text = JSON.stringify(encodeScooter(nid, p.scooter))); return text; };
     const reselect = Math.max(1, settings.reselect ?? 1);
+    // The campus students move on, for everyone on campus (on foot or riding: a drone overhead is no one to walk round)
+    if (students) {
+      const walkers = [];
+      for (const p of players.values()) if (p.spawned && !isDroneMode(p.state.m) && p.state.m !== MODE.droneVanish) walkers.push({ id: p.nid, x: p.state.x, y: p.state.y, z: p.state.z });
+      const dt = lastStep === null ? 1 / config.tickRate : Math.min(0.25, at - lastStep);
+      lastStep = at;
+      students.step(dt, walkers);
+    }
     for (const viewer of players.values()) {
       if (!viewer.spawned) { viewer.chosen = null; continue; }
       // Who this browser hears about, worked out again every few broadcasts (spread over them by player
@@ -398,6 +424,13 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       if (added) send(viewer.link, { t: 'add', p: added });
       // { t: 'u', ts, p: [entries], k?: [scooters] }, put together from the entries' JSON
       if (moved || scooters) send(viewer.link, `{"t":"u","ts":${ts},"p":[${moved ? moved.join(',') : ''}]${scooters ? `,"k":[${scooters.join(',')}]` : ''}}`, true);
+      // The campus students near this player: who left its range, and who is new or changed
+      if (students) {
+        const near = students.forViewer(viewer.students, viewer.state.x, viewer.state.z, isDroneMode(viewer.state.m), tick);
+        if (near.removed.length) send(viewer.link, { t: 'nr', s: near.removed });
+        // Only movement may be skipped for a slow browser: a student it has not been told about yet is never dropped
+        if (near.updates.length) send(viewer.link, `{"t":"nu","ts":${ts},"p":[${near.updates.join(',')}]}`, near.added === 0);
+      }
     }
     stats.tickMs.push(performance.now() - started);
     if (stats.tickMs.length > 600) stats.tickMs.splice(0, stats.tickMs.length - 600);
@@ -433,6 +466,9 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
 
   return {
     open, broadcast, sweep, shutdown, clock,
+    // The campus students, once loaded (index.mjs); without them browsers run their own
+    setStudents(next) { students = next; },
+    get students() { return students; },
     get online() { return players.size; },
     // For the status page and the checks
     status() { return { online: players.size, capacity: config.capacity, protocol: PROTOCOL_VERSION }; },
@@ -442,6 +478,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       return {
         online: players.size, spawned: [...players.values()].filter((p) => p.spawned).length, connections: links.size, sessions: sessions.size, looks: signatures.size,
         ...Object.fromEntries(Object.entries(stats).filter(([key]) => key !== 'tickMs')),
+        students: students ? students.info() : null,
         tick: { count: tick, mean: ticks.reduce((a, b) => a + b, 0) / (ticks.length || 1), p50: pick(0.5), p99: pick(0.99), max: ticks.at(-1) ?? 0 },
       };
     },

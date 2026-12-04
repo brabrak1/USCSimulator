@@ -15,10 +15,12 @@
 //              ack: the newest correction applied
 //   newap   { t }                     give me a new appearance
 //   ping    { t, c }                  heartbeat; c: browser time (ms)
+//   ask     { t, s }                  ask campus student number s where they are going (they must be within reach)
 //   bye     { t }                     leaving (page closed)
 //
 // Server -> browser
-//   welcome { t, v, nid, token, name, ap, rev, why, clock, capacity, online, resumed, state?, sc? }
+//   welcome { t, v, nid, token, name, ap, rev, why, clock, capacity, online, resumed, state?, sc?, npc }
+//              npc: how many campus students the server runs (0: none; the browser then runs its own)
 //   full    { t, capacity }           the campus is full (then closed with CLOSE.full)
 //   err     { t, code, msg }          a refused message, or why the connection is closing
 //   spawned { t, r, ok, x, y, z, h, why?, msg? }
@@ -29,6 +31,11 @@
 //   c       { t, id, x, y, z, h, m, sc, why }         correction: the server refused my movement; carry on from here
 //   pong    { t, c, s }               s: server time (ms)
 //   count   { t, online, capacity }
+//   nu      { t, ts, p: [student] }   campus students in range: new ones and those that changed (only what changed)
+//   nr      { t, s: [number] }        campus students out of range, or gone indoors
+//   said    { t, s, text, kind }      a student's answer to ask (or ok: false when they could not be asked)
+//
+// Campus students (NPCs) are run once, on the server, so everyone sees the same ones: server/students.mjs.
 import { NET } from './settings.js';
 
 export const PROTOCOL_VERSION = NET.protocol;
@@ -72,6 +79,23 @@ export function decodeEntry(e, out = {}) {
 // A player's scooter: [nid, 0] none, [nid, 1, x, y, z, heading]
 export const encodeScooter = (nid, sc) => (sc ? [nid, 1, cm(sc.x), cm(sc.y), cm(sc.z), mrad(sc.h)] : [nid, 0]);
 export const decodeScooter = (e) => (e[1] === 1 ? { x: e[2] / 100, y: e[3] / 100, z: e[4] / 100, h: e[5] / 1000 } : null);
+
+// ---------- campus students ----------
+// What a student is doing, as numbers (agent.js states, schedule activities); anything else reads as the first
+export const STUDENT_STATES = ['standing', 'walking', 'seated', 'sitting', 'rising', 'leaving', 'blocked', 'resting', 'stumbling', 'idle', 'inside', 'gone'];
+export const STUDENT_ACTIVITIES = [null, 'sit', 'sit-phone', 'study', 'eat', 'phone', 'stand', 'inside'];
+// A student as the server sends it: [number, x, y, z, heading, state + 16 x activity, seat + 1 (0: no seat)]
+// (centimeters, milliradians; seat: the index in furnitureSeats())
+export function encodeStudent(n, body, heading, state, activity, seat) {
+  const code = Math.max(0, STUDENT_STATES.indexOf(state)) + 16 * Math.max(0, STUDENT_ACTIVITIES.indexOf(activity ?? null));
+  return [n, cm(body.x), cm(body.y), cm(body.z), mrad(heading), code, seat + 1];
+}
+export function decodeStudent(e, out = {}) {
+  out.n = e[0]; out.x = e[1] / 100; out.y = e[2] / 100; out.z = e[3] / 100; out.h = e[4] / 1000;
+  out.state = STUDENT_STATES[e[5] % 16] ?? 'standing'; out.activity = STUDENT_ACTIVITIES[Math.floor(e[5] / 16)] ?? null;
+  out.seat = (e[6] ?? 0) - 1;
+  return out;
+}
 
 // ---------- display names ----------
 // Letters, marks and digits of any script, spaces, and - _ . ' only; control and formatting characters
@@ -137,6 +161,9 @@ export function parseClientMessage(text, maxBytes = NET.limits.maxMessageBytes) 
       if (!coordinate(m.x) || !coordinate(m.z) || !integer(m.r) || (m.h !== undefined && !finite(m.h))) return { ok: false, error: 'invalid' };
       return { ok: true, msg: { ...out, t: 'spawn', r: m.r, x: m.x, z: m.z, h: m.h ?? null } };
     case 'newap': return { ok: true, msg: { ...out, t: 'newap' } };
+    case 'ask':
+      if (!integer(m.s, 100000)) return { ok: false, error: 'invalid' };
+      return { ok: true, msg: { ...out, t: 'ask', s: m.s } };
     case 'ping':
       if (!finite(m.c)) return { ok: false, error: 'invalid' };
       return { ok: true, msg: { ...out, t: 'ping', c: m.c } };

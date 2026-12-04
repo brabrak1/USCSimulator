@@ -47,7 +47,7 @@ function createBot(index, { crowd, does }) {
   let spawnTries = 0, appearanceAt = performance.now() + 5000 + Math.random() * SECONDS * 800, timer = null, pinger = null;
 
   const joined = new Promise((resolve) => { bot.resolveJoin = resolve; });
-  ws.on('open', () => send({ t: 'hello', v: 1, name: `Load ${index}` }));
+  ws.on('open', () => send({ t: 'hello', v: 2, name: `Load ${index}` }));
   ws.on('close', (code) => { bot.closedWith = code; totals.closed[code] = (totals.closed[code] ?? 0) + 1; clearInterval(timer); clearInterval(pinger); bot.resolveJoin(false); });
   ws.on('error', () => { totals.errors++; });
   ws.on('message', (data) => {
@@ -145,7 +145,7 @@ let extraClosed = null;
 {
   const extra = new WebSocket(URL_, ORIGIN ? { headers: { Origin: ORIGIN } } : {});
   extraClosed = await new Promise((resolve) => {
-    extra.on('open', () => extra.send(JSON.stringify({ t: 'hello', v: 1, name: 'One too many' })));
+    extra.on('open', () => extra.send(JSON.stringify({ t: 'hello', v: 2, name: 'One too many' })));
     extra.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'welcome') resolve('welcomed'); });
     extra.on('close', (code) => resolve(code));
     extra.on('error', () => {});

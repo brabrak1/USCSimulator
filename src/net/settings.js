@@ -4,7 +4,7 @@
 // Rates are per real second, times in real seconds, distances in meters.
 // Plain data: nothing here draws or opens a connection.
 export const NET = {
-  protocol: 1, // raise when a message changes shape; older clients are told to reload
+  protocol: 2, // raise when a message changes shape; older clients are told to reload
   path: '/mp', // where the server listens for WebSocket connections (and /mp/status over HTTP)
   capacity: 100, // real players on the one public campus at once
   sendRate: 15, // player state messages a second from each browser, only while something changed
@@ -54,6 +54,16 @@ export const NET = {
   },
 
   // How other players are drawn in the browser (src/multiplayer/remote-avatars.js)
+  // Campus students, run on the server (server/students.mjs) and sent to each browser by distance from its
+  // player: within `near` m every 2 broadcasts, `mid` every 5, `far` every 10; from the drone also out to
+  // `droneFar` every 30 (the map view draws far crowds). Only students outdoors, only what changed.
+  students: {
+    near: 45, mid: 100, far: 200, droneFar: 650, every: [2, 5, 10, 30], leaveMargin: 20,
+    maxSent: 160, // the most students one browser is told about at once (nearest first)
+    askEvery: 1, // seconds between one player's questions
+    // Drawn a little in the past, like players, but far ones update rarely: a longer greatest delay
+    view: { delayMin: 0.15, delayMax: 3.5, snap: 12, extrapolate: 0 },
+  },
   view: {
     delayMin: 0.1, delayMax: 1.0, // seconds remote players are drawn behind the newest update (to interpolate)
     extrapolate: 0, // seconds a remote player may be carried on past their newest update (0: they hold still; carrying on overshoots a stop)

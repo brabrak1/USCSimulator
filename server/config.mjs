@@ -2,7 +2,7 @@
 // environment variables on top. Nothing secret is ever printed: describe()
 // says only whether a secret was given.
 //
-//   MP_HOST, MP_PORT           where to listen (default 0.0.0.0:8787)
+//   MP_HOST, MP_PORT           where to listen (default 0.0.0.0:8787; PORT, which many hosts set, if MP_PORT is not)
 //   MP_CAPACITY                players at once (default 100)
 //   MP_ALLOWED_ORIGINS         comma-separated browser origins allowed to connect, e.g.
 //                              https://usc-sim.example.org. Unset: in development any localhost origin;
@@ -25,7 +25,8 @@
 //                              X-Forwarded-For entry (the one the proxy added; earlier ones can be forged)
 //   MP_CLIENT_IP_HEADER        or a header the proxy sets to the client's address instead (Fly.io:
 //                              fly-client-ip). Only set behind a proxy that overwrites it
-//   MP_STATIC_DIR              serve the built site from this folder too (e.g. dist), one process for both
+//   MP_STATIC_DIR              serve the built site from this folder too, one process for both (default in
+//                              production: dist, when it has been built)
 //   MP_WORLD                   where players may be put down:
 //                                auto (default) the spawn grid (server/data/spawn-grid.bin, made by
 //                                     npm run spawn-grid) if there is one, otherwise the full world
@@ -33,13 +34,20 @@
 //                                full  build the full campus collision world (about 280 MB and a second)
 //                                0     neither: only the map's edge and other players are checked
 //   MP_SPAWN_GRID              another path for the spawn grid file
+//   MP_NPC                     campus students run on the server, so every player sees the same ones (default
+//                              400; 0: none, and each browser runs its own as offline). Needs
+//                              server/data/campus.json.gz (npm run spawn-grid); about 50 MB and 1% of a core
 //   MP_START_HOUR, MP_TIME_RATE  the shared campus clock (default 16, i.e. 4 p.m., and 8x real time)
 //   MP_TLS_CERT, MP_TLS_KEY    file paths: serve wss:// directly (usually a proxy does TLS instead)
 //   MP_METRICS                 1 to answer /mp/metrics from anywhere (default: only from this machine)
 //   NODE_ENV=production        production defaults (above)
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NET } from '../src/net/settings.js';
-import { TIME } from '../src/config.js';
+import { TIME, NPC } from '../src/config.js';
 
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const number = (value, fallback) => (value === undefined || value === '' || !Number.isFinite(Number(value)) ? fallback : Number(value));
 const worldMode = (value) => {
   const v = String(value ?? '').toLowerCase();
@@ -58,7 +66,7 @@ export function loadConfig(env = process.env) {
   return {
     production,
     host: env.MP_HOST || '0.0.0.0',
-    port: number(env.MP_PORT, 8787),
+    port: number(env.MP_PORT, number(env.PORT, 8787)),
     path: NET.path,
     capacity: Math.max(1, Math.floor(number(env.MP_CAPACITY, NET.capacity))),
     origins, // empty: the defaults described above
@@ -82,9 +90,11 @@ export function loadConfig(env = process.env) {
     trustProxy: flag(env.MP_TRUST_PROXY, false),
     clientIpHeader: (env.MP_CLIENT_IP_HEADER || '').toLowerCase() || null,
     sendBuffer: Math.max(16384, number(env.MP_SEND_BUFFER, 128 * 1024)),
-    staticDir: env.MP_STATIC_DIR || null,
+    staticDir: env.MP_STATIC_DIR || (production && existsSync(path.join(ROOT, 'dist', 'index.html')) ? path.join(ROOT, 'dist') : null),
     world: worldMode(env.MP_WORLD),
     spawnGrid: env.MP_SPAWN_GRID || null,
+    npc: Math.max(0, Math.min(NPC.maxCount, Math.floor(number(env.MP_NPC, NPC.count)))),
+    studentsAskEvery: NET.students.askEvery,
     clock: { startHour: number(env.MP_START_HOUR, TIME.startHour), rate: number(env.MP_TIME_RATE, TIME.rate) },
     tls: env.MP_TLS_CERT && env.MP_TLS_KEY ? { cert: env.MP_TLS_CERT, key: env.MP_TLS_KEY } : null,
     metricsOpen: flag(env.MP_METRICS, false),
@@ -96,7 +106,7 @@ export function describe(config) {
   return [
     `capacity ${config.capacity}`, `tick ${config.tickRate}/s`,
     `origins ${config.origins.length ? config.origins.join(' ') : config.production ? '(same origin only)' : '(any localhost)'}`,
-    `secret ${config.secret ? 'set' : 'random for this run'}`, `world ${config.world ?? 'off'}`, `send buffer ${Math.round(config.sendBuffer / 1024)} KB`,
+    `secret ${config.secret ? 'set' : 'random for this run'}`, `world ${config.world ?? 'off'}`, `students ${config.npc}`, `send buffer ${Math.round(config.sendBuffer / 1024)} KB`,
     config.staticDir ? `static ${config.staticDir}` : null, config.tls ? 'tls on' : null,
   ].filter(Boolean).join(', ');
 }

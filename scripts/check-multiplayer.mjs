@@ -9,7 +9,7 @@ import { loadConfig } from '../server/config.mjs';
 import { createIdentity } from '../server/identity.mjs';
 import { chooseInterest, createGrid } from '../server/interest.mjs';
 import { createMoveGuard } from '../server/movement.mjs';
-import { parseClientMessage, cleanName, CLOSE, MODE, PROTOCOL_VERSION, encodeEntry, decodeEntry } from '../src/net/protocol.js';
+import { parseClientMessage, cleanName, CLOSE, MODE, PROTOCOL_VERSION, encodeEntry, decodeEntry, encodeStudent, decodeStudent } from '../src/net/protocol.js';
 import { NET } from '../src/net/settings.js';
 import { visibleSignature, playerAppearance, checkPlayerAppearance, assignPlayerAppearance, PLAYER_APPEARANCE_VERSION } from '../src/net/player-appearance.js';
 import { generateAppearance, resolveAppearance } from '../src/character/appearance.js';
@@ -216,7 +216,7 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   old.send({ t: 'hello', v: PROTOCOL_VERSION + 1 });
   check('a different protocol version is told to reload and closed', old.last('err')?.code === 'protocol' && old.conn.closed?.code === CLOSE.protocol);
   const big = connect(game);
-  big.send(JSON.stringify({ t: 'hello', v: 1, name: 'x'.repeat(5000) }));
+  big.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, name: 'x'.repeat(5000) }));
   check('a message over the size limit closes the connection', big.conn.closed?.code === CLOSE.tooBig);
   // Rate limit: a flood is cut off, and a sustained one is disconnected
   const flood = player(game, 'Flood', 10, 10);
@@ -517,7 +517,7 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
 {
   const { startServer } = await import('../server/index.mjs');
   const { WebSocket } = await import('ws');
-  const running = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_HOST: '127.0.0.1', MP_ALLOW_NO_ORIGIN: '0' }, { log: () => {} });
+  const running = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_HOST: '127.0.0.1', MP_ALLOW_NO_ORIGIN: '0' }, { log: () => {} });
   const base = `127.0.0.1:${running.port}`;
   const open = (origin) => new Promise((resolve) => {
     const ws = new WebSocket(`ws://${base}/mp`, origin ? { headers: { Origin: origin } } : {});
@@ -578,6 +578,74 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   rmSync(dir, { recursive: true });
 }
 
+// ---------- the campus students, run by the server for everyone ----------
+{
+  const back = decodeStudent(encodeStudent(37, { x: 12.345, y: 1.5, z: -7.891 }, 1.2345, 'seated', 'study', 811));
+  check('a student entry reads back (place to the centimeter, state, doing, seat)', back.n === 37 && Math.abs(back.x - 12.345) < 0.006 && Math.abs(back.z + 7.891) < 0.006 && back.state === 'seated' && back.activity === 'study' && back.seat === 811 && Math.abs(back.h - 1.2345) < 0.002);
+  const plain = decodeStudent(encodeStudent(2, { x: 0, y: 0, z: 0 }, 0, 'walking', null, -1));
+  check('...and one walking, with nothing to do and no seat', plain.state === 'walking' && plain.activity === null && plain.seat === -1);
+  check('asking a student is a message the server accepts, only with a sensible number', parseClientMessage(JSON.stringify({ t: 'ask', s: 5 })).ok && !parseClientMessage(JSON.stringify({ t: 'ask', s: -1 })).ok && !parseClientMessage(JSON.stringify({ t: 'ask', s: 'x' })).ok);
+
+  const { createServerStudents } = await import('../server/students.mjs');
+  const game = campus();
+  const students = await createServerStudents({ count: 120, campusNow: () => game.clock().campus, rate: loadConfig({}).clock.rate });
+  game.setStudents(students);
+  check('the server places its students', students.count >= 100, `${students.count}`);
+  // Someone outdoors, on the ground, standing or walking: a player is put down right beside them
+  let s = null;
+  for (let tries = 0; tries < 400 && !s; tries++) {
+    tick(game, 3);
+    s = students.population.students.map((x) => x.agent).find((a) => !a.hidden && ['standing', 'walking'].includes(a.state) && Math.abs(a.body.y) < 0.5);
+  }
+  check('some students are outdoors', !!s);
+  if (s) {
+    const a = player(game, 'Asker', s.body.x + 1, s.body.z);
+    check('the welcome says the server runs the students', a.conn.inbox.find((m) => m.t === 'welcome')?.npc === students.count);
+    const away = player(game, 'Away', s.body.x + 400, s.body.z + 400);
+    tick(game, 2);
+    const heard = (c, n) => c.all('nu').some((m) => m.p.some((e) => e[0] === n));
+    check('a player hears about the students near them', heard(a, s.number) && a.all('nu').every((m) => typeof m.ts === 'number'));
+    check('...and not about those far away', !heard(away, s.number) || Math.hypot(s.body.x - away.state.x, s.body.z - away.state.z) < NET.students.far + NET.students.leaveMargin);
+    const sent = a.all('nu').flatMap((m) => m.p).filter((e) => e[0] === s.number).at(-1);
+    const told = decodeStudent(sent);
+    check('what they hear is where the student is (within a broadcast\'s walk)', Math.hypot(told.x - s.body.x, told.z - s.body.z) < 1.5, JSON.stringify(told));
+    const before = a.all('nu').length;
+    tick(game, 1);
+    check('nothing is sent about students who did not change', a.all('nu').slice(before).flatMap((m) => m.p).every((e) => !(e[0] === s.number && JSON.stringify(e) === JSON.stringify(sent))));
+
+    // Asking where they are going: answered by the server, and the student listens (for everyone)
+    a.move({ x: s.body.x + 1, z: s.body.z }); tick(game, 1);
+    T += 2; a.clear();
+    a.send({ t: 'ask', s: s.number });
+    const said = a.last('said');
+    check('asking a student nearby gets their answer', said?.ok && said.s === s.number && typeof said.text === 'string' && said.text.length > 3, JSON.stringify(said));
+    check('...and they stop to listen', s.listening && students.info().talking === 1);
+    a.send({ t: 'ask', s: s.number });
+    check('asking again at once is refused (too often)', a.last('said')?.ok === false && a.last('said').why === 'busy');
+    T += 2;
+    const far = students.population.students.map((x) => x.agent).find((x) => !x.hidden && Math.hypot(x.body.x - a.state.x, x.body.z - a.state.z) > 30);
+    if (far) { a.send({ t: 'ask', s: far.number }); check('a student out of reach cannot be asked', a.last('said')?.ok === false && a.last('said').why === 'far'); }
+    a.send({ t: 'ask', s: 99999 });
+    check('an unknown student cannot be asked', a.last('said')?.ok === false);
+
+    // Walking away: the student carries on, and is dropped from the browser's picture when out of range
+    a.clear();
+    const from = { ...a.state };
+    const walkTo = (meters) => { for (let i = 1, steps = Math.ceil(meters / 0.25); i <= steps; i++) { a.move({ x: from.x + Math.min(meters, i * 0.25) }); if (i % 2 === 0) game.broadcast(); } };
+    walkTo(10); tick(game, 3);
+    check('walking away lets the student go', !s.listening && students.info().talking === 0);
+    walkTo(NET.students.far + NET.students.leaveMargin + 60); tick(game, 3);
+    const removed = a.all('nr').some((m) => m.s.includes(s.number));
+    check('students out of range are taken out of the picture', removed || Math.hypot(s.body.x - a.state.x, s.body.z - a.state.z) < NET.students.far + NET.students.leaveMargin, `${Math.round(Math.hypot(s.body.x - a.state.x, s.body.z - a.state.z))} m`);
+    // A reconnect starts the picture afresh
+    const again = connect(game);
+    again.hello({ token: a.token, name: 'Asker', resume: { ...a.state } });
+    tick(game, 2);
+    check('a new connection is sent everyone near afresh', again.all('nu').flatMap((m) => m.p).length > 0);
+  }
+  check('the students take a few milliseconds a broadcast at most', students.info().stepMs < 25, `${students.info().stepMs.toFixed(1)} ms`);
+}
+
 // ---------- behind a proxy, and the built site ----------
 {
   const { startServer } = await import('../server/index.mjs');
@@ -589,7 +657,7 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   writeFileSync(path.join(site, 'index.html'), '<!doctype html>campus');
   writeFileSync(path.join(site, 'data.json'), JSON.stringify({ a: 'x'.repeat(5000) }));
   writeFileSync(path.join(site, 'data.json.gz'), gzipSync(JSON.stringify({ a: 'x'.repeat(5000) })));
-  const running = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_HOST: '127.0.0.1', MP_MAX_PER_IP: '1', MP_CLIENT_IP_HEADER: 'fly-client-ip', MP_STATIC_DIR: site }, { log: () => {} });
+  const running = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_HOST: '127.0.0.1', MP_MAX_PER_IP: '1', MP_CLIENT_IP_HEADER: 'fly-client-ip', MP_STATIC_DIR: site }, { log: () => {} });
   const base = `127.0.0.1:${running.port}`;
   const open = (ip) => new Promise((resolve) => {
     const ws = new WebSocket(`ws://${base}/mp`, { headers: { Origin: 'http://localhost:5173', 'Fly-Client-IP': ip } });
@@ -609,7 +677,7 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   await running.stop();
   rmSync(site, { recursive: true });
   {
-    const proxied = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_HOST: '127.0.0.1', MP_MAX_PER_IP: '1', MP_TRUST_PROXY: '1' }, { log: () => {} });
+    const proxied = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_HOST: '127.0.0.1', MP_MAX_PER_IP: '1', MP_TRUST_PROXY: '1' }, { log: () => {} });
     const via = (forged) => new Promise((resolve) => {
       const ws = new WebSocket(`ws://127.0.0.1:${proxied.port}/mp`, { headers: { Origin: 'http://localhost:5173', 'X-Forwarded-For': `${forged}, 198.51.100.7` } });
       ws.on('open', () => resolve({ ws, ok: true }));

@@ -12,6 +12,3 @@ survey/.venv/
 __pycache__/
 Additional Source Imagery/
 source-assets/
-
-# made by npm run spawn-grid (and in the Docker build)
-server/data/

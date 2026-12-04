@@ -248,6 +248,12 @@ export function createVisuals({ scene, onAdd = null, onFirstFigure = null, prepa
     get shown() { return shown; },
     get crowd() { return crowd; },
     stats: () => ({ ...counts, figures: holders.size, building: job ? 1 : 0, ...totals }),
+    // Takes one student's figure away (a student the server no longer sends: out of range or indoors)
+    release(student) {
+      if (student.figure) { if (student.figure.attached) student.figure.character.group.removeFromParent(); drop(student); }
+      if (job?.student === student) job = null;
+      const i = shown.indexOf(student); if (i >= 0) shown.splice(i, 1);
+    },
     // Takes every figure away (the population is being removed)
     dispose() {
       for (const s of [...holders]) drop(s);

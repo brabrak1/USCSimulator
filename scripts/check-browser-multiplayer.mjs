@@ -71,6 +71,23 @@ check('3. Bob sees Alice exactly as Alice\'s own figure looks (same record, same
 check('3. ...and Alice sees Bob as Bob looks', sameLook(aSeesB.record, b.record) && sameLook(aSeesB.figureLook, b.look));
 check('the menu showed the online state and the HUD says online', await A.D(() => /Online · 2 on campus/.test(window.__debug.multiplayer.ui.text)));
 
+// ---------- the campus students: the server runs them, so both players see the same ones ----------
+const npc = (p) => p.D(() => { const r = window.__debug.talk.remote, at = window.__debug.walkControls.position; return r && { at: { x: at.x, z: at.z }, list: r.info().students, drawn: r.stats.shown }; });
+{
+  const [na, nb] = await Promise.all([npc(A), npc(B)]);
+  check('students: both browsers draw the server\'s students, not their own', !!na && !!nb && na.list.length > 0 && nb.list.length > 0, `${na?.list.length} / ${nb?.list.length}`);
+  if (na && nb) {
+    const away = (s) => Math.hypot(s.x - na.at.x, s.z - na.at.z);
+    const inA = new Map(na.list.filter((s) => away(s) < 150).map((s) => [s.n, s])), inB = new Map(nb.list.map((s) => [s.n, s]));
+    const both = [...inA.keys()].filter((n) => inB.has(n));
+    const gaps = both.map((n) => Math.hypot(inA.get(n).x - inB.get(n).x, inA.get(n).z - inB.get(n).z)).sort((p, q) => p - q);
+    const sameState = both.filter((n) => inA.get(n).state === inB.get(n).state).length;
+    check('students: the students around Alice are the ones Bob has too', inA.size > 0 && both.length === inA.size, `${both.length} of ${inA.size}`);
+    check('students: ...in the same places (a walker\'s stride at most apart)', gaps.length > 0 && gaps[Math.floor(gaps.length / 2)] < 0.3 && gaps.at(-1) < 2.5, `median ${gaps[Math.floor(gaps.length / 2)]?.toFixed(2)} m, most ${gaps.at(-1)?.toFixed(2)} m, of ${gaps.length}`);
+    check('students: ...doing the same things', both.length > 0 && sameState >= both.length * 0.9, `${sameState} of ${both.length}`);
+  }
+}
+
 // ---------- 7: walking, running, jumping, scooter, drone, as others see them ----------
 async function sample(p, nid, ms, every = 60) {
   const out = [];
@@ -205,13 +222,13 @@ check('8. ...with nothing of hers left drawn', [leftA, leftB].every((l) => l.pla
 // ---------- 11: the configured capacity, seen from a browser ----------
 {
   const { startServer } = await import('../server/index.mjs');
-  const small = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_CAPACITY: '2', MP_HOST: '127.0.0.1' }, { log: () => {} });
+  const small = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_CAPACITY: '2', MP_HOST: '127.0.0.1' }, { log: () => {} });
   const holders = [];
   for (let i = 0; i < 2; i++) {
     const ws = new WebSocket(`ws://127.0.0.1:${small.port}/mp`, { headers: { Origin: 'http://localhost:5288' } });
     await new Promise((r) => ws.on('open', r));
     const welcomed = new Promise((r) => ws.on('message', (d) => { if (JSON.parse(d).t === 'welcome') r(); }));
-    ws.send(JSON.stringify({ t: 'hello', v: 1, name: `Holder ${i}` }));
+    ws.send(JSON.stringify({ t: 'hello', v: 2, name: `Holder ${i}` }));
     await welcomed;
     holders.push(ws);
   }
@@ -246,6 +263,27 @@ check('8. ...with nothing of hers left drawn', [leftA, leftB].every((l) => l.pla
   await page.waitForFunction(() => document.querySelector('.start-map') && getComputedStyle(document.querySelector('.start-map')).opacity === '1', null, { timeout: 30000, polling: 100 });
   check('"Play offline" goes to the starting map without joining', (await metrics()).online === 2);
   await context.close();
+}
+
+// ---------- asking one of the server's students ----------
+{
+  const seen = await npc(A);
+  const pick = seen?.list.filter((s) => s.state === 'seated').sort((p, q) => Math.hypot(p.x - seen.at.x, p.z - seen.at.z) - Math.hypot(q.x - seen.at.x, q.z - seen.at.z))[0];
+  if (!pick) check('students: someone seated to ask', false, `${seen?.list.length} students`);
+  else {
+    const D = await join('Dee', pick.x + 1.6, pick.z);
+    await wait(2500);
+    const target = await D.D((n) => { const a = window.__debug.talk.remote.student(n); return a && { x: a.body.x, z: a.body.z, state: a.state }; }, pick.n);
+    const at = await D.D(() => ({ ...window.__debug.walkControls.position }));
+    if (target) await lookAt(D, target.x, target.z);
+    let asked = false;
+    for (let i = 0; i < 20 && !asked; i++) { await wait(150); asked = await D.D(() => window.__debug.talk.ask()); }
+    await wait(1200);
+    const said = await D.D(() => { const v = window.__debug.talk.conversation.view(); return v.bubble && { text: v.bubble.text, n: v.bubble.agent.number }; });
+    await shot(D, 'students-dee-asks');
+    check('students: asking one gets the server\'s answer in the bubble', asked && !!said && said.text !== '…' && said.text.length > 3, JSON.stringify({ asked, said, target, at: { x: at.x, z: at.z } }));
+    await D.context.close();
+  }
 }
 
 check('no errors in any browser', errors.length === 0, errors.slice(0, 5).join(' | '));
