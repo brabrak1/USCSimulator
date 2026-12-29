@@ -29,6 +29,10 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| Popovich Hall | `usc/JKP` | `src/landmarks/popovich.js` | Built; the east side is mostly a guess, and the arcade's plan is good to about half a meter |
+| Mudd Hall of Philosophy | `usc/MHP` | `src/landmarks/mudd-hall.js` | Built; the cloister's arches, the apse's height and the unseen sides are guesses |
+| Parkside Arts and Humanities Residential College | `usc/PRB` | `src/landmarks/parkside-residential.js` | Built; the tower's heights and windows, the south faces and the chimneys' size are guesses; doors left out |
+| Hoffman Hall | `usc/HOH` | `src/landmarks/hoffman.js` | Built; the lower east side, the north recess and all door sizes are guesses |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
 | Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built; statue from the supplied model (Phase 8f) |
 | Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built; statue from the supplied model |
@@ -1486,6 +1490,146 @@ Replaces the automatic facade of `usc/IYH`.
   real mixed brick; the pier caps are flush, without a setback.
 - **Collision:** two closed blocks, the bar at the outer face of its piers and
   the wing. The doors are shut and their recesses too shallow to enter.
+
+## Hoffman Hall (`hoffman.js`)
+
+Replaces the automatic facade of `usc/HOH`, the H. Leslie Hoffman Hall of
+Business Administration.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights;
+  OpenStreetMap's eight levels; Look Around stops 72 (northwest), 97 (north)
+  and 296 (southeast); the top of the south block over Bridge Hall in
+  `usc-BRI/4-from-W.jpg`.
+- **Measured:** 42.43 x 17.65 m on the campus grid. Main roof 29.8 m, south
+  block 34.7 m, stair towers 35.3 m. The two side gaps are 3.04 m wide and the
+  north notch 1.83 m.
+- **Read off the photographs:** the 5.5 m base and its slits (0.36 x 1.2 m,
+  1.4 m apart), six balcony levels 3.52 m apart with rail tops from 9.15 to
+  26.75 m, the roof edge's top (30.3 m), the upper four notch windows.
+- **Inferred or estimated:** the north tower's height (34.7 m; the survey
+  misses it, photographs read about 34.4) and its south edge (within about
+  half a meter); the glass standing 1.3 m back; the sizes of the rails' posts
+  and bars; 14 slits a side, of which seven are seen.
+- **Guesses:** the north recess's height (3.2 m) and the two lowest windows
+  above it; the neck's windows below the top floor; the size of every door and
+  the double doors' middle bars; how deep the ribbon glass sits in its wall
+  (0.1 m); the gravel roofs.
+- **Unseen:** the south face below about 27 m; the east side below its top two
+  floors, copied from the west; the ground level of both gaps and of the north
+  recess; the north half of the west base wall.
+- **Simplified:** the base's rough, ribbed concrete is flat color. Four small
+  fins on the south face (0.46 m wide, 0.71 m proud, height unknown) are left
+  out. USC notes stairs at some entrances, but none are measured, so
+  everything stands at y = 0.
+- **Collision:** closed blocks at the outer face of the walls; the balconies
+  count as solid. The two side gaps and the north recess (clear to 3.2 m) can
+  be walked into, as dead ends. Every door is shut.
+- **Trees:** a tree the survey places under the recess's soffit is left out.
+
+## Parkside Residential Building (`parkside-residential.js`)
+
+Replaces the automatic facade of `usc/PRB`, the Parkside Arts and Humanities
+Residential College.
+
+- **Sources:** USC's footprint, with every arcade pier and column; the LiDAR
+  survey; OpenStreetMap's four levels; the photographs in
+  `reference/building-photos/usc-PRB/`.
+- **Measured:** 153.8 x 57.2 m overall. Eaves 13.3 m, ridges 17.4 m, flat tops
+  14.4 m, the low west hall's roof 3.7 m. The arcade has 8 piers and 9 columns
+  and is 3.14 m deep; the passage through the north wing is 2.0 m wide.
+- **Read off the photographs:** the striped ground storey (to 2.7 m, plain
+  stone to 4.2 m), three rows of one-over-one sashes above, the cream top
+  storey on the bays, the chimneys' places.
+- **Estimated, about 1 m:** the tower's eave (17.2 m), top (18.6 m) and arched
+  windows. LiDAR gives 18.1 m for the tower as a whole.
+- **Guesses:** the arcade's soffit (3.6 m); the hall's parapet (4.0 m); the
+  chimneys' size (1.5 m square, to 18.4 m); flat tops at 14.4 m on the east
+  wing's and north bays, which LiDAR blurs into the slopes; the unseen south
+  faces, which repeat the same windows, the tower's three tall ones included;
+  the tower's plain striped ground storey and the link's painted cornice;
+  four storeys only over the arcade strip west of the wing; gravel on the
+  flat tops and how they run back into the hip roofs. The passage is taken to be open and the tower's ground floor
+  closed; no photograph shows either clearly.
+- **Left out:** the timber pergola in the southeast garden, a possible patio
+  cover west of the hall (OpenStreetMap way/1274300044 reaches about 4 m
+  beyond it), a small notch west of the tower's front bay, and all doors.
+- **Collision:** the outer face of the walls, each pier and each column. The
+  arcade and the passage are open; the floors over them block above 3.6 m.
+
+## Mudd Hall (`mudd-hall.js`)
+
+Replaces the automatic facade of `usc/MHP`, the Seeley Wintersmith Mudd
+Memorial Hall of Philosophy, and OpenStreetMap's two tower parts.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof planes; street
+  photographs 1 to 3 and tower-1 to tower-3 (listed in
+  `reference/building-specs/usc-MHP.json`); OpenStreetMap for the tower's
+  total height and eight-sided roof.
+- **Sizes:** 55.57 x 38.99 m on the campus grid. Eaves and ridges: hall 13.65
+  and 16.85 m, west wing 10.5 and 14.0 m, its lower end 10.0 and 12.3 m, south
+  wing 6.8 and 8.9 m. Cloister walls and walk roofs 8.0 m. The plan is good to
+  about 0.1 m.
+- **Tower, read from photographs to about 0.5 m:** 6.0 m wide, clock centers
+  at 23.4 m, belfry 28.6 to 32.2 m, parapet 34.3 m, roof tip 40.7 m, finial
+  42.4 m.
+- **Guesses, cloister:** the arches' number, size (2.2 x 3.2 m) and spacing;
+  the walks' ceiling (5.0 m) and its color; their flat tile-colored roof.
+- **Guesses, tower:** the square plan; the clocks and belfry on the south and
+  west faces; the belfry as dark recesses; the corbels' number; the finial's
+  color; the time shown.
+- **Guesses, hall and wings:** the apse's height (7.6 m) and low roof (to
+  8.3 m); the flat gravel roof beside the tower; the north windows repeating
+  one visible bay; the north door's height (3.0 m); the courtyard doors
+  (1.2 x 2.4 m); the west wing's west windows; where the stone courses start;
+  most window bars; the 0.2 m eaves.
+- **Adjusted:** the last arch of the inner east cloister wall stands 20 cm
+  south of the outer one, to clear the north wall. The west wing is drawn
+  10 cm past its measured end, 5 cm into the tower, to close a 5 cm slit.
+- **Simplified:** flat brick color without a texture; buttresses left out; the
+  south wing's round window lies on the wall instead of in it; walls that no
+  photograph shows are mostly blank. The metal fire stair on the west end is
+  left out.
+- **Collision:** the outer faces of the walls. The courtyard, the walks, the
+  arches, the four gaps and the north door's recess are open; all doors are
+  shut.
+
+## Popovich Hall (`popovich.js`)
+
+Replaces the automatic facade of `usc/JKP`, Jane Hoffman Popovich and
+J. Kristoffer Popovich Hall.
+
+- **Sources:** USC's footprint and entrance points for the body; LiDAR for the
+  roof heights; OpenStreetMap (way/406923922) for the tower's height and for
+  the plan of the arcade and the two pavilions; four street-level photographs
+  (from the west, north, southwest and south).
+- **Sizes:** the main bar is 65.85 x 17.1 m on the campus grid, eaves 13.4 m,
+  ridge 17.75 m; the northeast block's ridge is 16.8 m; the curved bays are flat
+  at 8.8 m (north), 13.3 m (east) and 13.4 m (south); the tower is 23.5 m.
+- **Arcade and pavilions:** their plan comes from OpenStreetMap, good to about
+  half a meter; only their openings and heights are from the photographs. The
+  arcade has 13 open arches 5 m apart, each 3.4 m wide and 4.4 m high, with its
+  front at campus-grid z 280.0 (one constant, `ARCADE.z`). The pavilions have
+  5.5 m eaves and 7.3 m peaks.
+- **Read off the photographs:** all windows, the change from brick to stone at
+  10.2 m, the loggia, the rotunda's columns and lettering, the tower's stages.
+  About 1 m along a wall and 0.5 m in height.
+- **Guesses:** the arcade's flat top (5.6 m) and its middle arch no larger than
+  the rest; the pavilions' east arch and plain short walls; the repeated
+  second-floor windows and the plain brick over the entrance; the spacing of
+  the thin brick courses and of the joints in the upper stone; the northeast
+  block's window spacing; the north bow's window; the rotunda's lower windows;
+  the sizes of all doors but the west entrance's; the gravel roofs; and
+  everything on the east side beyond its outline, heights and doors.
+- **Adjusted:** the cross gable's eaves run about 0.4 m past the reading, to
+  meet the valley between the other two roofs.
+- **Simplified:** everything stands at y = 0, and three floors show (USC's
+  record says five). Entrances 342, 463 and 1506 are left out: they fall inside
+  the outline or against its inner corners.
+- **Collision:** the body blocks at its outline, with the west entrance recess
+  open to the shut doors. The arcade and the pavilions block only at their
+  walls and piers; every arch and the walk behind them are open. The roofs
+  over them are not walkable.
+- **Trees:** none are planted under the arcade or the pavilions.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 
