@@ -1395,6 +1395,22 @@ which the collision check walks and the `?collision` overlay draws.
 Remaining footprint stretches with nothing drawn are listed in SPEC.md
 (Phase 8l, remaining limitations).
 
+## Waite Phillips Hall (`waite-phillips.js`)
+
+Replaces the automatic facade of `usc/WPH`.
+
+- **Sources:** USC's footprint and entrance points; OpenStreetMap's height
+  (way/406923958); `west-edge-vkc-wph-05.jpg`, `north-edge-leavey-oaks-01.jpg`
+  and `leavey-pool-looking-west-03.jpg` (McCarthy Quad reference images).
+- **Sizes:** 22.70 x 22.72 m on the campus grid, 45.4 m high. 18 slots a side,
+  1.216 m apart, 0.42 m wide, 0.3 m deep, each one full-height recess.
+  A closed 1.5 m doorway in the middle of the east and west sides.
+- **Guesses:** the brick band above the slots (from 44.3 m), the door height
+  (2.4 m), the 0.4 m of brick over the doors, the gravel roof.
+- **Simplified:** flat brick color without a texture; the antennas on the roof
+  are left out. Walking is blocked at the outer face of the walls, so the
+  slots and the shallow door recesses cannot be stepped into.
+
 ## Statue models
 
 **Source.** `source-assets/usc-models.glb` (21 MB, git-ignored, never

@@ -26,6 +26,7 @@ export const PALETTE = {
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
   brickPlain: color('#B5563C'),
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
+  phillipsBrick: color('#C27E5C'), // Waite Phillips Hall's tan-orange brick
   bmoConcrete: color('#9D9B95'), // BMO Stadium's grey board-formed concrete
   charcoal: color('#34363A'), // dark panels and seating
   water: color('#5FA8D3'),
