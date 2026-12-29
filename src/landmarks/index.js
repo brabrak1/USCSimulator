@@ -25,6 +25,8 @@ import { buildColiseum } from './coliseum.js';
 import { SUNKEN_SITES } from './sunken.js';
 import { buildBmo } from './bmo.js';
 import { PERGOLA_SITES } from './pergola.js';
+import { PHILLIPS_ARCADE_SITES } from './phillips-arcade.js';
+import { GARDEN_SCULPTURE_SITES } from './garden-sculptures.js';
 
 // Buildings rebuilt by hand, keyed by the id of the record they replace.
 // Each builder receives { layers, record, index } and may return
@@ -72,4 +74,6 @@ export const LANDMARK_SITES = [
   ...ATHLETICS_SITES,
   ...SUNKEN_SITES,
   ...PERGOLA_SITES,
+  ...PHILLIPS_ARCADE_SITES,
+  ...GARDEN_SCULPTURE_SITES,
 ];

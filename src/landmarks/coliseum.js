@@ -8,17 +8,19 @@
 //     to the measured top row, following the measured rake all round (high
 //     on the sides and the west end, down to street level at the east end),
 //     grey aisles, a cross aisle with tunnel mouths;
-//   * the outer wall: warm beige concrete with a row of arched openings,
-//     from the street to just above the top row;
+//   * the outer wall: warm beige concrete with a row of rectangular openings,
+//     two to a panel, under a maroon rim, from the street to just above the
+//     top row;
 //   * the Scholarship Tower on the south side, the peristyle and cauldron at
 //     the east end, the end blocks, video boards and light towers
 //     (coliseum-parts.js).
 // Below the street, the bowl is only seen through its opening: the ground
-// round it is masked (coliseum-ground.js). The stadium cannot be entered on
-// foot except onto the peristyle deck at the east end, through its arches.
+// round it is masked (coliseum-ground.js). The ways in on foot are the
+// peristyle's arches at the east end, the public tunnels all round, and the
+// field tunnel at the west end (coliseum-access.js).
 import { Builder } from './kit.js';
 import { wall } from './kit-walls.js';
-import { S, N, STEPS, FRONT_WALL, PARAPET, CROSS_AISLE, ZONES, at, point, fieldPoint, outward, backRadius } from './coliseum-geometry.js';
+import { S, N, STEPS, FRONT_WALL, PARAPET, CROSS_AISLE, ZONES, inZone, at, point, fieldPoint, outward, backRadius } from './coliseum-geometry.js';
 import { TUNNELS, TUNNEL, tunnelAtSlice, isAisle, zoneOf, stepGeometry, stepOverTunnel, tunnelShape, floorAt, ceilingOf, rowR, bowlLevels, bowlRing, openingRing, bowlSolids, outerFace } from './coliseum-access.js';
 import { buildTower, buildPeristyle, buildEndBlock, buildBoards, buildLights, PERISTYLE } from './coliseum-parts.js';
 
@@ -143,9 +145,11 @@ function buildField(b) {
 
 // The outer wall behind the top row, with its parapet and cap, everywhere
 // except where the tower, the end blocks or the peristyle deck take over.
-// It is drawn in panels of about three slices, each with one arched opening
-// high up; at street level a tunnel portal opens wherever a tunnel comes out
-// (panels never break across a portal).
+// It is drawn in panels of about three slices. Where the wall is tall, each
+// has two rectangular openings high up, and (except beside the peristyle) a
+// maroon rim with a thin yellow line under it; at street level a tunnel
+// portal opens wherever a tunnel comes out (panels never break across a
+// portal).
 function buildOuterWall(b) {
   const skip = (k) => zoneOf(k) !== 'wall';
   const PANEL = 3, LOW = 3.6;
@@ -165,17 +169,28 @@ function buildOuterWall(b) {
       const t = tunnelAtSlice(next) && tunnelAtSlice(next - 1) === tunnelAtSlice(next) ? tunnelAtSlice(next) : null; // would break a portal
       if (t && next < c) next += 1;
       if (c - next > 0 && c - next < 2) next = c; // no sliver at the end of a run
-      panels.push([k, next]);
+      // Where the stand drops steeply it also curves, and a long straight panel would
+      // cut in front of its top seats: there, a panel to a slice (two at a tunnel)
+      const steep = Math.max(...Array.from({ length: next - k + 1 }, (_, i) => at.top(k + i))) - Math.min(at.top(k), at.top(next)) > 3;
+      for (let a = k, c; steep && a < next; a = c) { c = a + (tunnelAtSlice(a) && tunnelAtSlice(a) === tunnelAtSlice(a + 1) ? 2 : 1); panels.push([a, c]); }
+      if (!steep) panels.push([k, next]);
       k = next;
     }
   }
   for (const [k, k1] of panels) {
-    const h0 = at.top(k) + PARAPET, h1 = at.top(k1) + PARAPET, h = Math.max(1.2, Math.min(h0, h1));
+    // The wall's top at every slice boundary, always PARAPET above the top row. Most
+    // panels are level; where the stand drops steeply (beside the peristyle and the
+    // tower) the top slopes with it, or the crowd behind would show above the wall.
+    const tops = Array.from({ length: k1 - k + 1 }, (_, i) => Math.max(1.2, at.top(k + i) + PARAPET));
+    const level = Math.max(...tops) - Math.min(...tops) < 0.35;
+    if (level) tops.fill(Math.max(...tops));
+    const h = Math.min(...tops); // the rectangular part of the wall reaches this
     const r0 = backRadius(k), r1 = backRadius(k1);
     const [ax, az] = point(k, r0), [bx, bz] = point(k1, r1);
     const len = Math.hypot(bx - ax, bz - az);
     // Outside face: the kit puts the outside on the right of from -> to, which is from k1 to k
-    const arches = h > 16 ? [{ at: len / 2, y: h - 9.5, w: Math.min(3.4, len * 0.45), h: 5.6, arch: 'round', depth: 0.6, fill: 'shadow', reveal: 'colFacade' }] : [];
+    const openings = h > 16 ? (k1 - k > 1 ? [0.29, 0.71] : [0.5]).map((f) => ({ at: len * f, y: h - 9.5, w: Math.min(2.6, len * (k1 - k > 1 ? 0.28 : 0.6)), h: 5.6, depth: 0.6, fill: 'shadow', reveal: 'colFacade' })) : [];
+    const rim = h > LOW + 1.45 && !inZone(k, ZONES.peristyle); // everywhere but beside the peristyle, down to the tower's corners
     // Portals: along the wall (measured from k1 toward k), the slices of any tunnel coming out here
     const portals = [];
     for (let kk = k; kk < k1; kk++) {
@@ -184,21 +199,30 @@ function buildOuterWall(b) {
       const sa = (len * (k1 - (kk + TUNNEL.width))) / (k1 - k) + 0.25, sb = (len * (k1 - kk)) / (k1 - k) - 0.25;
       portals.push({ at: (sa + sb) / 2, y: 0, w: sb - sa, h: t.field ? TUNNEL.fieldHeight : TUNNEL.height, fill: null, depth: 0.6, reveal: 'colFacade' });
     }
-    const low = Math.min(LOW, h - 0.6);
+    const low = Math.min(LOW, h - 0.6), band = rim ? 1.45 : 0.6; // band: the depth of the colored strip along the top
     wall(b, 'colFacade', [bx, bz], [ax, az], 0, low, portals);
-    wall(b, 'colFacade', [bx, bz], [ax, az], low, h - 0.6, arches);
-    wall(b, 'aisleGrey', [bx, bz], [ax, az], h - 0.6, h, []);
-    // Inside: the parapet behind the top row, and the cap
-    const [tx, tz] = point(k, at.rTop(k)), [ux, uz] = point(k1, at.rTop(k1));
-    const ya = at.top(k), yb = at.top(k1);
-    b.quad('aisleGrey', [tx, ya, tz], [ux, yb, uz], [ux, h, uz], [tx, h, tz], outward((k + k1) / 2).map((v) => -v));
-    b.quad('aisleGrey', [tx, h, tz], [ux, h, uz], [bx, h, bz], [ax, h, az], [0, 1, 0]);
+    wall(b, 'colFacade', [bx, bz], [ax, az], low, h - band, openings);
+    const strips = rim ? [['gold', 1.45, 1.2], ['colRim', 1.2, 0]] : [['aisleGrey', 0.6, 0]];
+    const out = outward((k + k1) / 2), inward = out.map((v) => -v);
+    for (let i = 0; i < k1 - k; i++) {
+      // This slice's piece of the panel's straight outside face, and of its top
+      const on = (n) => [ax + ((bx - ax) * n) / (k1 - k), az + ((bz - az) * n) / (k1 - k)];
+      const [px, pz] = on(i), [qx, qz] = on(i + 1), hp = tops[i], hq = tops[i + 1];
+      if (!level) b.quad('colFacade', [qx, h - band, qz], [px, h - band, pz], [px, hp - band, pz], [qx, hq - band, qz], out);
+      for (const [layer, from, to] of strips) b.quad(layer, [qx, hq - from, qz], [px, hp - from, pz], [px, hp - to, pz], [qx, hq - to, qz], out);
+      // Inside: the parapet behind the top row, and the cap
+      const [tx, tz] = point(k + i, at.rTop(k + i)), [ux, uz] = point(k + i + 1, at.rTop(k + i + 1));
+      b.quad('aisleGrey', [tx, at.top(k + i), tz], [ux, at.top(k + i + 1), uz], [ux, hq, uz], [tx, hp, tz], inward);
+      b.quad('aisleGrey', [tx, hp, tz], [ux, hq, uz], [qx, hq, qz], [px, hp, pz], [0, 1, 0]);
+    }
     // Where the wall stops beside a zone, close its end
-    for (const [kk, r, nb] of [[k, r0, k - 1], [k1, r1, k1]]) {
+    for (const [kk, r, nb, end] of [[k, r0, k - 1, tops[0]], [k1, r1, k1, tops[tops.length - 1]]]) {
       if (!skip(nb)) continue;
       const [px, pz] = point(kk, at.rTop(kk)), [qx, qz] = point(kk, r);
       const o = outward(kk), side = kk === k ? [o[2], 0, -o[0]] : [-o[2], 0, o[0]];
-      b.quad('colFacade', [px, 0, pz], [qx, 0, qz], [qx, h, qz], [px, h, pz], side);
+      b.quad('colFacade', [px, 0, pz], [qx, 0, qz], [qx, end, qz], [px, end, pz], side);
+      // Beside the peristyle the wall stands inside the top row: close the slot between it and its neighbor from this side too
+      if (r < at.rTop(kk)) b.quad('colFacade', [px, 0, pz], [qx, 0, qz], [qx, end, qz], [px, end, pz], side.map((v) => -v));
     }
   }
 }

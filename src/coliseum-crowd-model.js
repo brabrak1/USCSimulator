@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {createCharacter} from './character/character.js';
-import {S,N,STEPS,CROSS_AISLE,point,fieldPoint,outward} from './landmarks/coliseum-geometry.js';
+import {S,N,STEPS,CROSS_AISLE,point,fieldPoint,outward,backRadius} from './landmarks/coliseum-geometry.js';
 import {rowR,rowY,isAisle,zoneOf,stepOverTunnel} from './landmarks/coliseum-access.js';
 
 // Stadium crowd asset from the trailer. Anonymous seated figures in the stands;
@@ -20,7 +20,10 @@ export function createColiseumCrowdModel(scene,lighting) {
     const share=(d+.5)/radial,r=lo+depth*share,arc=2*Math.PI*r/N,across=Math.max(1,Math.floor(arc/.61));
     for(let a=0;a<across;a++){
      if(rand()<.035)continue;
-     const slice=k+.07+.86*(a+.5)/across,rr=rowR(slice,row)+(rowR(slice,row+1)-rowR(slice,row))*share,[x,z]=point(slice,rr),height=rowY(slice,row+1);
+     const slice=k+.07+.86*(a+.5)/across,rr=rowR(slice,row)+(rowR(slice,row+1)-rowR(slice,row))*share;
+     // Beside the peristyle the outer wall stands just inside the top rows: nobody sits past it
+     if(zoneOf(k)==='wall'&&rr>backRadius(slice)-.45)continue;
+     const [x,z]=point(slice,rr),height=rowY(slice,row+1);
      seats.push({x,z,y:height,angle:Math.atan2(S.center[0]-x,S.center[1]-z),scale:.88+rand()*.21,shade:rand(),skin:rand(),phase:rand()*Math.PI*2});
     }
    }

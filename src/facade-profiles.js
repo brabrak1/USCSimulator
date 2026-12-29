@@ -32,7 +32,7 @@ export const FACADES = {
   // Waite Phillips Hall: the tower is all full-height brick fins with slots of dark glass
   'usc/WPH': { wall: '#C27E5C', trim: '#E8DCC6', frame: '#3A3633', glass: '#2B2F35', style: 'slot', floor: 3.7, bay: 1.55, win: [0.62, 3.5], sill: 0.1, panes: [1, 1], base: 0.2, cornice: 0.5, lintel: 0, recess: 0.9 },
   // Social Sciences (part of the same complex): slot windows between brick fins
-  'usc/SOS': { wall: '#C27E5C', trim: '#E8DCC6', frame: '#3A3633', glass: '#2B2F35', style: 'slot', floor: 3.8, bay: 1.7, win: [0.6, 3.3], sill: 0.25, panes: [1, 1], base: 0.2, cornice: 0.6, lintel: 0, recess: 0.9 },
+  'usc/SOS': { wall: '#C27E5C', trim: '#C27E5C', frame: '#3A3633', glass: '#2B2F35', style: 'slot', floor: 3.7, bay: 1.2, win: [0.6, 2.8], sill: 0.35, panes: [1, 1], base: 0.2, cornice: 0.6, lintel: 0, recess: 0.9 },
   // Allan Hancock Foundation: buff brick in broad bands between cream stone
   // courses over a smooth stone ground storey; few, tall windows
   'usc/AHF': { wall: '#BF805F', material: 'striped', stripes: [1.25, 0.32], trim: '#E3DAC6', frame: '#5A5650', style: 'sash', floor: 4.6, bay: 5.2, win: [1.2, 2.5], sill: 1.2, panes: [2, 3], groundHeight: 4.6, groundTrim: true, ground: 'tall', base: 0.4, cornice: 0.8, lintel: 0 },

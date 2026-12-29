@@ -36,6 +36,10 @@ export const PALETTE = {
   louver: color('#3F6B5C'), // green metal louvers and shutters
   paving: color('#D8CFC0'),
   villageTile: color('#9C6450'), // USC Village's brownish-red roof tile (Look Around, 2026)
+  fertittaTile: color('#A8937E'), // Fertitta Hall's pale tan-grey roof tile (Look Around, 2026)
+  coneSteel: color('#8C9492'), // sculptures east of Iovine and Young Hall: the brushed cone
+  sculptureStone: color('#66686C'), // and the tall dark stone
+  colRim: color('#6B2430'), // the dark maroon rim round the top of the Coliseum's outer wall
   slate: color('#77838F'), // blue-grey spire
   slatePaving: color('#7B7F84'), // dark stone pavers (Tutor Campus Center plaza)
   hedge: color('#4C7440'), // clipped hedges

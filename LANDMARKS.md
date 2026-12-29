@@ -852,8 +852,11 @@ measurements). Both are git-ignored; nothing from the pack ships.
   photographs); a red-brown apron and turf with football markings and
   yellow goal posts at the measured level.
 - **Outer wall**: warm beige concrete just behind the top row, from the
-  street to 1.6 m above the top row, with a row of arched openings (as in
-  the street views); not the USC record's uniform 47.5 m or 34.9 m.
+  street to 1.6 m above the top row, with a row of flat-topped
+  openings, two to a panel, under a maroon rim with a thin yellow line (as in
+  the street views; their number, size and height are approximate). Its
+  top follows the stands down where they drop beside the peristyle and the
+  tower, so no crowd shows above it from outside; not the USC record's uniform 47.5 m or 34.9 m.
 - **Scholarship Tower** (south side, 236-316 degrees): measured roof 31-32 m,
   lighting rigs to 33.3 m (the guide's figure). Two glazed loge bands over
   the lower bowl, a terrace of seats, the press-box block, a thin roof
@@ -951,7 +954,7 @@ the two slices the tunnel takes; "behind" what the tunnel passes under;
 | Field tunnel | (guide) | west end, on the long axis | 0 | west seats | -12.55 (field) | 3.2 m clear; checked both ways and in the browser, both views |
 | Peristyle | (guide, photos) | east end | 147-213 | the deck | 0 | through the gateway or any open arch onto the deck; the deck railing has a gap at every aisle, and the aisles lead down to the field; checked, and in the browser |
 
-**Not entrances** (left closed, on purpose): the row of arched openings
+**Not entrances** (left closed, on purpose): the row of openings
 high in the outer wall (dark recesses well above head height, as in the
 street views), the tower's glazed loge bands and press box (premium rooms),
 the end blocks' slots and video board, and Gates 14 and 16 as separate
@@ -985,7 +988,7 @@ position on the long axis is from the guide's description, not a plan.
 ### Approximations
 
 Seats are stepped surfaces, not individual seats; aisle positions are evenly
-spaced, not surveyed; the outer arches are regular; the gateway's detailing
+spaced, not surveyed; the outer wall's openings are regular; the gateway's detailing
 and statues, the Olympic plaza's statues, the field tents seen in the LiDAR,
 the north-east end block's interior, and the tower's back (no photograph)
 are simplified. The bowl's shape is smoothed round the ring.
@@ -1410,6 +1413,37 @@ Replaces the automatic facade of `usc/WPH`.
 - **Simplified:** flat brick color without a texture; the antennas on the roof
   are left out. Walking is blocked at the outer face of the walls, so the
   slots and the shallow door recesses cannot be stepped into.
+
+## Waite Phillips Hall arcade (`phillips-arcade.js`)
+
+The free-standing brick arch walls in a square ring around Waite Phillips
+Hall (`landmark/phillips-arcade`), missing before.
+
+- **Sources:** Look Around stops 322, 245, 155, 61, 311 and 127.
+- **Sizes, all estimates from those panoramas:** walls 3.2 m high and 0.75 m
+  thick; 28 round arches, seven a side, 4.1 m wide and 2.4 m to the crown,
+  about 4.85 m apart. The ring is 34.75 x 34.7 m on the campus grid.
+- **Least certain:** the south wall between z 67 and 75 (campus grid) is
+  inferred, and most of the east wall is behind trees.
+- **Adjusted:** the west and east arches stand 2.5 cm south of the reading,
+  so that the last one clears the north wall.
+- **Simplified:** flat brick color without a texture, limestone linings flush
+  with the brick, a plain flat top. No roof: the ground inside is open.
+- **Collision:** the walls block; every arch is open to walk through.
+- **Not built:** the connected ring around the Social Sciences Building,
+  which shares the south wall. More walls can be added to `LINES`.
+
+## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
+
+Four pieces on the lawn (`landmark/iovine-young-sculptures`): a steel cone
+standing on its point (3.6 m across, 1.3 m high), a mirror-steel ball
+(1.7 m), a tall dark leaning stone (3.2 m) and a grey boulder (0.85 m).
+
+- **Sources:** Look Around stop 318 for positions, widths and heights (about
+  half a meter); stop 104 agrees on the tall stone to about a meter.
+- **Guessed:** the depth of the stone and the boulder. The ball is plain
+  pale steel, without reflections.
+- **Collision:** each piece blocks; the cone blocks out to its rim.
 
 ## Statue models
 

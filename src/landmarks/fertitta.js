@@ -31,7 +31,7 @@ const WING = { center: [-84, 324], turn: -0.8727, x0: -14.8, x1: 17, half: 8, ea
 // The stone frontispiece on the north gable end, and its deep pointed doorway (the door is 0.8 m in)
 const FRONT = { x: HALL.x1 + 1.2, z0: DOOR - 4.5, z1: DOOR + 4.5, top: 19.4, door: 0.8 };
 const frontDoorway = () => ({ at: 4.5, y: 0, w: 5.2, h: 7.6, arch: 'pointed', depth: 1.0, fill: null, reveal: 'castStone' });
-const BUTTRESS = { half: 0.45, out: 0.7, top: 15.8 };
+const BUTTRESS = { half: 0.45, out: 0.7, top: 18.9 }; // up to just under the roof's overhanging edge (18.95)
 
 const zones = (top) => [[0, 1.3, 'stone'], [1.3, top - 0.5, 'brick'], [top - 0.5, top, 'stone']];
 const lancet = (at, y, w, h) => ({ at, y, w, h, arch: 'pointed', depth: 0.35, reveal: 'castStone', bars: { across: 2, up: Math.max(1, Math.round(h / 2.5)) }, barLayer: 'frame' });
@@ -52,7 +52,7 @@ function hall(b) {
   const marks = MARKS;
   const tall = marks.slice(0, 8).map((x) => lancet(x - BAY / 2 - h.x0, 5.4, 1.8, 12.2));
   const low = marks.slice(0, 8).map((x) => ({ at: x - BAY / 2 - h.x0, y: 1.6, w: 1.4, h: 2.2, depth: 0.25, reveal: 'castStone' }));
-  const nearTower = [2.2, 6.4, 10.6, 14.8].map((y) => ({ at: 3.4, y, w: 1.5, h: 2.4, depth: 0.25, reveal: 'castStone' }));
+  const nearTower = [6.4, 10.6, 14.8].map((y) => ({ at: 3.4, y, w: 1.5, h: 2.4, depth: 0.25, reveal: 'castStone' }));
   banded(b, zones(EAVE), [h.x0, h.z1], [h.x1, h.z1], [...tall, ...low, ...nearTower]);
   for (const x of marks) buttress(b, x - BUTTRESS.half, x + BUTTRESS.half, h.z1, h.z1 + BUTTRESS.out, BUTTRESS.top - 0.6);
   // West and south: not in the photographs
@@ -80,15 +80,15 @@ function hall(b) {
   b.flat('limestone', rectangle(f.x, o.x, o.z0, o.z1), o.y0, -1);
 
   // Roof: steep pale tile over the hall, a flat strip along the west side
-  b.gableRoof(h.x0, h.x1, ROOF_Z0, h.z1, EAVE, RIDGE - EAVE, { ridge: 'x', layer: 'villageTile', gable: 'brick', overhang: 0.35 });
+  b.gableRoof(h.x0, h.x1, ROOF_Z0, h.z1, EAVE, RIDGE - EAVE, { ridge: 'x', layer: 'fertittaTile', gable: 'brick', overhang: 0.35 });
   b.flat('gravel', rectangle(h.x0, h.x1, h.z0, ROOF_Z0), EAVE);
   wall(b, 'brick', [h.x0, ROOF_Z0], [h.x1, ROOF_Z0], EAVE, EAVE + 0.01);
   // Four small gabled dormers on the street side
   for (const x of [-38, -47, -56, -65]) {
     const face = h.z1 - 2.6, back = h.z1 - 5.0, y = EAVE + 2.6, apex = EAVE + 5.0;
     b.tri('louver', [x - 1.3, y, face], [x + 1.3, y, face], [x, apex, face], [0, 0, 1]);
-    b.tri('villageTile', [x + 1.3, y, face], [x, apex, back], [x, apex, face], [1, 1, 0]);
-    b.tri('villageTile', [x - 1.3, y, face], [x, apex, face], [x, apex, back], [-1, 1, 0]);
+    b.tri('fertittaTile', [x + 1.3, y, face], [x, apex, back], [x, apex, face], [1, 1, 0]);
+    b.tri('fertittaTile', [x - 1.3, y, face], [x, apex, face], [x, apex, back], [-1, 1, 0]);
   }
 
   // The lower block on the west side
@@ -108,13 +108,13 @@ function tower(b) {
       ...[7, 11.5, 16].flatMap((y) => row(2, 1.6, w - 1.6, { y, w: 1.0, h: 1.9, depth: 0.25, reveal: 'castStone' })),
     ]);
   }
-  // Stone corner piers ending in small pinnacles, then the eight-sided tile spire
+  // Stone corner piers ending in small dark metal pinnacles, then the eight-sided tile spire
   for (const x of [t.x0, t.x1]) for (const z of [t.z0, t.z1]) {
     b.box('castStone', x - 0.55, x + 0.55, 19, t.shaft + 2, z - 0.55, z + 0.55);
-    b.pyramid('tile', rectangle(x - 0.35, x + 0.35, z - 0.35, z + 0.35), t.shaft + 2, [x, t.shaft + 3.6, z]);
+    b.pyramid('darkFrame', rectangle(x - 0.35, x + 0.35, z - 0.35, z + 0.35), t.shaft + 2, [x, t.shaft + 3.6, z]);
   }
   b.flat('gravel', rectangle(t.x0, t.x1, t.z0, t.z1), t.shaft);
-  b.pyramid('villageTile', circle(cx, cz, w / 2 + 0.2, 8, Math.PI / 8), t.shaft, [cx, t.top, cz]);
+  b.pyramid('fertittaTile', circle(cx, cz, w / 2 + 0.2, 8, Math.PI / 8), t.shaft, [cx, t.top, cz]);
 }
 
 const wingBuilder = (layers, index) => new Builder(layers, { ...new Builder(layers, CAMPUS_GRID, index).toScene(...WING.center), angle: CAMPUS_GRID.angle + WING.turn }, index);
@@ -126,10 +126,10 @@ function wing(layers, index) {
   // Street side: five pointed windows between buttresses
   const centers = [0, 1, 2, 3, 4].map((i) => 3.2 + i * 4.5);
   banded(b, zones(eave), [x0, half], [x1, half], centers.map((at) => lancet(at, 2.4, 1.9, 7.4)));
-  for (let i = 0; i <= 5; i++) buttress(b, x0 + 0.95 + i * 4.5 - 0.4, x0 + 0.95 + i * 4.5 + 0.4, half, half + 0.65, 8.6);
+  for (let i = 0; i <= 5; i++) buttress(b, x0 + 0.95 + i * 4.5 - 0.4, x0 + 0.95 + i * 4.5 + 0.4, half, half + 0.65, 10.25); // capped at 10.85, just under the roof edge
   banded(b, zones(eave), [x1, -half], [x0, -half], plainRows(length, eave)); // courtyard side: not photographed
   banded(b, zones(eave), [x0, -half], [x0, half], [lancet(half, 3, 1.4, 6)]); // south-west end
-  b.gableRoof(x0, x1, -half, half, eave, ridge - eave, { ridge: 'x', layer: 'villageTile', gable: 'brick', overhang: 0.35 });
+  b.gableRoof(x0, x1, -half, half, eave, ridge - eave, { ridge: 'x', layer: 'fertittaTile', gable: 'brick', overhang: 0.35 });
 }
 
 // What blocks walking, from the drawing's own measurements (USC's
@@ -145,7 +145,7 @@ function collision(layers, index, b) {
     boxSolid(b, h.x1, f.x - f.door, f.z0, f.z1), ...wallSolids(b, [f.x, f.z1], [f.x, f.z0], 0, f.top, [frontDoorway()], f.door),
     ...MARKS.map((x) => boxSolid(b, x - BUTTRESS.half, x + BUTTRESS.half, h.z1, h.z1 + BUTTRESS.out, -Infinity, BUTTRESS.top)),
     boxSolid(wb, w.x0, w.x1, -w.half, w.half),
-    ...Array.from({ length: 6 }, (_, i) => boxSolid(wb, w.x0 + 0.95 + i * 4.5 - 0.4, w.x0 + 0.95 + i * 4.5 + 0.4, w.half, w.half + 0.65, -Infinity, 9.2)),
+    ...Array.from({ length: 6 }, (_, i) => boxSolid(wb, w.x0 + 0.95 + i * 4.5 - 0.4, w.x0 + 0.95 + i * 4.5 + 0.4, w.half, w.half + 0.65, -Infinity, 10.85)),
   ];
 }
 
