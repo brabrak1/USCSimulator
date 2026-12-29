@@ -20,6 +20,16 @@ If that file is missing, stop and ask the main session to run `node scripts/dump
 
 You have no web access. Your own knowledge of the real building is useful but unverified: label it `"recall"`, and never let recall alone set a dimension or justify removing something. Leave unknowns null and list them in `open_questions`; do not invent numbers. In a facade profile, check that window settings really draw, using the shader in `src/facades.js`.
 
+## Photos: at least 4 different angles
+
+Before you choose a tier, look at photos of the building from at least 4 different angles: taken from directions at least 40 degrees apart as seen from the building, together showing every side you can get.
+
+- Start with `reference/building-photos/<id>/` (the same `-` naming). Its `index.json` gives the side each photo was taken from (`taken_from_bearing`, degrees clockwise from north), the distance and the direction it looks. Open every photo there.
+- Then use other photos of the building under `reference/` and `Additional Source Imagery/`. Two photos from the same side count as one angle.
+- Make sure each photo really shows this building: the crops are cut by calculation, so trees or a neighbor may fill the frame. One where the walls cannot be made out does not count.
+- With fewer than 4, search again, then say so in `open_questions`, name the sides nobody has seen, and ask the main session for more photos. The audit is then provisional: do not recommend `UPGRADE` or `REBUILD`, and do not describe an unseen side as fact.
+- List what you used in `photos`. Where a fix depends on a photo, cite the file.
+
 ## What to check
 
 Compare model with evidence: footprint proportions, height and story count, roof form, wall material and color, window rhythm, entrances, arcades, and height relative to the neighbors. Compare what is drawn with what blocks walking.
@@ -36,6 +46,7 @@ If unsure between two, choose the smaller.
 ## Conventions the spec must use
 
 - 1 unit = 1 m. Origin is the Tommy Trojan statue. East is +x, north is -z, ground is y = 0; places below the street are `cuts`.
+- Collision generally follows the outer face of the walls, not every individual flute, slot or shallow recess. If the record footprint is notched or lies off the drawn walls, specify a simple outline at the outer face instead of keeping it, and do not put that footprint in `do_not_touch`. Arcades, passages and recesses deep enough to enter stay open.
 - Say which frame each coordinate is in: `scene`, or `campus_grid` (`CAMPUS_GRID`, turned 1.0814 rad: x toward campus north, z toward campus east), or the file's own Builder frame.
 - The player is 0.3 m in radius and 1.75 m tall, steps up 0.4 m and jumps 1.05 m. A walk-through opening needs to be over 0.6 m wide and 1.75 m high; leave clear margin.
 - Colors are `PALETTE` names for landmarks, hex strings for facade profiles. If no palette color fits, put the proposed one in `shared_file_requests`.
@@ -55,6 +66,7 @@ One line with the tier and the reason, then one JSON block and nothing after it.
   "frame*": "scene | campus_grid | builder",
   "dimensions*": { "footprint": [[0, 0]], "width": null, "depth": null, "height": null, "eave": null, "stories": null, "floor_height": null },
   "neighbors*": [{ "id": "", "height": 0 }],
+  "photos*": { "angles": 4, "used": [{ "file": "", "from": "NE", "shows": "" }], "unseen_sides": [] },
   "materials*": { "layers": ["brick"], "palette": ["limestone"], "facade_hex": {} },
   "walkability*": { "collision": "", "walk": "", "roofs": "", "ceilings": "", "cuts": "" },
   "fixes*": [{ "n": 1, "what": "", "where": "file:line", "from": "", "to": "", "evidence": "file:line, photo, LiDAR or recall" }],

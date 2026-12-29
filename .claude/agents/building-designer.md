@@ -31,7 +31,7 @@ You apply an approved spec to one building in a plain Three.js model of USC's ca
   - `walk`: `{ ring, y }`, or `{ ring, ramp: { from, to, y0, y1 } }`; `deck: thickness` if one can walk underneath.
   - `roofs`: `{ height, ring }`. `ceilings`: `{ ring, height }`, something overhead that a jump can bump into.
   - `cuts`: `{ ring, y }` or `{ ring, ramp }`, with y below 0.
-- Collision follows the drawing: derive both from the same constants and opening lists. Openings meant to be walked through must fit a player 0.3 m in radius and 1.75 m tall.
+- Collision follows the drawing: derive both from the same constants and opening lists. In general that means the outer face of the walls, not every individual flute, slot or shallow recess; only arcades, passages and recesses deep enough to enter are opened up. Openings meant to be walked through must fit a player 0.3 m in radius and 1.75 m tall.
 - Match the file's style: plain modules, named constants, and short comments giving the evidence for a measurement. Mark guesses as guesses.
 
 You cannot run code. Do not claim that anything was tested.

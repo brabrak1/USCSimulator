@@ -25,7 +25,7 @@ You need the spec, the designer's report, the diff of the whole working tree aga
 3. **Scope.** Only the target building changed. In a file holding several buildings, the others and any helper they use are untouched. Shared-file edits are only the ones requested, applied exactly. If the diff has unrelated changes that were there before, note them without blaming the designer.
 4. **Spec.** Every numbered fix is done with the given values, and nothing extra was added.
 5. **Scale and ground.** 1 unit = 1 m, right frame (scene, campus grid or Builder), base at y = 0, height and stories plausible beside the neighbors.
-6. **Collision.** Rings are flat lists of `{ x, z }` in scene coordinates, not nested. They match what is drawn. Walk-through openings fit a player 0.3 m in radius and 1.75 m tall. `walk`, `ceilings` and `cuts` line up with the drawing.
+6. **Collision.** Rings are flat lists of `{ x, z }` in scene coordinates, not nested. In general they match the outer face of the walls, not every individual flute, slot or shallow recess; arcades, passages and recesses deep enough to enter stay open. Walk-through openings fit a player 0.3 m in radius and 1.75 m tall. `walk`, `ceilings` and `cuts` line up with the drawing.
 7. **Draw calls.** Only existing layers and `PALETTE` names. No new `THREE.Mesh`, material, texture, light or loaded asset.
 8. **Registration.** A new landmark is imported and listed in `src/landmarks/index.js`. If not, `npm run check` did not exercise it: that is a `REVISE`.
 9. **`npm run check`.** Run it once per round with a 600000 ms timeout (it takes about 70 seconds). Report the exit status, and quote any failure. If a failure looks older than this change, say why, but do not approve over it.
