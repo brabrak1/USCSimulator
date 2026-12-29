@@ -24,7 +24,7 @@
 //     the parapets' thickness, gravel on every flat roof.
 // Everything stands at y = 0, all doors are shut, and the low link's sloping
 // roof is drawn flat. Left out: the "Becket Center" sign, the fountain, the
-// statues, the garden, the courtyard planting and Watt Hall's bridges.
+// statues, the garden and the courtyard planting. watt.js draws Watt Hall's bridges.
 import { Builder, circle, rectangle } from './kit.js';
 import { boxSolid, ringSolid, passage } from './kit-solids.js';
 import { CAMPUS_GRID } from './campus-grid.js';

@@ -29,6 +29,14 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| Parkside International Residential College | `usc/IRC` | `src/landmarks/parkside-international.js` | Built; the entrance block's eave, the soffits, the west side and the chimneys' size are guesses; lettering and northeast steps left out |
+| Zumberge Hall of Science | `usc/ZHS` | `src/landmarks/zumberge.js` | Built; the west front, the cross wing's walls, the southeast pavilion, the light well and the roof equipment are mostly guesses |
+| Town & Gown | `usc/TGF` | `src/landmarks/town-gown.js` | Built; the finish of the court side and east end, the entrance's depth and steps, and the upper window count are guesses |
+| John R. Hubbard Hall | `usc/JHH` | `src/landmarks/hubbard.js` | Built; the court, the east wing's south end, the west side's ground floor and the awning's length are guesses |
+| Leventhal School of Accounting, with the raised walkway to Bridge Hall | `usc/ACC` | `src/landmarks/accounting.js` | Built; roof edges round the flat strip, most of the upper east front, the steps' depth and the walkway's posts are guesses |
+| Watt Hall | `usc/WAH` | `src/landmarks/watt.js` | Built, with its two bridges to Harris Hall; the lower west front, the recesses' walls and doors, the west balconies and the bridges' deck height are guesses |
+| Ralph and Goldy Lewis Hall | `usc/RGL` | `src/landmarks/lewis-hall.js` | Built; the south side, most of the north wall east of the portico and the glass behind the portico are guesses |
+| Charles Lee Powell Hall | `usc/PHE` | `src/landmarks/powell-hall.js` | Built; the rooftop box's height, the northwest pier's top, the south wall's details and all door sizes are guesses |
 | Harris Hall and Fisher Museum of Art | `usc/HAR` | `src/landmarks/harris.js` | Built; the covered walk's roof, the courtyard walls and the north half of the west front are guesses |
 | Bridge Memorial Hall | `usc/BRI` | `src/landmarks/bridge-hall.js` | Built; the south side behind the wing, the east front's top floor and gable, and all door and step sizes are guesses |
 | Popovich Hall | `usc/JKP` | `src/landmarks/popovich.js` | Built; the east side is mostly a guess, and the arcade's plan is good to about half a meter |
@@ -1676,8 +1684,8 @@ Replaces the automatic facade of `usc/BRI`, Bridge Memorial Hall.
 - **Adjusted:** the wings' east eaves are 0.25 m deep, not 0.5 m, to clear the
   fourth-floor windows beside them.
 - **Left out:** a possible chimney on the north slope, the downspouts and the
-  handrails; the concrete portico to the east and the raised walkway toward
-  `usc/ACC`, which stand outside the building's outline.
+  handrails; the concrete portico to the east, which stands outside the
+  building's outline. The raised walkway to `usc/ACC` is drawn by `accounting.js`.
 - **Collision:** closed blocks at the outer face of the walls. The west entrance
   recess is open to its shut doors, 3.0 m clear. Both landings and both flights
   of steps can be walked, the steps as slopes. All doors are shut. The two
@@ -1722,11 +1730,315 @@ Quinn Wing and the USC Fisher Museum of Art. (New North's Harris Hall is
   the north columns; a 5 cm tile edge closes the museum's eaves.
 - **Simplified:** flat brick color without a texture; the link's sloping roof is
   flat; everything stands at y = 0. Left out: the "Becket Center" sign, the
-  fountain, the statues, the garden, and Watt Hall's bridges.
+  fountain, the statues and the garden. Watt Hall's bridges are drawn by `watt.js`.
 - **Collision:** the outer faces of the walls. The two courts, the covered walk,
   both side passages, the northeast passage, the portico and the auditorium's
   entrance recess are open; all doors are shut.
 - **Trees:** none under the covered walk or the portico; the courts keep theirs.
+
+## Powell Hall (`powell-hall.js`)
+
+Replaces the automatic facade of `usc/PHE`, Charles Lee Powell Hall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs; a 2024 aerial photograph
+  (`reference/building-photos/aerial-batch5.png`). The full spec is
+  `reference/building-specs/usc-PHE.json`.
+- **Measured:** the wall lines, the main roof (22.1 m), the low wing (4.5 m),
+  the doors' places. The rooftop box's plan is read off the aerial.
+- **Read off the photographs:** five rows of ribbon windows and ledges, 3.3 m
+  apart; the northeast and southwest piers' tops (24.6 m); the southeast
+  pier's (22.3 to 22.9 m, drawn at 22.9); the lettering; the wing's reddish roof.
+- **Sources disagree on height:** LiDAR 22.1 m and USC 21.9 m, against
+  OpenStreetMap's 26.6 m and 24.6 m from photographs for the two tall piers.
+  LiDAR shows no higher pier.
+- **Guesses, tower:** the rooftop box's height (3 m) and plain white finish;
+  the northwest pier's top (22.9 m); the west ledges' depth, copied from the
+  east; the south wall's plane, 12 panes and 3.6 m brick line; the northeast
+  glazed slot, by symmetry; the slots' white surrounds; gravel on the high roofs.
+- **Guesses, below:** the wing's white band (3.6 to 4.5 m) and its coping's
+  thickness (0.25 m); every door's size; the look of the southwest slot's door
+  and the southwest pier's, which no photograph shows; the main entrance recess
+  being open to the sky.
+- **Left out:** a wall lamp and a small dark panel on the wing's end wall, any
+  steps, small roof equipment, and a door at USC entrance point 1284, where
+  none is visible.
+- **Collision:** closed blocks at the outer face of the walls. The entrance
+  recess and the northeast, southeast and southwest slots can be walked into;
+  the northwest slot stands on the wing's roof. The ledges do not block. All
+  doors are shut.
+- **Trees:** none inside the outline, and no tall ones under the ledges.
+
+## Lewis Hall (`lewis-hall.js`)
+
+Replaces the automatic facade of `usc/RGL`, Ralph and Goldy Lewis Hall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof planes; four
+  street photographs in `reference/building-photos/usc-RGL/`; a 2024 aerial
+  photograph for the roof. The full spec is
+  `reference/building-specs/usc-RGL.json`.
+- **Measured:** 58.2 m long and 26.6 m deep on the campus grid, walls
+  straightened by 0.15 m or less; the portico's piers; the doors' places. The
+  roof's flat top is 15.9 m, its slopes about 0.49, the front block's roof 8.6 m.
+- **Read off the photographs, about 0.3 m:** the eave (12.3 m), the west
+  windows, the stone courses, the front block's parapet (9.4 m), the portico's
+  underside (7.75 m) and two round columns. The portico's curve (radius 14.1 m)
+  is fitted to its slanted pier fronts in the footprint.
+- **Guesses, walls:** all windows on the south side and the southeast strip;
+  the height of the two small piers at the first south door; the repeat of the
+  windows on the north wall east of the portico; the five windows in the stone
+  middle part; the east windows, copied from the west (two are confirmed);
+  the front block's west half and its second stone course.
+- **Guesses, details:** the size of the glass behind the portico and its flat
+  back wall; the parapet's thickness (0.3 m) and pale top; the depth of the
+  eaves (0.35 m) and the gutter; all plain doors; gravel on the flat roofs.
+- **Unseen:** the whole south side and the ground floor behind the Dauterive
+  arcade. Trees hide most of the north wall east of the portico.
+- **Adjusted:** the roof squares off a small notch at the southeast corner. On
+  the east wall the two lower stone courses are flush, because the arcade
+  stands 0.1 m away.
+- **Left out:** the lettering on the portico, which cannot be read; a stepped
+  stone mass behind the columns whose shape is unclear; a brick fin at the
+  southeast corner that would reach into the arcade's walk; any steps at the
+  west door, which USC's record notes but nothing measures.
+- **Collision:** closed blocks at the outer face of the walls, the portico's
+  piers and columns, and the two small south door piers. The portico is open to
+  its shut doors, 7.75 m clear. Everything stands at y = 0.
+- **Trees and grass:** none in the portico.
+
+## Watt Hall (`watt.js`)
+
+Replaces the automatic facade of `usc/WAH`, Ray and Nadine Watt Hall of
+Architecture and Fine Arts, and adds its two bridges to Harris Hall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; the
+  street photographs in `reference/building-photos/usc-WAH/` and `usc-HAR/`; a
+  2024 aerial photograph for the unbroken roof. All readings are in
+  `reference/building-specs/usc-WAH.json`.
+- **Measured:** the top floor, 46.03 x 36.98 m on the campus grid; the two east
+  recesses; the 9.14 m pier grid; the west wall's line and its four doors; the
+  main roof (15.0 m) and the penthouses (17.3 to 18.6 m, and 18.2 m).
+- **Read off the photographs, to about 0.3 to 0.4 m:** the overhang's underside
+  (9.8 m), the top floor's windows (11.3 to 13.6 m) and front (to 14.6 m), the
+  band of fins (3.2 to 5.4 m), the east glass, the south balconies (the east
+  ones to about 1 m), the bridges' underside (3.7 m), top (6.0 m) and piers.
+- **Inferred:** the 3.2 m overhang is measured on the west and repeated on the
+  other three sides; the 1.52 m coffers come from the pier grid.
+- **Guesses, lower floors:** the whole west front but its doors' places; how far
+  the fins stand out (0.5 m) and that their band turns the west corners; the
+  east front's short ends; the recesses' plain walls and doors.
+- **Guesses, top floor and roof:** the west balconies and the north ones'
+  spacing; the balconies' depth (1.5 m), concrete edges and rails; the number
+  of panes; the coffers' depth; the parapet's setback (1.5 m), top (16.0 m)
+  and thickness; gravel on the flat roofs.
+- **Bridges:** the deck is at 4.3 m to meet Harris Hall's upper doors, but the
+  photographs suggest 4.9 to 5.1 m. If Harris Hall is reopened, both should
+  probably rise. The parapets' thickness (0.2 m) is a guess.
+- **Adjusted:** the 0.2 m ticks in the footprint and the small steps in the
+  recesses' back walls are dropped; the south bridge's narrow end runs 6 cm
+  further, to the back wall of Harris Hall's recess.
+- **Left out:** the balconies' plants and wire screens, the steel stair up to
+  the north bridge, that bridge's lettering, a possible dark strip under the
+  parapet, the upper penthouse's windows. The glass pavilion to the northeast
+  is its own record (`way/406923993`).
+- **Collision:** at ground level only the lower floors and the four bridge
+  piers block. The strip under the overhang is open on all four sides, as are
+  both recesses up to their shut doors and the ground under the bridges. The
+  bridge decks cannot be reached.
+- **Trees:** none under the overhang or the bridges.
+
+## Leventhal School of Accounting (`accounting.js`)
+
+Replaces the automatic facade of `usc/ACC`, and adds the raised concrete walkway
+to Bridge Hall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; the
+  photographs in `reference/building-photos/usc-ACC/` and `usc-BRI/`; an aerial
+  photograph (`reference/building-photos/aerial-batch5.png`). The full spec is
+  `reference/building-specs/usc-ACC.json`.
+- **Measured:** 34.13 x 36.52 m on the campus grid (jogs of 0.15 m or less
+  dropped); the arch jambs; both ends of the walkway. Ranges: eaves 14.0 m,
+  crests 15.7 m. West link: crest 15.4 m. Center block: eaves 16.0 m, ridge 18.9 m.
+- **Read off the photographs, about 0.5 m:** all openings, bands and steps. The
+  3.48 m bays on the sides are firmer.
+- **Roofs, reconciled:** the flat roof is a U, as in the aerial photograph. The
+  wings are full gables only as far back as that roof (z 50.5), as street
+  photographs show them; behind it the ranges keep their outer slope only. The
+  west link has a short inner slope, which fits both LiDAR and the 7 m of tile
+  in the aerial photograph.
+- **Southeast corner:** two floors under a lean-to roof (9.1 to 12.3 m), from a
+  photograph. LiDAR reads 14 to 16 m there.
+- **Guesses, roofs:** the upright stone walls beside the flat roof, the full
+  gable at the north range's east end, the overhangs, the gravel.
+- **Guesses, west front:** the steps' depth; the doors' width; the panes; the
+  lettering after "ELAINE AND KE"; the two outer pairs of windows over it; the
+  number of small blind arches (seven); the lattice's exact pattern.
+- **Guesses, sides and east:** round heads on the north ground floor and in the
+  two western south bays; the center block's second and third floors.
+- **Guesses, walkway:** the twin posts and their size, the parapets' thickness,
+  the rail.
+- **Unseen:** the south face west of about z 51, the upper north face, most of
+  the east front's second and third floors, the roof edges round the flat strip.
+- **Adjusted:** the steps run the full width between the wings; the cornice and
+  the south pier end a few centimeters lower, under the eaves; the walkway runs
+  2 cm further, to Bridge Hall's drawn wall.
+- **Left out:** the ramp before the south wing, basement windows, a possible
+  chimney, the yard and shed to the east.
+- **Collision:** closed blocks at the outer face of the walls. The three arch
+  recesses are open to their glass, and the landing and steps can be walked, the
+  steps as a slope. The ground under the walkway is open but for its four posts;
+  its deck cannot be reached. All doors are shut.
+- **Trees and grass:** none on the steps; no trees under the walkway.
+
+## Hubbard Hall (`hubbard.js`)
+
+Replaces the automatic facade of `usc/JHH`, John R. Hubbard Hall (Student
+Administrative Services).
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; four
+  photographs in `reference/building-photos/usc-JHH/`. The full spec is
+  `reference/building-specs/usc-JHH.json`.
+- **Measured:** the U-shaped plan, 35.75 x 26.23 m on the campus grid, the
+  center bay standing 1.25 m out, the doors' places, the ridges at 14.7 m and
+  the one-story block in the court at 4.9 m. The tiles are at 11.5 m over the
+  wall line.
+- **Read off the photographs, about 0.2 to 0.5 m:** the windows of the front,
+  the long sides' upper floors and the west wing's south end; the portal; the
+  terrace (floor 1.05 m) with its two flights and four urns; the awning; the
+  wooden stair; the downspouts.
+- **Guesses, front:** the east half, partly mirrored from the west; how far the
+  portal, its balcony and the iron rails stand out; plain shapes for carving.
+- **Guesses, sides:** the three northernmost windows on each upper floor; the
+  west side's whole ground floor, which shrubs hide; the lighter brick sills.
+- **Guesses, back:** every window in the court and in the east wing's south
+  end; plain courtyard doors; the gravel roof.
+- **Guesses, other:** the awning's length (about 1.5 m either way) and all that
+  stands under it; a hip on the west wing's south end, where LiDAR would also
+  allow a gable; the brick color, by eye.
+- **Unseen:** the court, the east wing's south end, the front's east half
+  behind trees.
+- **Differs from the aerial photo:** it shows a pale square, perhaps an
+  equipment well, where the bar meets the east wing, and a small one at the
+  west wing. The tiled roofs are drawn unbroken.
+- **Adjusted:** the terrace's cheek walls fill the whole width up to the steps,
+  so no pocket is left behind the pedestals.
+- **Left out:** the stair down under the awning (depth unknown, drawn closed),
+  basement windows, the handrail on the terrace steps, a second line of
+  lettering on the terrace wall, the bay's corner downspouts.
+- **Collision:** closed blocks at the outer face of the walls; the roofs in
+  three steps each. The terrace, both flights (2.85 m clear), and the wooden
+  stair and deck can be walked, the steps as slopes. The court's 4.41 m slot is
+  open from the south. All doors are shut.
+- **Trees and grass:** none on the terrace, its steps or the wooden stair.
+
+## Town & Gown (`town-gown.js`)
+
+Replaces the automatic facade of `usc/TGF`.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; the
+  photographs in `reference/building-photos/usc-TGF/`; the 2024 aerial
+  `aerial-batch5.png`. The full spec is
+  `reference/building-specs/usc-TGF.json`.
+- **Measured:** every wall line on the campus grid (jogs under about 0.5 m
+  dropped), the piers, the arches' centers and widths, the entrance opening.
+  Roofs: hall eaves 5.3 m and ridge 8.3; west block ridge 8.9; strip 7.0;
+  service wing 4.2 and 5.0 (it slopes a little, drawn flat).
+- **Read off the photographs, about 0.3 m:** the dark brick bands, the arches'
+  4.16 m crown, the string course at 5.3 m, the upper windows, the tall west
+  window, the round window, the corner piers' caps, the cornice under the
+  hall's eaves. The chimney's place and height are good to about 0.5 m.
+- **Guesses:** the heights and finish of the court side and the east end, copied
+  from the south (only their openings' places are measured); the plain east
+  gable; nine blocks round each arch; the doors' bars and pale glass; the
+  entrance recess's depth, the portal's projection, the door and the step plan;
+  three upper windows; the short ridge of the eight-sided room's roof; the
+  plain service doors.
+- **Simplified:** three entrance steps where a photograph shows five or six, as
+  the model's ground is flat. The west block's north wall runs 0.2 m further
+  east than the footprint, to keep the block a rectangle.
+- **Left out:** the service yard's gate, drainpipes, wall lamps, house numbers,
+  steps at the court doors, a half pier where the hall meets the west block on
+  the south, and any window not seen.
+- **Hubbard Hall:** the service wing's taller leg has no end wall. Its side
+  walls and roof run to x -64.75, inside Hubbard Hall's south wall (x -64.98).
+  Move `LEG.drawn` if that wall moves.
+- **Walking:** closed solids at the outer wall faces, the tiled roofs in three
+  steps each. The entrance steps and recess are open as far as the shut door,
+  and the court toward Hubbard Hall is open.
+
+## Zumberge Hall (`zumberge.js`)
+
+Replaces the automatic facade of `usc/ZHS`, James H. Zumberge Hall of Science.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; four
+  useful photographs in `reference/building-photos/usc-ZHS/` (from the south,
+  southwest, northeast and north); a 2024 aerial photograph
+  (`reference/building-photos/aerial-batch5.png`). The full spec is
+  `reference/building-specs/usc-ZHS.json`.
+- **Measured:** 75.0 x 36.85 m on the campus grid, small jogs dropped. LiDAR
+  heights, rounded to one set: ranges with eaves at 14.5 m and ridges at
+  17.2 m, the cross wing 17.8 and 21.6 m, flat inner roofs 13.2 m (north) and
+  13.3 m (south).
+- **From the aerial photograph:** the middle east entrance is roofed over; the
+  slot in the west front and the light well are open to the sky.
+- **Read off the photographs, about 0.5 m:** the bands, the frieze of blind
+  arches, and the openings of the north and south fronts, the northeast
+  pavilion and the north part of the east front.
+- **Inferred:** seven even bays on the north and south fronts and four on each
+  half of the east front; every gable but the northeast one.
+- **Guesses, fronts:** the southeast pavilion, mirrored from the northeast one;
+  the northeast pavilion's northernmost windows; the whole west front except
+  where its doors are; the cross wing's walls, windows, portal and plain gables
+  (its west windows repeat the east ones).
+- **Guesses, doors:** the northeast door's floor at ground level; all door
+  sizes; the recesses' finishes and the portal's 4.4 m ceiling; the southeast
+  steps' cheek walls; the word EARTH over the southeast door (only SCIENCES can
+  be read).
+- **Guesses, details:** the light well's plain walls and gravel floor; the roof
+  equipment, 13 plain white boxes and ducts placed by eye; the simplified
+  carving, plaque and brick patterns; most window panes.
+- **Adjusted:** the 0.28 m of wall south of the west slot is drawn as the west
+  range's gable end, not as a thin wall as tall as the cross wing.
+- **Left out:** the terrace by the south front, the downpipes, the lanterns and
+  the cross wing's rooflights.
+- **Collision:** closed blocks at the outer face of the walls. The three east
+  recesses and the west slot are open as far as their shut doors, and the
+  southeast steps are walked as a slope. The light well is open but cannot be
+  reached on foot. The interior is closed.
+- **Trees:** none are planted inside the outline, in the slot or on the steps.
+
+## Parkside International Residential College (`parkside-international.js`)
+
+Replaces the automatic facade of `usc/IRC` and OpenStreetMap's low part beside it.
+
+- **Sources:** USC's footprint, with every arcade pier and column; the LiDAR
+  survey; a 2024 aerial photograph (`reference/building-photos/aerial-irc.png`);
+  the street photographs in `reference/building-photos/usc-IRC/`.
+- **Measured:** wing eaves 14.5 m and ridges 18.2 m; east hall 4.8 m, round
+  south hall 5.6 m, link 4.7 m. The walk through the north wing is 1.87 m wide.
+- **From the aerial photograph, about 0.5 m:** ten chimneys, the equipment
+  well in the south roof, the two south bays over the link, the unbroken north
+  wing roof, and the entrance block's tiled roof reaching over the porch.
+- **From the street photographs, about 0.4 to 1 m:** bay tops 15.5 m, cafe
+  4.2 m, entrance arch 5.5 m, the striped ground storey, three rows of
+  one-over-one sashes, and the arched window on the south wing's courtyard bay.
+- **Guesses, heights:** arcade soffits (3.6 m) and walk roofs (4.2 m); the porch
+  ceiling (5.8 m); the entrance block's eave (17.3 m) and ridge (19.2 m), with
+  LiDAR's 18.5 m taken as the middle of its slopes; the chimneys' size (1.5 m
+  square, 1.3 m above the ridge); the well's curb and depth.
+- **Guesses, plan and openings:** the reddish ground round the entrance
+  block's west end, taken as brick paving and not a low tiled roof; the upper floors over the walk
+  through the north wing; the closed west end porch (4.2 m); the round hall's
+  window spacing; door sizes; the unseen west side; the columns' capitals.
+- **Adjusted:** walls moved 10 cm at most, so that roofs of one pitch meet; the
+  porch's north pier made 20 cm wider; the north arcade run 0.5 m further west
+  over its last column; the south arcade's east corner roofed.
+- **Left out:** the lettering over the entrance, the steps at the northeast
+  door, and a round striped shaft that may stand near the east hall. Everything
+  is at y = 0.
+- **Collision:** the outer face of the walls, each pier and each column. The
+  arcades, the porch, the north recess and the walk through the north wing are
+  open; the floors over them block from their undersides up. All doors are shut.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

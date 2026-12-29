@@ -28,6 +28,9 @@ export const PALETTE = {
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
   phillipsBrick: color('#C27E5C'), // Waite Phillips Hall's tan-orange brick
   muddBrick: color('#9C7D69'), // Mudd Hall's brown brick (by eye from a sunlit photo)
+  darkBrick: color('#885747'), // Town & Gown's dark brown brick bands (by eye, Look Around 2026)
+  hubbardBrick: color('#B98370'), // Hubbard Hall's dark red-brown brick (by eye, Look Around 2026)
+  powellBrick: color('#CB9F8B'), // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
   fisherMarble: color('#626C68'), // the dark mottled marble behind the Fisher Museum's columns (by eye, for shade)
   lawConcrete: color('#C6BFB4'), // the Law Building's warm grey exposed-aggregate concrete
   bmoConcrete: color('#9D9B95'), // BMO Stadium's grey board-formed concrete
