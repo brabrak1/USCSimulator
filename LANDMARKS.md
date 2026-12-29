@@ -27,6 +27,8 @@ never deployed); nothing from them is used as a texture.
 | Wallis Annenberg Hall | `usc/ANN` | `src/landmarks/annenberg-hall.js` | Exterior built from one photograph of the plaza corner; the other sides repeat its bays |
 | Annenberg School for Communication | `usc/ASC` | `src/landmarks/annenberg-school.js` | Front and entrance built from two photographs; sides and back repeat the bands |
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
+| Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
+| Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
 | McCarthy Quad | none | none | Checked against photos and map data; no change was needed |
 | Tommy Trojan | new `landmark/tommy-trojan-base` | `monuments.js`, `statues.js` | Pedestal built; statue from the supplied model (Phase 8f) |
 | Hecuba | new `landmark/hecuba-base` | same | Bronze drum and steps built; statue from the supplied model |
@@ -1432,6 +1434,58 @@ Hall (`landmark/phillips-arcade`), missing before.
 - **Collision:** the walls block; every arch is open to walk through.
 - **Not built:** the connected ring around the Social Sciences Building,
   which shares the south wall. More walls can be added to `LINES`.
+
+## Law Building (`law.js`)
+
+Replaces the automatic facade of `usc/LAW`, the Elvon and Mabel Musick Law
+Building.
+
+- **Sources:** USC's footprint, with every pier, and its entrance points; the
+  LiDAR survey for the roof levels; five street-level photographs.
+- **Sizes:** 87.07 x 43.16 m on the campus grid. The main block is 14.0 m
+  high and the set-back fourth storey 18.6 m. The upper floors overhang the
+  ground-floor glass by about 3 m, on 29 piers 0.61 m wide and 2.14 m deep,
+  6.09 m apart. The middle of the south side is flush, with no colonnade.
+- **Estimated from the photographs:** the soffit (3.6 m), window heights and
+  depth, the fourth storey's window spacing, the ground-floor sill (0.6 m).
+- **Guesses:** the entrance doors' width (1.8 m), the depth of the
+  fourth-storey windows (0.3 m), the gravel roof, narrower windows in bays
+  shorter than the module, and the bay lines along the middle of the south side.
+- **Least certain:** the fourth storey's edges (about 1 m either way) and the
+  overhang at the south-east step, where the footprint shows no pier.
+- **Simplified:** flat concrete color without a texture. Everything stands at
+  y = 0: the raised entrance porch, its steps, ramp and rails are not
+  measured. Left out: the curved form and the well on the roof, the south
+  doors, the 125-years banner. The fourth storey's north and west sides are
+  plain because no photograph shows them.
+- **Collision:** the glass line and the piers block at ground level; the
+  colonnade and the entrance recess are open as far as the shut doors. The
+  upper floors block only above 3.6 m.
+- **Trees:** three trees the survey places inside the colonnade are left out.
+
+## Iovine and Young Hall (`iovine-young.js`)
+
+Replaces the automatic facade of `usc/IYH`.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; Look
+  Around stops 104 (northeast), 210 (north), 291 (west) and 318 (east).
+- **Sizes:** a three-story bar, 52.75 x 22.85 m over its piers on the campus
+  grid, roof 14.5 m; a one-story wing square to the map, roof 5.3 m; a
+  penthouse to 17.9 m. Brick piers 0.7 m wide and 0.3 m proud, six bays on the
+  long sides and four on the ends.
+- **Read off the photographs:** window sizes and sills, the stone courses at
+  5.0 and 13.7 m, the pier caps around 9.4 m, the named east entrance (its
+  arch 4.3 m high), and the parapets (15.3 and 6.3 m, within about half a meter).
+- **Guesses:** the northeast bays hidden by trees repeat the wide and narrow
+  window of the bay seen clearly; the southwest side and the wing's south
+  side use the same plain rhythm, and the wing's short east wall is blank;
+  the sizes of all doors but the east entrance's; the narrower ground windows
+  beside the two northeast doors; the wing portal's height; the two hidden
+  doors on the wing's west front; the brick penthouse and the gravel roofs.
+- **Simplified:** the shared brick texture is a little more orange than the
+  real mixed brick; the pier caps are flush, without a setback.
+- **Collision:** two closed blocks, the bar at the outer face of its piers and
+  the wing. The doors are shut and their recesses too shallow to enter.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

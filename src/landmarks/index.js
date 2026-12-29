@@ -16,6 +16,8 @@ import { buildMichelson } from './michelson.js';
 import { buildAnnenbergHall } from './annenberg-hall.js';
 import { buildAnnenbergSchool } from './annenberg-school.js';
 import { buildWaitePhillips } from './waite-phillips.js';
+import { buildLaw } from './law.js';
+import { buildIovineYoung } from './iovine-young.js';
 import { buildBloom } from './bloom.js';
 import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
 import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
@@ -49,6 +51,8 @@ export const LANDMARK_BUILDINGS = {
   'usc/ANN': buildAnnenbergHall,
   'usc/ASC': buildAnnenbergSchool,
   'usc/WPH': buildWaitePhillips,
+  'usc/LAW': buildLaw,
+  'usc/IYH': buildIovineYoung,
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
   ...ATHLETICS_BUILDINGS,
