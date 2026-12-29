@@ -217,8 +217,10 @@ export const FACADES = {
   'usc/PRB': { preset: 'revival', wall: '#AC5A43', style: 'sash', floor: 3.1, bay: 3.2, win: [1.4, 1.6], panes: [2, 2], groundHeight: 3.6, groundTrim: true, cornice: 0.8 },
   // Powell Hall: salmon brick and white concrete window bands
   'usc/PHE': { preset: 'midBrick', wall: '#C48266', trim: '#EAE7E0', style: 'ribbon', floor: 3.9, bay: 3.0, win: [3.0, 1.7], panes: [3, 1], band: 0.6, cornice: 0.8 },
-  // MacDonald Becket Center: cream block with bands of red brick, low
-  'usc/MBC': { wall: '#AE5F47', material: 'striped', trim: '#DAD3C5', stripes: [1.2, 0.85], frame: '#5C6166', style: 'square', floor: 3.7, bay: 5.0, win: [1.0, 1.0], sill: 1.6, base: 0.2, cornice: 0.5, lintel: 0 },
+  // MacDonald Becket Center: pale concrete block, low, with two bands of red brick on the street corner only
+  'usc/MBC': { wall: '#CFC7B6', material: 'stone', trim: '#CFC7B6', frame: '#5C6166', glass: '#6F8496', style: 'square', floor: 3.7, bay: 4.5, win: [0.6, 0.65], sill: 0.85, panes: [1, 1], base: 0, cornice: 0.2, lintel: 0, faces: [{ region: [-283.1, 179.3, -282.3, 180.3], material: 'striped', wall: '#AE5F47', stripes: [1.5, 0.65], bay: 3.0 }, { region: [-284.5, 177.3, -282, 184], material: 'striped', wall: '#AE5F47', stripes: [1.5, 0.65], style: 'none' }, { facing: 28, within: 45, style: 'none' }, { facing: 118, within: 45, style: 'none' }] },
+  // The small block beside it, on the same street wall: plain pale concrete block
+  'way/406923990': { wall: '#CFC7B6', material: 'stone', trim: '#CFC7B6', style: 'none', floor: 3.4, base: 0, cornice: 0.2 },
   // Iovine and Young Hall: red brick with cream stone, white-framed windows, a projecting bay
   'usc/IYH': { preset: 'revival', wall: '#A2513E', style: 'sash', floor: 3.9, bay: 2.6, win: [1.2, 2.2], panes: [2, 3], groundHeight: 4.6, ground: 'tall', groundWin: [2.0, 3.0], cornice: 0.8 },
   // Harris Residence Hall: red brick and cream window bands, three floors

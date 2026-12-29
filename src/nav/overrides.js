@@ -54,11 +54,11 @@ export const ACCESS_POINTS = {
     why: "Alumni House front door. USC's footprint has a recess at this door; the game draws the front wall flush with the door on it, so the arrival spot is the doorstep at the top of the brick steps, in front of the drawn door.",
   },
   // Dauterive Hall's south entrance. USC surveys three doors about 6 m behind the tower's south face:
-  // the doors stand at the back of the arched doorway at the tower's foot. The game draws that doorway
-  // as a dark recess in a solid tower (src/landmarks/dauterive.js), so the arrival spot is in front of it.
+  // they stand at the back of a covered porch, reached through the open arch at the tower's foot and two
+  // arches east of it (src/landmarks/dauterive.js). The arrival spot is kept outside, in front of the tower's arch.
   ...Object.fromEntries([1510, 1511, 1512].map((n) => [`usc/BuildingEntrance/${n}`, {
     arrive: [154.4, 206.92],
-    why: "Dauterive Hall's south entrance, behind the arched doorway at the foot of the tower; arrival is in front of that doorway, on Jefferson's side.",
+    why: "Dauterive Hall's south entrance, at the back of the porch behind the open arch at the foot of the tower; arrival is in front of that arch, outside the south front.",
   }])),
   'usc/BuildingEntrance/159': {
     approach: [[-121.65, -210.64], [-117.16, -208.23]],

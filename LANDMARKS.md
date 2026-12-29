@@ -23,12 +23,14 @@ never deployed); nothing from them is used as a texture.
 | School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03) |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights and the west end are estimates |
-| Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; west wall is a guess |
+| Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; all four sides checked against photographs; south porch walkable |
 | Wallis Annenberg Hall | `usc/ANN` | `src/landmarks/annenberg-hall.js` | Exterior built from one photograph of the plaza corner; the other sides repeat its bays |
 | Annenberg School for Communication | `usc/ASC` | `src/landmarks/annenberg-school.js` | Front and entrance built from two photographs; sides and back repeat the bands |
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| Harris Hall and Fisher Museum of Art | `usc/HAR` | `src/landmarks/harris.js` | Built; the covered walk's roof, the courtyard walls and the north half of the west front are guesses |
+| Bridge Memorial Hall | `usc/BRI` | `src/landmarks/bridge-hall.js` | Built; the south side behind the wing, the east front's top floor and gable, and all door and step sizes are guesses |
 | Popovich Hall | `usc/JKP` | `src/landmarks/popovich.js` | Built; the east side is mostly a guess, and the arcade's plan is good to about half a meter |
 | Mudd Hall of Philosophy | `usc/MHP` | `src/landmarks/mudd-hall.js` | Built; the cloister's arches, the apse's height and the unseen sides are guesses |
 | Parkside Arts and Humanities Residential College | `usc/PRB` | `src/landmarks/parkside-residential.js` | Built; the tower's heights and windows, the south faces and the chimneys' size are guesses; doors left out |
@@ -440,9 +442,19 @@ Dauterive Hall's tower. Nothing was made double-sided.
 - The east arcade is a separate OpenStreetMap building that was being
   drawn 16.4 m tall; the survey shows about 5.3 m. It is now a brick arcade
   with a tile roof.
-- Guesses: the west wall (repeats the east), window counts, the tower's
-  window layout, stair step count. Not modeled: mosaic and carved panels,
-  terrace pergolas and railings, the atrium skylight.
+- Corrected later from street photographs of all four sides and
+  `images.jpg`: the lower cornice at 10 m, paired second-floor windows, slim
+  windows and one giant arch on each long side, pale stone fields with small
+  windows in the tall arches, top-floor arches in groups, the tower's front,
+  and the arcade's second south arch. The south porch is open: three arches
+  lead to the shut main doors (USC's footprint and doors 1510-1512).
+- Guesses: the porch's ceiling height (6.3 m) and the east part of its back
+  wall, the paired windows on the north wing ends, five arches in every
+  top-floor group, seven slim windows on the west (at least five are
+  visible), the tower's north side, window sizes inside the tall arches
+  (estimates from one photograph), stair step count. Not modeled: the
+  patterns on the mosaic and carved panels, terrace pergolas and railings,
+  the atrium skylight.
 - The courtyard stairs, entrance block, and terraces are solid.
 
 ### 3. "Hollywood sign" at Cinematic Arts: not added
@@ -1393,7 +1405,7 @@ which the collision check walks and the `?collision` overlay draws.
 | **Heritage Hall (HER)** | The footprint closed parts of both loggias and left open strips beside the end blocks | Every arch of both arcades open; each loggia walkable end to end under the roof; the glass middle and its doors, the brick end blocks and the slender piers block |
 | **Tutor Campus Center (TCC)** | The footprint stood 3 m out from the west wall and 5 m behind the north block | The three arches onto the terrace open; the others keep their 1 m rail (blocks walking, can be jumped from the walkway); the arcade walkway end to end; under the entrance porch between its piers to the front wall; the porch lintel overhead only; the glass bridge overhead only; Sample Hall's front drawn proud of its footprint blocks |
 | **Fertitta Hall (JFF)** | The footprint left strips beside the drawn walls blocked and closed the doorway recess | Into the pointed doorway as far as the door; buttresses, frontispiece, hall, tower, wing as drawn |
-| **Dauterive Hall (VPD)** | The footprint lay about 2 m north of the drawn south front | The strip in front of the south front and past the tower is open; the tower and the front block; the deck rail blocks to 1.03 m (jumpable, a 5 m drop to the courtyard). The east arcade's arches are open (29 checked); eleven face the neighboring building's wall |
+| **Dauterive Hall (VPD)** | The footprint lay about 2 m north of the drawn south front | The strip in front of the south front and past the tower is open; the south porch is open through the tower's arch and the two arches east of it, as far as its shut doors; the rest of the tower and the front block; the deck rail blocks to 1.03 m (jumpable, a 5 m drop to the courtyard). The east arcade's arches are open, two of them in its south end; eleven face the neighboring building's wall |
 | **New North (EVK)** | The link wing was collision with no wall drawn | The link wing's walls are drawn where its collision is |
 | **Doheny (DML)** | Footprint, off the drawn walls by up to 2 m | Wings, center block, back range as drawn; the pavilion's recess open to its shut doors; the terrace wall 0.95 m above the terrace (jumpable from the terrace, 2.75 m from the street); balconies overhead |
 | **The Moon** | Solid west building | The carport under the street end open (2.5 m clear: a jump bumps its ceiling) |
@@ -1630,6 +1642,91 @@ J. Kristoffer Popovich Hall.
   walls and piers; every arch and the walk behind them are open. The roofs
   over them are not walkable.
 - **Trees:** none are planted under the arcade or the pavilions.
+
+## Bridge Hall (`bridge-hall.js`)
+
+Replaces the automatic facade of `usc/BRI`, Bridge Memorial Hall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; four
+  photographs in `reference/building-photos/usc-BRI/` and one of its
+  neighbor (`usc-ACC/5-from-SW`). The full spec is
+  `reference/building-specs/usc-BRI.json`.
+- **Measured:** 35.8 x 36.22 m on the campus grid, made symmetrical (walls move
+  by 0.2 m or less, and 0.35 m door jogs are dropped). Main eaves 16.8 m, ridge
+  20.4 m; the east block carries the same slopes out to eaves at 16.1 m.
+- **Read off the photographs, about 0.5 to 1 m:** all openings, bands and
+  steps. The west front's 2.8 m spacing is firmer.
+- **Inferred:** both wings as gables, eaves 12.9 m and ridge 15.0 m. LiDAR fits
+  one plane on each (12.8 to 14.9 m north, 13.9 m south), but a photograph
+  shows a gable on the south wing.
+- **Guesses, west front:** the entrance recess's depth (1.0 m), its door (1.8 m
+  wide) and the steps' width (6.0 m); the blocks under the two columns; plain
+  shapes for the figures on them; flat tops on the third-floor windows.
+- **Guesses, sides:** the whole south side behind the south wing, copied from
+  the north; the wings' third-floor east windows; the east block's ground-floor
+  windows, and none on its fourth floor; plain brick on the main walls above
+  the wings and stone on the 2 m west of them; the porches' parapet thickness
+  and gravel level.
+- **Guesses, east front:** the fourth-floor windows, the plain brick gable, and
+  the widths of the doors (4.4 m) and steps (8.0 m).
+- **Guesses, details:** the brick lattice's exact pattern (0.9 m diamonds), the
+  size and spacing of the small corbels, most window panes.
+- **Unseen:** the south side east of the south wing, that wing's east face, the
+  east front above the third floor, the roof's edges at the east end.
+- **Adjusted:** the wings' east eaves are 0.25 m deep, not 0.5 m, to clear the
+  fourth-floor windows beside them.
+- **Left out:** a possible chimney on the north slope, the downspouts and the
+  handrails; the concrete portico to the east and the raised walkway toward
+  `usc/ACC`, which stand outside the building's outline.
+- **Collision:** closed blocks at the outer face of the walls. The west entrance
+  recess is open to its shut doors, 3.0 m clear. Both landings and both flights
+  of steps can be walked, the steps as slopes. All doors are shut. The two
+  small steps at each porch door are scenery only.
+- **Trees and grass:** none on the two flights of steps.
+
+## Harris Hall (`harris.js`)
+
+Replaces the automatic facade of `usc/HAR`, May Ormerod Harris Hall with the
+Quinn Wing and the USC Fisher Museum of Art. (New North's Harris Hall is
+`usc/HRH`, another building.)
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; the
+  street photographs in `reference/building-photos/usc-HAR/`; the full list of
+  readings in `reference/building-specs/usc-HAR.json`.
+- **Measured:** every wall line, the 14 courtyard columns, the portico's
+  columns and piers, the doors' places. Roofs: north wing 8.8 m, west wing 8.1
+  (parapet 8.8), auditorium ridge 12.5, link 4.2, museum ridge 10.45, southwest
+  wing 7.1, studio block 9.7, east wing 8.3, low brick wing 4.8.
+- **Read off the photographs, to about 0.3 m:** the brick bands (0.72 m tall,
+  1.4 m apart), the north wing's wall top (10.4 m) and windows, the red frieze
+  and cornice, the brick wing's wall top (5.5 m), the round window, both signs,
+  the portico's heights (soffit 6.7 m, top 8.45 m, podium 0.5 m).
+- **Fitted:** the portico's curve, through the measured columns and piers.
+- **Guesses, north and west wings:** LiDAR's 8.8 m is a roof behind the taller
+  north wall; the two westernmost north windows; the north wing's blank east
+  and west walls; the west wing's upper window count and spacing; its lower
+  windows north of the entrance, mirrored from the south; the doors 4.3 m up in
+  its two recesses; all recesses open to the sky.
+- **Guesses, auditorium and museum:** the auditorium's steps and pilasters; how
+  far both cornices stand out; the portico's dark side walls; the end of the
+  inscription (the photograph stops at "PERFECTI"); the plain north sides.
+- **Guesses, courts:** the covered walk's roof (inferred from the column rows),
+  its height (3.0 to 3.3 m) and finish; the plain, windowless courtyard walls,
+  studio block and east wing; no gate at the northeast passage.
+- **Guesses, elsewhere:** the round window is glass in a solid wall; the
+  southwest wing's plain north side; the size of plain doors; most window bars;
+  the parapets' thickness (0.24 m); gravel on the flat roofs.
+- **Adjusted:** the west entrance bay ends at 4.3 m, under the brick band,
+  because two upper windows cross the lines of its sides; the podium runs up to
+  4 cm further, to the recess's walls; the covered walk's roof runs 3 cm past
+  the north columns; a 5 cm tile edge closes the museum's eaves.
+- **Simplified:** flat brick color without a texture; the link's sloping roof is
+  flat; everything stands at y = 0. Left out: the "Becket Center" sign, the
+  fountain, the statues, the garden, and Watt Hall's bridges.
+- **Collision:** the outer faces of the walls. The two courts, the covered walk,
+  both side passages, the northeast passage, the portico and the auditorium's
+  entrance recess are open; all doors are shut.
+- **Trees:** none under the covered walk or the portico; the courts keep theirs.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 
