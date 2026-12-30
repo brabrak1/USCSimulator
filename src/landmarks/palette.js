@@ -7,7 +7,10 @@ const color = (hex) => new THREE.Color(hex);
 // Bricks in a color of their own, drawn with courses and mortar by the facade
 // shader. Used by name like any other layer.
 export const BRICKS = {
-  muddBrick: '#937867', // Mudd Hall's brown brick (by eye from a sunlit photo)
+  muddBrick: '#937867', // Mudd Hall's and Harris Hall's brown brick (by eye from a sunlit photo)
+  phillipsBrick: '#B36A4A', // Waite Phillips Hall's tan-orange brick
+  hubbardBrick: '#B98370', // Hubbard Hall's dark red-brown brick (by eye, Look Around 2026)
+  powellBrick: '#CB9F8B', // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
 };
 
 export const PALETTE = {
@@ -32,11 +35,8 @@ export const PALETTE = {
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
   brickPlain: color('#B5563C'),
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
-  phillipsBrick: color('#C27E5C'), // Waite Phillips Hall's tan-orange brick
-  brownBrick: color('#9C7D69'), // flat brown brick: Harris Hall's bands, Zumberge Hall's carving (by eye)
+  brownBrick: color('#9C7D69'), // flat brown for Zumberge Hall's carving (by eye)
   darkBrick: color('#885747'), // Town & Gown's dark brown brick bands (by eye, Look Around 2026)
-  hubbardBrick: color('#B98370'), // Hubbard Hall's dark red-brown brick (by eye, Look Around 2026)
-  powellBrick: color('#CB9F8B'), // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
   fisherMarble: color('#626C68'), // the dark mottled marble behind the Fisher Museum's columns (by eye, for shade)
   lawConcrete: color('#C6BFB4'), // the Law Building's warm grey exposed-aggregate concrete
   bmoConcrete: color('#9D9B95'), // BMO Stadium's grey board-formed concrete

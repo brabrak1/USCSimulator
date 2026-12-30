@@ -1436,7 +1436,8 @@ Replaces the automatic facade of `usc/WPH`.
   A closed 1.5 m doorway in the middle of the east and west sides.
 - **Guesses:** the brick band above the slots (from 44.3 m), the door height
   (2.4 m), the 0.4 m of brick over the doors, the gravel roof.
-- **Simplified:** flat brick color without a texture; the antennas on the roof
+- **Brick:** drawn with courses and mortar (`BRICKS` in `palette.js`).
+- **Simplified:** brick size and color are by eye; the antennas on the roof
   are left out. Walking is blocked at the outer face of the walls, so the
   slots and the shallow door recesses cannot be stepped into.
 
@@ -1453,7 +1454,8 @@ Hall (`landmark/phillips-arcade`), missing before.
   inferred, and most of the east wall is behind trees.
 - **Adjusted:** the west and east arches stand 2.5 cm south of the reading,
   so that the last one clears the north wall.
-- **Simplified:** flat brick color without a texture, limestone linings flush
+- **Brick:** drawn with courses and mortar (`BRICKS` in `palette.js`).
+- **Simplified:** brick size and color are by eye, limestone linings flush
   with the brick, a plain flat top. No roof: the ground inside is open.
 - **Collision:** the walls block; every arch is open to walk through.
 - **Not built:** the connected ring around the Social Sciences Building,
@@ -1730,7 +1732,8 @@ Quinn Wing and the USC Fisher Museum of Art. (New North's Harris Hall is
   because two upper windows cross the lines of its sides; the podium runs up to
   4 cm further, to the recess's walls; the covered walk's roof runs 3 cm past
   the north columns; a 5 cm tile edge closes the museum's eaves.
-- **Simplified:** flat brick color without a texture; the link's sloping roof is
+- **Brick:** drawn with courses and mortar (`BRICKS` in `palette.js`).
+- **Simplified:** brick size and color are by eye; the link's sloping roof is
   flat; everything stands at y = 0. Left out: the "Becket Center" sign, the
   fountain, the statues and the garden. Watt Hall's bridges are drawn by `watt.js`.
 - **Collision:** the outer faces of the walls. The two courts, the covered walk,

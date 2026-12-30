@@ -48,6 +48,11 @@ export class Builder {
   }
 
   tri(layer, a, b, c, n) {
+    if (BRICKS[layer]) { // courses follow the wall: along it and up, wherever a corner has no u, v
+      const l = Math.hypot(n[0], n[2]), level = l < 1e-6;
+      const lay = (p) => (p.length > 3 ? p : level ? [p[0], p[1], p[2], p[0], p[2]] : [p[0], p[1], p[2], (p[0] * n[2] - p[2] * n[0]) / l, p[1]]);
+      if ([a, b, c].some((p) => p.length < 5)) [a, b, c] = [a, b, c].map((p) => lay(p.slice(0, 3)));
+    }
     const nx = n[0] * this.cos + n[2] * this.sin;
     const nz = -n[0] * this.sin + n[2] * this.cos;
     this.target(layer).triangle(this.corner(a), this.corner(b), this.corner(c), nx, n[1], nz, this.index);
