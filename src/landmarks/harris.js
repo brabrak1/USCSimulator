@@ -29,7 +29,7 @@ import { Builder, circle, rectangle } from './kit.js';
 import { boxSolid, ringSolid, passage } from './kit-solids.js';
 import { CAMPUS_GRID } from './campus-grid.js';
 
-const WHITE = 'offWhite', BRICK = 'muddBrick', TILE = 'villageTile', FLAT = 'gravel', STEP = 'castStone';
+const WHITE = 'offWhite', BRICK = 'brownBrick', TILE = 'villageTile', FLAT = 'gravel', STEP = 'castStone';
 const GROUND = -0.02; // walls and ground-floor doors start 2 cm down
 
 // ---------- plan ----------

@@ -5,9 +5,14 @@
 //
 // Every shape goes into one of the shared building layers, so a landmark adds
 // no draw calls of its own. A layer name is either a textured surface
-// ('brick', 'stone', 'roof', 'concrete') or a flat color from PALETTE.
+// ('brick', 'stone', 'roof', 'concrete'), a brick pattern in a color of its own
+// from BRICKS, or a flat color from PALETTE.
 import * as THREE from 'three';
-import { PALETTE } from './palette.js';
+import { facadeRowFor } from '../facades.js';
+import { BRICKS, PALETTE } from './palette.js';
+
+// A wall of nothing but bricks, drawn by the facade shader
+const PLAIN = { material: 'brickwork', style: 'none', base: 0, band: 0, cornice: 0, lintel: 0, groundHeight: 0 };
 
 export class Builder {
   // place: { x, z, angle }. (x, z) is where local (0, 0) sits in the scene;
@@ -26,6 +31,10 @@ export class Builder {
   }
 
   target(layer) {
+    if (BRICKS[layer]) {
+      this.layers.facade.facade = [facadeRowFor(`brick ${layer}`, { ...PLAIN, wall: BRICKS[layer] }), 0, 1000, 1000];
+      return this.layers.facade;
+    }
     if (PALETTE[layer]) {
       this.layers.detail.color = PALETTE[layer];
       return this.layers.detail;

@@ -213,7 +213,7 @@ function band(b, layer, { y0, y1, out }, { thin = false, leave = () => false } =
 function blindArch(f, s, y) {
   const { w, foot, h } = BLIND, r = w / 2, low = y + foot, spring = low + h - r;
   const arc = [0, 1, 2, 3, 4].map((i) => [s + Math.cos((i / 4) * Math.PI) * r, spring + Math.sin((i / 4) * Math.PI) * r]);
-  flatShape(f, 'muddBrick', [[s - r, low], [s + r, low], ...arc], FRIEZE.out + 0.015);
+  flatShape(f, 'brownBrick', [[s - r, low], [s + r, low], ...arc], FRIEZE.out + 0.015);
 }
 function blindArches(f, length, lowAt) {
   const n = Math.max(1, Math.round(length / BLIND.gap)), step = length / n;
@@ -306,7 +306,7 @@ function outerWall(b, side, i, baseLine) {
   else blindArches(f, length, () => FRIEZE.y0);
   if (side.plaque) {
     plate(f, STONE, mid, 14.9, 0.65, 0.06);
-    plate(f, 'muddBrick', mid, 14.9, 0.5, 0.075);
+    plate(f, 'brownBrick', mid, 14.9, 0.5, 0.075);
     plate(f, STONE, mid, 14.9, 0.3, 0.09);
   }
 }
@@ -335,8 +335,8 @@ function hood(f, s, d) {
   halfRing(f, STONE, s, spring, 1.42, r, 0.28, true);
   halfRing(f, 'brickPlain', s, spring, 1.12, 1.42, 0.04);
   halfRing(f, STONE, s, spring, 0.01, 1.12, 0.05);
-  halfRing(f, 'muddBrick', s, spring, 0.72, 0.8, 0.065); // the carving, much simplified
-  halfRing(f, 'muddBrick', s, spring, 0.2, 0.28, 0.065);
+  halfRing(f, 'brownBrick', s, spring, 0.72, 0.8, 0.065); // the carving, much simplified
+  halfRing(f, 'brownBrick', s, spring, 0.2, 0.28, 0.065);
 }
 
 // The cross wing's portal: a stone band round the arch, glass in its head above the recess's ceiling

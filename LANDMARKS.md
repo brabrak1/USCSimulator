@@ -1605,7 +1605,9 @@ Memorial Hall of Philosophy, and OpenStreetMap's two tower parts.
 - **Adjusted:** the last arch of the inner east cloister wall stands 20 cm
   south of the outer one, to clear the north wall. The west wing is drawn
   10 cm past its measured end, 5 cm into the tower, to close a 5 cm slit.
-- **Simplified:** flat brick color without a texture; buttresses left out; the
+- **Brick:** courses, mortar and light and dark bricks come from the facade
+  shader (`BRICKS` in `palette.js`), a little larger than the real ones.
+- **Simplified:** buttresses left out; the
   south wing's round window lies on the wall instead of in it; walls that no
   photograph shows are mostly blank. The metal fire stair on the west end is
   left out.

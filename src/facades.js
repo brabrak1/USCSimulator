@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { patchShader } from './shader-patch.js';
 import { FACADES, FACADE_PRESETS } from './facade-profiles.js';
 
-export const MATERIALS = { brick: 0, stucco: 1, concrete: 2, stone: 3, metal: 4, siding: 5, glass: 6, striped: 7 };
+export const MATERIALS = { brick: 0, stucco: 1, concrete: 2, stone: 3, metal: 4, siding: 5, glass: 6, striped: 7, brickwork: 8 };
 export const STYLES = { none: 0, sash: 1, arched: 2, ribbon: 3, curtain: 4, paired: 5, slot: 6, square: 7 };
 export const GROUND = { same: 0, storefront: 1, arcade: 2, blank: 3, arched: 4, tall: 5 };
 
@@ -151,6 +151,18 @@ float fShape( vec2 p, float W, float H, bool arch, vec2 w ) {
 vec3 fMaterial( float mat, vec3 wall, vec2 q, vec2 fw ) {
   float far = smoothstep( 0.015, 0.05, max( fw.x, fw.y ) ); // mortar and joints fade out with distance
   float grain = fNoise( q * 1.7 ) * 0.06 + fNoise( q * 0.23 ) * 0.07;
+  if ( mat > 7.5 ) { // speckled brickwork: bolder courses, pale mortar, light and dark bricks
+    float bh = 0.15, bl = 0.44;
+    float dim = smoothstep( 0.03, 0.14, max( fw.x, fw.y ) );
+    float row = floor( q.y / bh );
+    float bx = q.x / bl + mod( row, 2.0 ) * 0.5;
+    float id = fHash( vec2( floor( bx ), row ) );
+    vec3 c = wall * ( 0.72 + id * 0.5 ) * ( 0.97 + grain );
+    float mx = abs( fract( bx ) - 0.5 ) * bl, my = abs( fract( q.y / bh ) - 0.5 ) * bh;
+    float mortar = max( smoothstep( bl * 0.5 - 0.014 - fw.x, bl * 0.5 - 0.014 + fw.x, mx ), smoothstep( bh * 0.5 - 0.013 - fw.y, bh * 0.5 - 0.013 + fw.y, my ) );
+    vec3 m = mix( wall, vec3( 0.66, 0.6, 0.53 ), 0.6 );
+    return mix( mix( c, m, mortar * 0.85 ), mix( wall, m, 0.2 ) * ( 0.95 + grain ), dim );
+  }
   if ( mat < 0.5 || mat > 6.5 ) { // brick, running bond (striped walls add stone courses later)
     float bh = 0.105, bl = 0.31;
     float row = floor( q.y / bh );
@@ -206,7 +218,7 @@ vec3 facadeColor( out float isGlass ) {
   float corBot = top - bottom - corH;
   vec3 base = fMaterial( mat, wall, q, fw );
   if ( groundTrim && y < groundH ) base = fMaterial( 3.0, trim, q, fw );
-  if ( mat > 6.5 ) { // courses of stone between bands of brick
+  if ( mat > 6.5 && mat < 7.5 ) { // courses of stone between bands of brick
     float sp = fP( 7 ).z, sh = fP( 7 ).w;
     float st = 1.0 - smoothstep( sh - aw.y, sh + aw.y, mod( y, sp ) );
     base = mix( base, fMaterial( 3.0, trim, q, fw ), st );

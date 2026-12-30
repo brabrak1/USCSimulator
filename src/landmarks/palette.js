@@ -4,6 +4,12 @@ import * as THREE from 'three';
 
 const color = (hex) => new THREE.Color(hex);
 
+// Bricks in a color of their own, drawn with courses and mortar by the facade
+// shader. Used by name like any other layer.
+export const BRICKS = {
+  muddBrick: '#937867', // Mudd Hall's brown brick (by eye from a sunlit photo)
+};
+
 export const PALETTE = {
   glass: color('#33404F'), // window glass seen from outside in daylight
   glassLight: color('#6F8496'), // large modern glazing reflecting the sky
@@ -27,7 +33,7 @@ export const PALETTE = {
   brickPlain: color('#B5563C'),
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
   phillipsBrick: color('#C27E5C'), // Waite Phillips Hall's tan-orange brick
-  muddBrick: color('#9C7D69'), // Mudd Hall's brown brick (by eye from a sunlit photo)
+  brownBrick: color('#9C7D69'), // flat brown brick: Harris Hall's bands, Zumberge Hall's carving (by eye)
   darkBrick: color('#885747'), // Town & Gown's dark brown brick bands (by eye, Look Around 2026)
   hubbardBrick: color('#B98370'), // Hubbard Hall's dark red-brown brick (by eye, Look Around 2026)
   powellBrick: color('#CB9F8B'), // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
