@@ -41,6 +41,20 @@ export const LINKS = [
     source: 'the hand-built model (src/landmarks/tutor-plaza.js; photographs in "TCC images", LANDMARKS.md) and OpenStreetMap way/1061160629, which confirms a public stair here',
   },
   {
+    id: 'moulton-passage',
+    points: [[-83.18, 89.16], [-84.01, 95.18], [-89.76, 106.84], [-90.12, 108.36]],
+    freeEnd: ['b'],
+    why: "Through the passage under Moulton Organic Chemistry Wing to Zumberge Hall's northwest door.",
+    source: 'src/landmarks/organic-chemistry.js; reference/building-photos/usc-OCW/1-from-E.jpg',
+  },
+  {
+    id: 'stauffer-lecture-porch',
+    points: [[-171.24, 98.80], [-181.02, 100.56], [-185.17, 98.35], [-187.63, 99.36]],
+    freeEnd: ['b'],
+    why: "Into the corner porch of Stauffer Lecture Hall, past the stair, to its east door.",
+    source: 'src/landmarks/stauffer-lecture.js; reference/building-photos/usc-SLH/1-from-E.jpg',
+  },
+  {
     id: 'ahmanson-south-steps',
     points: [[-161.83, 152.06], [-148.91, 127.80]],
     freeEnd: ['b'],

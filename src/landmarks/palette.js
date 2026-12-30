@@ -13,6 +13,11 @@ export const BRICKS = {
   powellBrick: '#CB9F8B', // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
   salvatoriBrick: '#C07E68', // Salvatori Computer Science Center's salmon brick (by eye from sunlit photos)
   parksideBrick: '#B4664B', // Parkside Apartments' orange-red brick (by eye)
+  lokerBrick: '#B8705A', // Loker Hydrocarbon Institute's and Stauffer Lecture Hall's red brick (by eye)
+  moultonBrick: '#9E7468', // Moulton Organic Chemistry Wing's mixed red, grey and brown brick (by eye, in shade)
+  hancockBrick: '#BC7C5C', // Allan Hancock Foundation's tan-orange brick (by eye)
+  hughesBrick: '#B4705C', // Hughes Electrical Engineering Center's pinkish-brown brick (by eye)
+  marksBrick: '#A9614E', // David X. Marks Tower's red-brown brick (by eye)
 };
 
 export const PALETTE = {

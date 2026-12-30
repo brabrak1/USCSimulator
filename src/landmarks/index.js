@@ -18,6 +18,14 @@ import { buildAnnenbergSchool } from './annenberg-school.js';
 import { buildWaitePhillips } from './waite-phillips.js';
 import { buildLaw } from './law.js';
 import { buildIovineYoung } from './iovine-young.js';
+import { buildLokerHydrocarbon } from './loker-hydrocarbon.js';
+import { buildHancock } from './hancock.js';
+import { buildStaufferLecture } from './stauffer-lecture.js';
+import { buildSeaverLibrary } from './seaver-library.js';
+import { buildSeaverCenter } from './seaver-center.js';
+import { buildOrganicChemistry } from './organic-chemistry.js';
+import { buildMarksTower } from './marks-tower.js';
+import { buildHughesEeb } from './hughes-eeb.js';
 import { buildAhmansonTower } from './ahmanson-tower.js';
 import { buildParksideApartments } from './parkside-apartments.js';
 import { buildElectronMicroscopy } from './electron-microscopy.js';
@@ -73,6 +81,14 @@ export const LANDMARK_BUILDINGS = {
   'usc/WPH': buildWaitePhillips,
   'usc/LAW': buildLaw,
   'usc/IYH': buildIovineYoung,
+  'usc/LHI': buildLokerHydrocarbon,
+  'usc/AHF': buildHancock,
+  'usc/SLH': buildStaufferLecture,
+  'usc/SSL': buildSeaverLibrary,
+  'usc/SSC': buildSeaverCenter,
+  'usc/OCW': buildOrganicChemistry,
+  'usc/DMT': buildMarksTower,
+  'usc/EEB': buildHughesEeb,
   'usc/ACX': buildAhmansonTower,
   'usc/PKS': buildParksideApartments,
   'usc/CEM': buildElectronMicroscopy,
