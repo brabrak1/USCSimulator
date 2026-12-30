@@ -59,7 +59,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   const destinations = createDestinations(navigation, world, spacing.open, settings);
   const seats = createSeats({ seats: seatList, world, navigation, area: destinations.area });
   const trips = createTrips({ navigation, world, destinations, seats, spacing, settings });
-  const places = createCampusPlaces(destinations.pool, seats.groups);
+  const places = createCampusPlaces(destinations.pool, seats.groups, navigation);
   const names = createPlaceNames(navigation);
   const drawing = !!(scene && makeSteps);
   const props = drawing ? createProps(scene, prepareCrowd) : null;

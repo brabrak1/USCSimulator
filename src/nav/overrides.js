@@ -40,6 +40,47 @@ export const LINKS = [
     why: 'The grand stair of the Tutor Campus Center, as the game models it: two flights and a landing along the building front, then the terrace. The map draws the same stair (way/1061160629) about 9 m further north and on a diagonal, where the game has the stair wall and a table; that mapped line stays blocked.',
     source: 'the hand-built model (src/landmarks/tutor-plaza.js; photographs in "TCC images", LANDMARKS.md) and OpenStreetMap way/1061160629, which confirms a public stair here',
   },
+  {
+    id: 'ahmanson-south-steps',
+    points: [[-161.83, 152.06], [-148.91, 127.80]],
+    freeEnd: ['b'],
+    why: 'From the mapped path south of the Ahmanson Center, up the south steps and along the raised walk to the platform under the walkways.',
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js; street and aerial photographs, LANDMARKS.md). The map has no path here.',
+  },
+  {
+    id: 'ahmanson-west-walkway',
+    points: [[-148.91, 127.80], [-144.18, 118.93]],
+    freeEnd: ['b'],
+    why: "Along the platform to the red tower's west door and the head of the west steps.",
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js; street and aerial photographs, LANDMARKS.md). The map has no path here.',
+  },
+  {
+    id: 'ahmanson-stauffer-walkway',
+    points: [[-144.18, 118.93], [-140.68, 112.36]],
+    freeEnd: ['b'],
+    why: "On from there to Stauffer Hall's south door.",
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js; street and aerial photographs, LANDMARKS.md). The map has no path here.',
+  },
+  {
+    id: 'ahmanson-south-walkway-west',
+    points: [[-148.91, 127.80], [-155.66, 124.20]],
+    freeEnd: ['b'],
+    why: "Along the platform to the west block's door.",
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js; street and aerial photographs, LANDMARKS.md). The map has no path here.',
+  },
+  {
+    id: 'ahmanson-south-walkway-east',
+    points: [[-148.91, 127.80], [-138.01, 133.61], [-138.85, 135.20]],
+    freeEnd: ['b'],
+    why: "Along the platform past the red tower's south door to the east block's door.",
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js; street and aerial photographs, LANDMARKS.md). The map has no path here.',
+  },
+  {
+    id: 'ahmanson-west-steps',
+    points: [[-144.18, 118.93], [-173.71, 103.21]],
+    why: "From the platform down the west steps and across the open court to the mapped path west of it.",
+    source: 'the hand-built model (src/landmarks/ahmanson-tower.js): a street photograph from the northwest shows the steps, their exact place is a guess. The map has no path here.',
+  },
 ];
 
 // Corrections to surveyed doors, by access point id ('usc/BuildingEntrance/123').

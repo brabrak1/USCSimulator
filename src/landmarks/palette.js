@@ -11,6 +11,8 @@ export const BRICKS = {
   phillipsBrick: '#B36A4A', // Waite Phillips Hall's tan-orange brick
   hubbardBrick: '#B98370', // Hubbard Hall's dark red-brown brick (by eye, Look Around 2026)
   powellBrick: '#CB9F8B', // Powell Hall's muted pinkish-brown brick (by eye, Look Around 2026)
+  salvatoriBrick: '#C07E68', // Salvatori Computer Science Center's salmon brick (by eye from sunlit photos)
+  parksideBrick: '#B4664B', // Parkside Apartments' orange-red brick (by eye)
 };
 
 export const PALETTE = {
@@ -33,6 +35,8 @@ export const PALETTE = {
   shadow: color('#2A2622'), // deep recesses: open doorways, arcades
   copper: color('#6FA08E'), // green copper roofs and caps
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
+  ahmansonRed: color('#AE6250'), // the Ahmanson tower's red panels (by eye)
+  microscopyRed: color('#BC6E4E'), // the Electron Microscopy Center's rust-red panels (by eye)
   brickPlain: color('#B5563C'),
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
   brownBrick: color('#9C7D69'), // flat brown for Zumberge Hall's carving (by eye)

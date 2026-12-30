@@ -16,6 +16,8 @@
 // part of a campus hour. Every gap between two blocks leaves at least the
 // estimated walk between them (straight-line distance times 1.6, at the
 // student's own pace, on the campus clock) plus the student's own margin.
+// Between two buildings or places the real route counts where it is longer: some
+// doors are reached only the long way round.
 // (The factor is 1.6: checked against real routes in scripts/check-npc.mjs.)
 // The real route is measured when the student sets off (agent.js), and the
 // departure time is worked out from it then.
@@ -34,10 +36,16 @@ const LABS = [9, 13, 14, 15].map((h) => ({ start: h * HOUR, length: 110 * MIN })
 
 // The kinds of place a schedule is made from (see createCampusPlaces)
 //   { academic, residential, library, dining, gym, parking, gathering: [{ id, x, z, name }], seats: { group: { x, z, count } } }
-export function createCampusPlaces(pool, seatGroups = new Map()) {
+// navigation: measures the real walk between two of them, each pair once; without it only the estimate counts
+export function createCampusPlaces(pool, seatGroups = new Map(), navigation = null) {
   const of = (test) => pool.filter(test).map((d) => ({ id: d.id, x: d.x, z: d.z, name: d.name }));
   const named = (re) => (d) => d.kind === 'building' && re.test(d.name ?? '');
-  const seats = {};
+  const seats = {}, walks = new Map();
+  const walk = (a, b) => {
+    const key = `${a}|${b}`;
+    if (!walks.has(key)) { const route = navigation?.route(a, b); walks.set(key, route?.ok ? route.distance : 0); }
+    return walks.get(key);
+  };
   for (const [group, list] of seatGroups) seats[group] = { x: list.reduce((s, x) => s + x.x, 0) / list.length, z: list.reduce((s, x) => s + x.z, 0) / list.length, count: list.length };
   return {
     academic: of((d) => d.category === 'academic'),
@@ -48,6 +56,7 @@ export function createCampusPlaces(pool, seatGroups = new Map()) {
     parking: of(named(/parking structure|flower street structure/i)),
     gathering: of((d) => d.kind === 'place'),
     seats,
+    walk,
   };
 }
 
@@ -101,6 +110,13 @@ export function makeSchedule(n, seed, places, { pace = 1.7, rate = 5 } = {}) {
   // The walk between two places on the campus clock, with this student's margin
   const travel = (a, b) => ((dist(posOf(a), posOf(b)) * ROUTE_FACTOR + 15) / pace) * rate + traits.margin;
 
+  // Whether a gap is long enough: by the estimate, then by the real route
+  const time = (a, b, gap) => {
+    if (gap < travel(a, b)) return false;
+    if (!places.walk || a.type === 'seats' || b.type === 'seats' || a.id === b.id) return true;
+    return gap >= ((places.walk(a.id, b.id) + 15) / pace) * rate;
+  };
+
   // ---------- classes ----------
   const academic = places.academic.length ? places.academic : places.gathering;
   const anchor = any(academic); // the part of campus their major is in
@@ -110,8 +126,8 @@ export function makeSchedule(n, seed, places, { pace = 1.7, rate = 5 } = {}) {
     if (start < from - HOUR * 0.01 || end > limit) return false;
     for (const b of blocks) {
       if (start < b.end && end > b.start) return false;
-      if (b.end <= start && start - b.end < travel(b.where, where)) return false; // after b
-      if (end <= b.start && b.start - end < travel(where, b.where)) return false; // before b
+      if (b.end <= start && !time(b.where, where, start - b.end)) return false; // after b
+      if (end <= b.start && !time(where, b.where, b.start - end)) return false; // before b
     }
     return true;
   };

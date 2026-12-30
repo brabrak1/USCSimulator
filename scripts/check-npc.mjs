@@ -86,7 +86,7 @@ const paceOf = (n) => studentPace(NPC.seed, n, NPC).pace;
 // ---------- schedules ----------
 const placesPool = createDestinations(navigation, campus, createSpacing(campus, {}).open, NPC);
 const seatGroups = new Map(); for (const s of furnitureSeats()) { if (!seatGroups.has(s.group)) seatGroups.set(s.group, []); seatGroups.get(s.group).push(s); }
-const places = createCampusPlaces(placesPool.pool, seatGroups);
+const places = createCampusPlaces(placesPool.pool, seatGroups, navigation);
 const randomModule = await import('../src/npc/random.js');
 const schedules = Array.from({ length: 600 }, (_, i) => makeSchedule(i + 1, NPC.seed, places, { pace: paceOf(i + 1), rate: NPC.rate }));
 const kinds = (s, k) => s.blocks.filter((b) => b.kind === k);

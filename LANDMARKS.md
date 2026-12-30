@@ -29,6 +29,12 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| Ahmanson Center, red tower and walkways | `usc/ACX` | `src/landmarks/ahmanson-tower.js` | Built, with the walkways to the Ahmanson blocks and Stauffer Hall; the north and east faces, the link to the east block below its top, the west steps and the platform's extent are guesses |
+| Parkside Apartments I | `usc/PKS` | `src/landmarks/parkside-apartments.js` | Built; the east wing's west end, the bridge's south side, the stairs' layout and gates, the repeated braces and the canopy's height are guesses; bins enclosure, ramps and planters left out |
+| Center for Electron Microscopy and Microanalysis | `usc/CEM` | `src/landmarks/electron-microscopy.js` | Built; only the south front is in photographs: the west, north and east sides, the round roof's edge and the terrace's extent are guesses |
+| John Stauffer Hall of Science | `usc/SHS` | `src/landmarks/stauffer-hall.js`, `precast-panels.js` | Built; the window order on the north, south and east faces, the upper walkway doors, the north door's design and the roof equipment are guesses |
+| Henry Salvatori Computer Science Center | `usc/SAL` | `src/landmarks/salvatori-cs.js` | Built; the south and north pane counts, the sunshade beams' depth, the rooftop box's walls, the northwest pier's finish and all door heights are guesses |
+| Ahmanson Center for Biological Research, two main blocks | `usc/ACB` | `src/landmarks/ahmanson.js`, `precast-panels.js` | Built; the east block's north face, the walkway doors and the roof equipment are guesses |
 | Parkside International Residential College | `usc/IRC` | `src/landmarks/parkside-international.js` | Built; the entrance block's eave, the soffits, the west side and the chimneys' size are guesses; lettering and northeast steps left out |
 | Zumberge Hall of Science | `usc/ZHS` | `src/landmarks/zumberge.js` | Built; the west front, the cross wing's walls, the southeast pavilion, the light well and the roof equipment are mostly guesses |
 | Town & Gown | `usc/TGF` | `src/landmarks/town-gown.js` | Built; the finish of the court side and east end, the entrance's depth and steps, and the upper window count are guesses |
@@ -2058,6 +2064,205 @@ Replaces the automatic facade of `usc/IRC` and OpenStreetMap's low part beside i
 - **Collision:** the outer face of the walls, each pier and each column. The
   arcades, the porch, the north recess and the walk through the north wing are
   open; the floors over them block from their undersides up. All doors are shut.
+
+## Ahmanson Center, two main blocks (`ahmanson.js`, `precast-panels.js`)
+
+Replaces the automatic facade of `usc/ACB`. The panel wall is in
+`precast-panels.js`, written to be shared with Stauffer Hall. The middle tower
+and all walkways belong to `usc/ACX`.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from four directions (listed in
+  `reference/building-specs/usc-ACB.json`).
+- **Sizes:** each block is about 17.8 x 17.7 m on the campus grid, 21.2 m to the
+  top of the parapet, with the roof at 20.7 m. Each side has 11 bays of 1.523 m.
+- **Read from photographs, to about 0.2 m:** five rows of 4.0 m starting at
+  0.8 m; the heights within a panel; panels 0.5 m deep.
+- **By eye:** the hoods' bulge (12 cm) and middle crease, the round corners, the
+  depth of the slots and of the panels under the windows, all colors.
+- **Guesses:** the east block's north face, which no photograph shows, and the
+  hidden parts of the west block's east and west faces (the same checkerboard);
+  a door at all five walkway levels, and its size, recess and color; the roof
+  equipment; the parapet's thickness (0.3 m).
+- **Height:** USC's record says 18.3 m. LiDAR says 21.2 m, and the photographs
+  support it.
+- **Shared levels:** floors at 0.8, 4.8, 8.8, 12.8 and 16.8 m, the same in the
+  walkways and in Stauffer Hall.
+- **Collision:** one closed solid per block at the outer face of the ribs. The
+  panels' recesses, the corner notches and the hoods are left out. All doors are
+  shut.
+
+## Salvatori Computer Science Center (`salvatori-cs.js`)
+
+Replaces the automatic facade of `usc/SAL`, Henry Salvatori Computer Science Center.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; five
+  street photographs (`reference/building-photos/usc-SAL/`); a 2024 aerial
+  photograph (`reference/building-photos/aerial-batch6-SAL.png`). The full spec
+  is `reference/building-specs/usc-SAL.json`.
+- **Measured:** the wall lines, the main roof (12.3 m), the low wing's deck
+  (4.0 m), the rooftop box's top (16.9 m), the doors' places. OpenStreetMap's
+  17.4 m fits only the rooftop box.
+- **Read off the photographs:** the sunshades' tops (4.6, 8.5 and 12.4 m) and
+  1.1 m fascias; the piers' tops (12.7 m) and inner edges; three panes either
+  side of a column on the east and west; the entrance fascias (2.9 to 4.5 m);
+  the lettering; the brick's color, by eye. The sunshades' depth (about 2.2 m)
+  and the rooftop box's plan come from the aerial.
+- **Guesses:** the beams' depth at the wall (0.6 m) and their number on the long
+  sides; the upper windows' sills; 20 panes a floor on the south and north;
+  every door's height, the southwest notch door's width, and the look of every
+  door but the louvered one; the northwest pier's finish; the north notches'
+  depth and the north window wall's line (mirrored from the south); the
+  rooftop box's plain white walls; the wing's roof color, its parapet's inside
+  face and the copings' thickness.
+- **Unseen sides:** the south front straight on, the northwest pier (under
+  netting), most of the northeast pier's north face, the rooftop box's walls,
+  the backs of the north notches, and four of the five north doors. Three of the
+  photographs show the building under renovation; the finished look of the
+  other two is drawn.
+- **Left out:** the ramp, low walls and railing along the south side, whose
+  size is unknown. The ground is flat and all doors are shut.
+- **Walking:** the two south notches, the ground under the sunshades and both
+  entrance recesses are open. The sunshades and fascias block only from 2.9 m up.
+
+## Stauffer Hall of Science (`stauffer-hall.js`, `precast-panels.js`)
+
+Replaces the automatic facade of `usc/SHS`. The panel wall is in
+`precast-panels.js`, shared with the Ahmanson Center. The walkway that meets
+the south wall belongs to `usc/ACX`.
+
+- **Sources:** USC's footprint and entrance points; the LiDAR height; street
+  photographs, of which only the west view is good (listed in
+  `reference/building-specs/usc-SHS.json`).
+- **Sizes:** 24.02 x 17.92 m on the campus grid, 21.1 m to the top of the
+  parapet. 15 bays of 1.52 m north and south, 11 east and west; ribs 0.3 m wide,
+  panels 0.4 m deep.
+- **Read from photographs:** the checkerboard of hooded windows on the west face
+  and the heights within a panel. Two photographs put the top at 22.0 to 22.6 m;
+  the LiDAR height is used.
+- **Shared levels:** floors at 0.8, 4.8, 8.8, 12.8 and 16.8 m, the same in the
+  walkways and in the Ahmanson Center.
+- **Guesses:** the same checkerboard on the north, south and east faces, which
+  photographs show only in part; the south door at the four upper walkway
+  levels; the size, recess and color of all doors; the north door reaching the
+  ground without steps; the hoods' projection (0.15 m); the roof's level
+  (20.5 m), its equipment, and the parapet's thickness (0.45 m).
+- **Collision:** one closed solid at the outer face of the ribs. The panels'
+  recesses and the hoods are left out. All doors are shut.
+
+## Electron Microscopy (`electron-microscopy.js`)
+
+Replaces the automatic facade of `usc/CEM`, the Center for Electron Microscopy
+and Microanalysis.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs of the south front only (`reference/building-photos/usc-CEM/`,
+  `usc-OCW/5-from-S`, `usc-SHS/3-from-S`); an aerial photograph
+  (`aerial-batch6-science.png`). The full spec is
+  `reference/building-specs/usc-CEM.json`.
+- **Measured:** the plan, on the campus grid; the places of the plain doors;
+  roofs of 7.5 m (south block), 6.5 m (north block and west strip) and about
+  4.3 m (middle).
+- **Read off the photographs, about 0.2 m along the wall and 0.3 m in height:**
+  the upper south front's twelve equal modules with four windows, the band
+  (3.0 to 3.3 m) and fascia, the double doors, the glazed screen, two slim
+  columns, the open nook, four steps up to 0.6 m, the number 814.
+- **Guesses, unseen sides:** everything on the west, north and east but the
+  panels at the southeast corner. The red panels and battens are carried round
+  the south block without windows; the rest is plain brick with a pale fascia
+  and four narrow windows on the north block. The upper floor's overhang runs
+  evenly along the west and east walls.
+- **Guesses, roofs:** LiDAR gives one level for the whole middle. It is drawn as
+  a flat roof at 4.0 m with a 16-sided grey roof on it, 4.2 m at its edge and
+  4.5 m in the middle.
+- **Guesses, details:** the terrace's extent and paving, and the nook's floor
+  being level with it; plain doors' sizes and color; the glazed screen's panes;
+  all colors, by eye.
+- **Adjusted:** the main doors stand between their places in the photograph and
+  in USC's record (0.4 m from the record's). The north wall is not drawn: the
+  Organic Chemistry Wing stands against it and is taller. The side walls run
+  1 cm into that wing.
+- **Left out:** the railing beside the glazed screen (its extent is unknown),
+  planting. The interior is closed: every door is shut.
+- **Collision:** closed blocks at the outer face of the walls, inside USC's
+  footprint; the upper floor blocks only from 3.0 m up. The terrace, the nook,
+  the strip under the west overhang and the northeast notch are open. The
+  terrace and steps reach 0.9 m past the footprint and are walked on, the steps
+  as a slope.
+- **Trees and grass:** none on the terrace and steps, and no trees under the
+  overhangs.
+
+## Parkside Apartments I (`parkside-apartments.js`)
+
+Replaces the automatic facade of `usc/PKS` and draws the penthouse that
+OpenStreetMap lists as a part of it.
+
+- **Sources:** USC's footprint, with every column, middle pier, fin and
+  entrance point; the LiDAR survey; an aerial photograph; the street
+  photographs listed in `reference/building-specs/usc-PKS.json`.
+- **Measured:** two six-storey slabs, 54.8 x 15.2 m and 47.0 x 15.1 m over the
+  columns. Roofs 19.8 m, penthouse 23.4 m. Bays about 7.73 m: seven on the west
+  wing, six on the east wing.
+- **Read off the photographs, about 0.4 m:** arcade soffits 2.9 m, storeys
+  3.2 m, the floor bands, windows, fins (20.2 m) and bridge (3.6 to 19.6 m). The
+  bridge's, canopy's, penthouse's and vents' places come from the aerial.
+- **Guesses:** brick on the east wing's unseen west end; the bridge's south
+  side, like its north side; the east wing's ground floor to the south; the
+  upper window wall 1.35 m out from the core; the same V of braces on every
+  storey, the ground floor's included; the stairs' layout and their shut gates;
+  the doors' looks; the canopy's height and posts; the size of the vents; the
+  same brick beside the bridge as on the ends.
+- **Adjusted to close the building:** the east wing's north core wall is 5 cm
+  further south; the bridge reaches both walls; the fins' plan runs back 0.4 to
+  0.45 m to the brick; the beam ends are 2 cm deeper than the roof slab. Ground
+  windows too near a door are moved or dropped.
+- **Left out:** the bins enclosure, ramps, bike racks, planters, banner, the
+  plaque on the north fin, and the garden wall. The bridge's glass is opaque.
+- **Collision:** the cores, columns, middle piers, braces (in steps under their
+  slope), utility block, fins and canopy posts at the ground; the upper floors
+  above 2.9 m and the bridge above 3.6 m. The four arcades and the way under
+  the bridge are open. All doors and the stair gates are shut.
+
+## Ahmanson Center, red tower and walkways (`ahmanson-tower.js`)
+
+Replaces the automatic facade of `usc/ACX`, the Animal Section, and adds the
+walkways joining it to the two main blocks (`usc/ACB`) and Stauffer Hall
+(`usc/SHS`).
+
+- **Sources:** USC's footprints and entrance points; LiDAR roof heights; an
+  aerial photograph, corrected for its lean, for the walkways' plan; street
+  photographs from three directions (`usc-ACX`, `usc-SHS` and `usc-CEM` in
+  `reference/building-photos/`). The full spec is
+  `reference/building-specs/usc-ACX.json`.
+- **Measured:** the tower is 12.15 m square on the campus grid and 26.3 m high,
+  21.1 m over its northeast corner. USC's record says 8 floors and 29.3 m, which
+  neither the photographs nor LiDAR support.
+- **Shared levels:** platform 0.8 m, decks 4.8, 8.8, 12.8 and 16.8 m, roof slab
+  19.3 to 20.8 m, the same as the doors of `usc/ACB` and `usc/SHS`. The
+  photographs alone put the floors about 0.2 m higher.
+- **Read off the photographs:** eight red panels a face with thin pale joints,
+  the parapets, the cross-beams, the south and west doors, the south steps' six
+  risers (0.133 m each here, about 0.17 m in the photographs).
+- **Guesses, tower:** the whole north face and nearly all of the east face; the
+  doors' size; the second-level west door (a dark opening shows there); the cap.
+- **Guesses, walkways:** the link to the east block on every level (the aerial
+  shows only its top); the south walkway's closed east end, about 0.7 m either
+  way; the platform under all three walkways; the south walk between x -193 and
+  the south walkway; the parapets' thickness (0.15 m); the beams' size and the
+  lights' spacing.
+- **Guesses, west steps:** their place, width, direction and number of risers.
+- **Adjusted:** a parapet closes the south walkway's north edge where it runs
+  past the tower. The walkways stop 1 cm short of the neighbors' walls, with
+  their ends closed.
+- **Left out:** the seven storage doors USC lists on the north and east faces,
+  which no photograph shows; stairs between the decks (none show, so the decks
+  cannot be reached); the banners; a slight outward bow of the south parapets.
+- **Collision:** the tower is closed. The platform is walkable and leaves by the
+  south steps, by way of the south walk, and by the west steps; parapets close
+  its other edges. Decks, parapets and the roof slab block from their undersides
+  up, 3.5 m above the platform.
+- **Trees and grass:** none on the platform, the south walk, the steps or under
+  the walkways.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 
