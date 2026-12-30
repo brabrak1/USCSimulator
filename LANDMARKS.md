@@ -19,7 +19,7 @@ never deployed); nothing from them is used as a texture.
 | Leavey Library | `usc/LVL` | `src/landmarks/leavey.js` | Built; north and west walls are guesses |
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front built; the rest ordinary walls at surveyed heights |
 | Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
-| Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; side walls partly guessed |
+| Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; south, west and north sides from photographs, east side a guess |
 | School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03) |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights and the west end are estimates |
@@ -336,7 +336,7 @@ carries a visible mark, noted below. All sixteen were opened.
 |---|---|---|
 | `Alumni House images/images.jpg` | Widney Alumni House, the front: door under a hood lettered ALUMNI HOUSE, five windows above, pediment in the roof, brick steps | Front wall, door, pediment |
 | `Alumni House images/images-1.jpg` | The opposite (north) side across a brick plaza and lawn: five windows over five, hipped roof with dormer and railing | Back wall, roof |
-| `Alumni House images/images-2.jpg` | Small corner view (Getty Images watermark, credit Barry Winiker): front and one side | Side wall (four windows), roof |
+| `Alumni House images/images-2.jpg` | Small corner view (Getty Images watermark, credit Barry Winiker): front and one side | Roof only; too small to count the side windows (closer photographs of the west wall fit five) |
 | `Bloom Football Images + track images/images-3.jpg` | Aerial: red track with green infield and stands along one side; in front, a football field with a cardinal end zone lettered USC | Track, stands, end-zone style |
 | `.../images-4.jpg` | Track level: red lanes, water jump inside the curve, stands on the far side | Lane surface, stands |
 | `.../images-1.jpg` | Practice fields from above: grass beside a lined field, cardinal USC end zone, wall with FIGHT ON banners | Yard lines, end-zone style |
@@ -369,14 +369,28 @@ other pages are cited in each part.
 
 ### Widney Alumni House (`alumni-house.js`)
 
-White siding on a brick base, five-by-four window bays, door hood with the
-name, brick steps, cornice, low grey roof cut off flat with a railing,
-pediment over the front, a dormer on the other three sides. Wall height
-9.6 m and roof top 12.3 m follow the survey (the record said 13 m).
-Estimates: window sizes, the side walls' window count beyond what
-`images-2.jpg` shows, dormer sizes. Not modeled: cornice brackets, window
-hoods' carving, planter walls, railings, the brick plaza's benches and
-round planter.
+White siding down to the ground, with siding lines, a belt course between
+the floors, corner boards and two pilasters on each wall; five window bays
+on every side. Paneled double door with a glazed transom, the name on two
+lines (WIDNEY / ALUMNI HOUSE) on a frieze above it, a raised flat hood on
+consoles, brick steps. Bracketed cornice, low grey roof cut off flat with a
+balustrade, a narrow pediment with a half-round window over the front's
+middle, and eight dormers, two on each slope (glazed at the front, louvered
+elsewhere). Wall height 9.6 m and roof top 12.3 m follow the survey (the
+record said 13 m). Collision is one closed rectangle at the wall face; the
+steps and doorstep are walkable.
+Guesses: the whole east side (copied from the others; no photograph shows
+it), the louvers in the north and east dormers, and the door's panels.
+Estimates: window sizes (about 0.2 m either way), the depths of the hood,
+frieze and consoles, dormer sizes, the number of brackets, the balusters'
+pattern. The siding lines are 0.45 m apart, wider than the real boards, so
+they do not shimmer from far away.
+Not modeled: a pale roof projection about 5 m long near the middle of the
+east side (seen from above only; its height and depth are unknown), the
+brick planter walls beside the front steps, the window hoods' carving, the
+steps' handrails, the brick plaza's benches and round planter. USC's data
+lists three entrances on the north wall, but the photograph shows no door
+there, so none is drawn.
 
 ### School of Cinematic Arts (`cinema.js`)
 
