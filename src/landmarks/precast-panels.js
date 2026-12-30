@@ -20,6 +20,8 @@
 //     coping                  bottom of the plain top band; default: the last
 //                             row's base + rowHeight
 //     top 21.2                top of that band
+//     ground -0.02            bottom of the corner piers and plinth; equal to
+//                             rows[0] and plinth for panels hanging in the air
 //     setback 0.25            how far the corner piers and the plinth stand
 //                             behind the ribs, which makes each corner a notch;
 //                             0 = flush with the ribs, and no notch
@@ -75,7 +77,7 @@ const checkerboard = (row, bay) => (row + bay) % 2 === 0;
 
 export function precastFace(b, from, to, options = {}) {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  const { bays = 11, module = 1.523, clear = 1.27, rows = [0.8, 4.8, 8.8, 12.8, 16.8], rowHeight = 4, setback = 0.25, top = 21.2, windows = checkerboard } = options;
+  const { bays = 11, module = 1.523, clear = 1.27, rows = [0.8, 4.8, 8.8, 12.8, 16.8], rowHeight = 4, setback = 0.25, top = 21.2, ground = GROUND, windows = checkerboard } = options;
   const { start = (length - bays * module) / 2, plinth = rows[0], coping = rows.at(-1) + rowHeight } = options;
   const cell = { ...CELL, ...options.cell }, layers = { ...LAYERS, ...options.layers };
   const end = start + bays * module, half = clear / 2, rib = (module - clear) / 2;
@@ -99,10 +101,10 @@ export function precastFace(b, from, to, options = {}) {
 
   // Corner piers, plinth, and the ledge where the panels overhang it
   const low = doors.filter((d) => d.foot < plinth);
-  rect(layers.rib, setback, start, GROUND, coping, -setback);
-  rect(layers.rib, end, length - setback, GROUND, coping, -setback);
+  rect(layers.rib, setback, start, ground, coping, -setback);
+  rect(layers.rib, end, length - setback, ground, coping, -setback);
   for (const [x0, x1] of between(low)) {
-    rect(layers.plinth, x0, x1, GROUND, plinth, -setback);
+    rect(layers.plinth, x0, x1, ground, plinth, -setback);
     level(x0, x1, -setback, 0, plinth, -1);
   }
   for (const d of low) rect(layers.plinth, middle(d.bay) - half, middle(d.bay) + half, GROUND, d.foot, -setback);

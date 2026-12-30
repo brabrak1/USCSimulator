@@ -83,7 +83,7 @@ const heightAt = (p) => world.surfaces.heightAt(p[0], p[1]);
   check('the arcade has its ceiling overhead, with room to jump', near(world.surfaces.ceilingAbove(...TUTOR(10, -7.8), 4.2 + PLAYER.height), 9.8) && 9.8 - 4.2 > PLAYER.height + PLAYER.jumpHeight);
   check('the terrace is open to the sky', world.surfaces.ceilingAbove(...TUTOR(20, line), 6) === Infinity);
   check('the seating steps by the Student Union stay solid (seating, not a stair)', world.collision.buildingAt(...TUTOR(5, 21.5)) === 'usc/TCC' && heightAt(TUTOR(5, 21.5)) === 0);
-  check('the passage under the bridge to Sample Hall is still open ground', !world.collision.isInsideBuilding(...TUTOR(-34, -3)) && heightAt(TUTOR(-34, -3)) === 0);
+  check('the passage under the bridge to Sample Hall is still open ground', !world.collision.isInsideBuilding(...TUTOR(-24.6, -3)) && heightAt(TUTOR(-24.6, -3)) === 0);
 }
 
 // ---------- Dauterive Hall: the two courtyard stairs and the deck ----------

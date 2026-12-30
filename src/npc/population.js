@@ -122,10 +122,12 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     const walk = (plan.distance / agent.pace) * settings.rate + agent.traits.margin;
     const share = 1 - (startsIn - agent.traits.margin) / walk;
     if (share <= 0.02) { trips.release(plan, agent.id); return true; }
-    const along = Math.min(0.92, share);
-    // Where along the route they would be: must be clear of the player and (when shown) out of view
-    const probe = pointAlong(plan.points, plan.distance * along);
-    if (!fits({ at: probe })) { trips.release(plan, agent.id); return true; }
+    // Where along the route they would be; a step or two back or on where someone already stands
+    const point = (at) => pointAlong(plan.points, plan.distance * at), first = Math.min(0.92, share);
+    const taken = ({ x, z }) => students.some(({ agent: o }) => !o.hidden && Math.hypot(o.body.x - x, o.body.z - z) < settings.space);
+    const along = [0, -1, 1, -2, 2, -3, 3].map((m) => first + m / plan.distance).find((at) => at > 0 && at <= 0.92 && !taken(point(at))) ?? first;
+    // Must be clear of the player and (when shown) out of view
+    if (!fits({ at: point(along) })) { trips.release(plan, agent.id); return true; }
     releaseHolding(agent);
     agent.placeWalking({ ...plan, day: nextDay, due: absolute(nextDay * DAY, next.start) }, along, time);
     return true;

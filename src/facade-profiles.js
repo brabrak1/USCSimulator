@@ -241,7 +241,12 @@ export const FACADES = {
   'usc/PTD': { preset: 'midBrick', wall: '#B9603F', trim: '#ECE9E2', frame: '#ECE9E2', style: 'square', floor: 3.0, bay: 3.2, win: [2.2, 1.6], panes: [2, 1], band: 0.45, groundHeight: 4.0, ground: 'storefront' },
   'usc/DMT': { preset: 'midBrick', wall: '#B9603F', trim: '#ECE9E2', frame: '#ECE9E2', style: 'square', floor: 3.0, bay: 3.2, win: [2.2, 1.6], panes: [2, 1], band: 0.45, groundHeight: 4.0, ground: 'storefront' },
   // Figueroa Building: plain red brick, steel window bands with a concrete ledge
-  'usc/FIG': { preset: 'midBrick', wall: '#A65340', frame: '#E5E1D8', style: 'ribbon', floor: 4.0, bay: 1.6, win: [1.6, 1.0], sill: 1.5, panes: [1, 1] },
+  'usc/FIG': { preset: 'midBrick', wall: '#B0624A', trim: '#B3AFA4', frame: '#CFCFC9', glass: '#74828A', style: 'square', floor: 4.0, bay: 5.5, win: [4.0, 0.9], sill: 0.9, panes: [4, 1], groundHeight: 3.3, ground: 'blank', band: 0.2, base: 0, cornice: 0.1, lintel: 0,
+    faces: [
+      { facing: 118, within: 30, bay: 6.1, win: [4.8, 0.9] },
+      { facing: 298, within: 30, style: 'none', band: 0, ground: 'tall', groundBay: 4.2, groundWin: [0.95, 2.3], sill: 0.1, panes: [2, 3], frame: '#3A3D40', glass: '#2E343B' },
+      { facing: 28, within: 30, style: 'none', band: 0 },
+    ] },
   // USC restaurant pavilion: tan block and glass under a broad roof
   'usc/UHR': { preset: 'stucco', wall: '#D9C6A8', frame: '#4F5559', style: 'curtain', bay: 2.0, win: [2.0, 2.6], sill: 0.4, floor: 3.8, ground: 'same' },
   // Tyler Building: white plaster with a long low wall of red brick in front

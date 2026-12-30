@@ -18,6 +18,14 @@ import { buildAnnenbergSchool } from './annenberg-school.js';
 import { buildWaitePhillips } from './waite-phillips.js';
 import { buildLaw } from './law.js';
 import { buildIovineYoung } from './iovine-young.js';
+import { buildTutorHall } from './tutor-hall.js';
+import { buildSampleHall } from './sample-hall.js';
+import { buildRappEngineering } from './rapp-engineering.js';
+import { buildVivianHall } from './vivian-hall.js';
+import { buildPardeeTower } from './pardee-tower.js';
+import { buildStablerHall } from './stabler-hall.js';
+import { buildNeely } from './neely.js';
+import { buildFigueroa } from './figueroa.js';
 import { buildLokerHydrocarbon } from './loker-hydrocarbon.js';
 import { buildHancock } from './hancock.js';
 import { buildStaufferLecture } from './stauffer-lecture.js';
@@ -81,6 +89,14 @@ export const LANDMARK_BUILDINGS = {
   'usc/WPH': buildWaitePhillips,
   'usc/LAW': buildLaw,
   'usc/IYH': buildIovineYoung,
+  'usc/RTH': buildTutorHall,
+  'usc/SKS': buildSampleHall,
+  'usc/RRB': buildRappEngineering,
+  'usc/VHE': buildVivianHall,
+  'usc/PTD': buildPardeeTower,
+  'usc/LJS': buildStablerHall,
+  'usc/PCE': buildNeely,
+  'usc/FIG': buildFigueroa,
   'usc/LHI': buildLokerHydrocarbon,
   'usc/AHF': buildHancock,
   'usc/SLH': buildStaufferLecture,

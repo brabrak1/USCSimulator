@@ -11,7 +11,7 @@ never deployed); nothing from them is used as a texture.
 |---|---|---|---|
 | Doheny Memorial Library | `usc/DML` | `src/landmarks/doheny.js` | Built |
 | Bovard Administration Building and tower | `usc/ADM` | `src/landmarks/bovard.js` | Built |
-| Ronald Tutor Campus Center (plus Sample Hall's plaza front) | `usc/TCC` (Sample Hall `usc/SKS` keeps its automatic walls; a stone front is added to it) | `src/landmarks/tutor.js`, `tutor-plaza.js` | Built; outdoor spaces rebuilt in Phase 8e |
+| Ronald Tutor Campus Center | `usc/TCC` | `src/landmarks/tutor.js`, `tutor-plaza.js` | Built; outdoor spaces rebuilt in Phase 8e |
 | Heritage Hall | `usc/HER` | `src/landmarks/heritage.js` | Built |
 | USC Village, central plaza | `usc/MHC`, `usc/CIC`, `usc/CRC`, `usc/NBC`, `usc/MRC`, plus the clock tower | `src/landmarks/village.js` | Partly built: the five buildings around the plaza and the tower only |
 | Medicine Crow Center (DMC) | `usc/DMC` (its tower `way/442277391` is kept as it was) | `src/landmarks/dmc.js` | Built: wings, roof, arch screens. Pavilion wing and tower unchanged |
@@ -29,6 +29,14 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| Ronald Tutor Hall of Engineering | `usc/RTH` | `src/landmarks/tutor-hall.js` | Built; the porch's and arcade's piers, the north door recess, the east wall's windows, the stair glass turning the corner, the roof plant and all doors' looks are guesses; the porch's steps and planters are left out |
+| Steven and Kathryn Sample Hall | `usc/SKS` | `src/landmarks/sample-hall.js` | Built; the west wall, the corner beside the round tower, the east wall's upper windows, the lantern above 26 m, the tower's upper brick bands, the rooftop boxes' walls and all door sizes are guesses; the fig court is left out |
+| Robert Glen Rapp Engineering Research Building | `usc/RRB` | `src/landmarks/rapp-engineering.js` | Built; the south porch's roof and floor, the third window over the overhang, the blank walls below it, the north steps, the west terrace's depth, all doors' looks and the west lettering's wording are guesses; southeast fence and south walk's rails left out |
+| Vivian Hall of Engineering | `usc/VHE` | `src/landmarks/vivian-hall.js` | Built from three photo directions; the north block's raised box, the northwest duct, the west face's glass, the windows' depth, most of the penthouse, the lean-to's size, the platform's west part and ramp, the planters' far ends and most doors are guesses |
+| Marianne and J. Douglas Pardee Tower | `usc/PTD` | `src/landmarks/pardee-tower.js` | Built, with the link to Marks Tower; the tall shaft's east face, the shafts' blank south faces, the lowest shaft windows, the stair behind its wall, the fins', shelves' and parapets' thickness and most doors are guesses; the entrance steps, planter and roof equipment are left out |
+| Laird J. Stabler Memorial Hall | `usc/LJS` | `src/landmarks/stabler-hall.js`, `precast-panels.js` | Built; the east end, one south window and the south panel counts east of the passage, the upper floors over the two recesses, the passage's inside, the doors in there and the roof equipment are guesses |
+| Neely Petroleum & Chemical Engineering Building | `usc/PCE` | `src/landmarks/neely.js` | Built from three photo directions; the whole north side, most of the west wall, the wing's lower east face, the recess's height, the roof box's walls and all projections and set-backs are guesses; roof flues and northwest screen walls left out |
+| Figueroa Building | `usc/FIG` | `src/landmarks/figueroa.js` | Built from three photo directions; the ledge's depth, the west openings' size, the south ground floor, the middle of the north wall, the lower east side and the rooftop units are guesses |
 | Donald P. and Katherine B. Loker Hydrocarbon Institute | `usc/LHI` | `src/landmarks/loker-hydrocarbon.js` | Built; the lab's north wall, the low northeast block, the back block, the tower's north and east faces, the wing's north side, the portico's depth and the rooftop screen are guesses; the portico's inscription is left out |
 | Allan Hancock Foundation | `usc/AHF` | `src/landmarks/hancock.js`, `hancock-reliefs.js` | Built; the court walls, the mammoth's body and the terrace and landing heights are guesses; two relief panels are left blank |
 | John Stauffer Science Lecture Hall | `usc/SLH` | `src/landmarks/stauffer-lecture.js` | Built from one camera position; the west wall, the upper north wall, two north piers, the porch's west end, the stair's layout and all door sizes are guesses |
@@ -271,9 +279,9 @@ carry what look like photographer or studio names, "joel-zink" and
 
 ### Tutor Campus Center plaza (`src/landmarks/tutor-plaza.js`)
 
-The building's massing and facades are unchanged. In `tutor.js`, Sample
-Hall's front and the glass bridge are still separate functions and were not
-touched; only the old stair was removed from the Campus Center's own part.
+The building's massing and facades are unchanged; only the old stair was
+removed from `tutor.js`. Later, Sample Hall's front and tile cone moved out of
+that file into `sample-hall.js`, and the glass bridge moved 9 m north.
 
 - **Stair.** The old model had it backwards. It now climbs northward along
   the building in two flights with a landing, to a terrace level with the
@@ -700,10 +708,9 @@ pale blocks), twisted columns in the belfry.
 (USC gives 5 floors). The plaza side has four levels as in photos: shopfronts,
 arcade walkway, paired windows, open columns under the eave. The grand stair
 is simplified to one straight flight along the building (the real one curves),
-and the fountain under it is not modeled. Sample Hall's plaza front (three
-arches, green columns, balconies, open top floor) is a stone front added to
-the automatic Sample Hall building; the round hall's tile cone behind it is
-placed by estimate. Lettering is not drawn here.
+and the fountain under it is not modeled. The glass bridge
+to Sample Hall stands where an aerial photograph shows it (about 1.5 m either
+way) and ends in that building's wall. Lettering is not drawn here.
 
 **Heritage Hall (HER).** Walls: USC footprint. Roof: OpenStreetMap's
 rounded-rectangle outline at its `height=13.0`. Arch height (about 11 m) and
@@ -1439,7 +1446,7 @@ which the collision check walks and the `?collision` overlay draws.
 |---|---|---|
 | **Bovard (ADM)** | USC's footprint closed parts of both arcades and the tower | Both arcades open through their six arches each; the tower doorway and its side arches into the arcades open; walls between arches, the arcades' back walls (doors and windows shut), the auditorium and the ranges block |
 | **Heritage Hall (HER)** | The footprint closed parts of both loggias and left open strips beside the end blocks | Every arch of both arcades open; each loggia walkable end to end under the roof; the glass middle and its doors, the brick end blocks and the slender piers block |
-| **Tutor Campus Center (TCC)** | The footprint stood 3 m out from the west wall and 5 m behind the north block | The three arches onto the terrace open; the others keep their 1 m rail (blocks walking, can be jumped from the walkway); the arcade walkway end to end; under the entrance porch between its piers to the front wall; the porch lintel overhead only; the glass bridge overhead only; Sample Hall's front drawn proud of its footprint blocks |
+| **Tutor Campus Center (TCC)** | The footprint stood 3 m out from the west wall and 5 m behind the north block | The three arches onto the terrace open; the others keep their 1 m rail (blocks walking, can be jumped from the walkway); the arcade walkway end to end; under the entrance porch between its piers to the front wall; the porch lintel overhead only; the glass bridge overhead only |
 | **Fertitta Hall (JFF)** | The footprint left strips beside the drawn walls blocked and closed the doorway recess | Into the pointed doorway as far as the door; buttresses, frontispiece, hall, tower, wing as drawn |
 | **Dauterive Hall (VPD)** | The footprint lay about 2 m north of the drawn south front | The strip in front of the south front and past the tower is open; the south porch is open through the tower's arch and the two arches east of it, as far as its shut doors; the rest of the tower and the front block; the deck rail blocks to 1.03 m (jumpable, a 5 m drop to the courtyard). The east arcade's arches are open, two of them in its south end; eleven face the neighboring building's wall |
 | **New North (EVK)** | The link wing was collision with no wall drawn | The link wing's walls are drawn where its collision is |
@@ -2568,6 +2575,296 @@ and header-course heights.
   walked as slopes. All doors are shut.
 - **Trees and grass:** none in the footprint, the portico, the doorway, the
   steps or the dock, and no trees under the balcony.
+
+## Figueroa Building (`figueroa.js`)
+
+Replaces the automatic facade of `usc/FIG`. The facade profile stays as an
+unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR; street photographs
+  from the southwest, east and north, and an aerial image. The full spec is
+  `reference/building-specs/usc-FIG.json`.
+- **Measured:** the outline, 19.76 x 18.25 m on the campus grid (its corners
+  are up to 3 cm out of square, drawn straight); the parapet's top, 7.3 m; the
+  main roof, 6.1 m; the places of the east door and the two west doors.
+- **Read off the photographs, to about 0.3-0.5 m:** three upper strip windows on
+  the south wall and three wider ones on the east (4.2 to 5.1 m, four lights
+  each); the ledge at 3.3 to 3.5 m; the glazed east entrance; the two openings
+  at the north wall's west end; the two west windows' places.
+- **Guesses:** the ledge's depth (0.35 m); the parapet's thickness (0.3 m); the
+  west openings' size and panes; the blank south ground floor behind its hedge;
+  the blank middle of the north wall; the lower east side beside the entrance;
+  the panes of the north openings; the rooftop units' sizes (places from the
+  aerial image, highest top 8.4 m from LiDAR); all colors.
+- **Changed for legibility:** the west and north glass is lighter than in the
+  photographs, so that its dark frames show.
+- **Left out:** the name sign, the downpipe, the darker brick low on the west
+  wall, and a low pale slab near the northeast corner that may belong to the
+  volleyball court.
+- **Brick:** `parksideBrick`, drawn with courses and mortar.
+- **Collision:** one closed block at the outer faces; the ledge blocks only from
+  3.3 m up. All doors are shut.
+
+## Neely Petroleum & Chemical Engineering Building (`neely.js`)
+
+Replaces the automatic facade of `usc/PCE`.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; an
+  aerial photograph (`reference/building-photos/aerial-batch8-PCE.png`); street
+  photographs from the south, west-southwest and southeast only
+  (`reference/building-photos/usc-PCE/`, `usc-HED/`, `usc-VHE/`). The full spec
+  is `reference/building-specs/usc-PCE.json`.
+- **Measured:** the outline, 42.8 x 16.5 m on the campus grid; the end walls,
+  which stick out 0.3 m past the long ones; the west recess's plan; the doors'
+  places; the roof deck (12.9 m) and the stair wing's top (16.1 m).
+- **Read off the photographs, about 0.4 m in height and 0.5 m along the walls:**
+  the coping (13.7 to 14.2 m); six bays of windows in three rows, sills at 1.55,
+  5.65 and 9.75 m; the wing's glass strip (4.4 to 14.9 m) with its rails; the
+  entrance under it; the lettering and the louver.
+- **Guesses, unseen sides:** the whole north side, whose windows copy the
+  south's and whose wing mirrors the south's brick, glass and door; the wing's
+  blank east face below about 8 m; the west wall north of x -198, with the
+  recess's height (3 m) and its door's size.
+- **Guesses, the rest:** how far the piers, coping, white frame, glass and doors
+  stand out or back; the parapets' thickness and backs; the box on the main roof
+  (edges good to 1 m) and its plain walls; all colors, by eye.
+- **Adjusted:** the letters are about 0.15 m tall on the wing and 0.2 m in the
+  building's name, so that the lines fit the lengths seen in the photographs.
+- **Left out:** two flues and small equipment on the roof; two blue strips
+  across it; two thin screen walls off the northwest corner. The ampersand in
+  "Petroleum & Chemical Engineering" cannot be read in the photograph and comes
+  from the building's name.
+- **Walking:** the 4.5 m alley to Vivian Hall and the west recess are open. The
+  ground is flat and all doors are shut.
+
+## Stabler Hall (`stabler-hall.js`, `precast-panels.js`)
+
+Replaces the automatic facade of `usc/LJS`, the Laird J. Stabler Memorial Hall.
+USC's footprint shows two blocks; the photographs show one building whose upper
+floors run unbroken over an open drive-through. The window units are those of
+Stauffer Hall and the Ahmanson Center (`precast-panels.js`).
+
+- **Sources:** USC's footprint and entrance points; the LiDAR height; street
+  photographs from four directions (`usc-LJS`, `usc-SHS`, `usc-OCW`, `usc-CEM`
+  and `usc-RRB` in `reference/building-photos`); an aerial photograph for the roof.
+- **Measured:** the outline, the drive-through and its six piers, the slot and
+  the southeast recess, the doors' places, the parapet (12.0 m).
+- **Read off the photographs:** the window columns and most panel counts (about
+  0.2 m), the levels (about 0.3 m), the small ground-floor windows, the white
+  door, the plaque, the lettering, the downspout hoods.
+- **Adjusted to close the building:** the southeast corner stands 6 cm further
+  east, so no slit is left beside the Organic Chemistry Wing; two south pilasters
+  are moved west (0.4 m and under 0.1 m) to the edges of the slot and the
+  southeast recess instead of standing across them.
+- **Guesses:** the east end above the Organic Chemistry Wing (red, no windows)
+  and eight panels on each end; the south front's upper window at the slot and
+  the panel counts east of the drive-through; its three western windows, read
+  through leaves; the upper floors covering both recesses; the drive-through's
+  flat soffit and plain walls; the size and color of the doors in there and in
+  the recesses; how far bands, pilasters and window units stand out; the ribs'
+  waviness; the roof's level, the drum's place north to south and all other
+  equipment; all colors. The red panels' material is unknown; it is not brick.
+- **Shared walls:** the southeast recess's east side is the Organic Chemistry
+  Wing's own wall, and Stabler's east end is drawn only from 6.6 m up. The west
+  wall is drawn in full behind the narrow gap to Rapp Hall.
+- **Walking:** the drive-through, the slot and the southeast recess are open and
+  level. All doors are shut.
+- **Left out:** planting, dumpsters, the storage container and its fence, small
+  vents and thin roof stacks.
+
+## Marianne and J. Douglas Pardee Tower (`pardee-tower.js`)
+
+Replaces the automatic facade of `usc/PTD`.
+
+- **Sources:** USC's footprint, with its fins and entrance points; LiDAR roof
+  heights; an aerial photograph
+  (`reference/building-photos/aerial-batch8-PTD.png`); street photographs from
+  the north, northeast, northwest, west, southwest and east. The full spec is
+  `reference/building-specs/usc-PTD.json`.
+- **Measured:** the outline, 68.8 x 20.1 m on the campus grid; the fins of the
+  concrete grid, 12 on the south and 9 on the north; the roof decks of the slab
+  (22.7 m), the tall shaft (27.9 m) and the wing (6.8 m); most doors' places.
+- **Read off the photographs, about 0.4 m:** the parapets of the slab (24.6 m),
+  the tall shaft (29.3 m), the lower shaft (26.2 m), the wing (8.4 m) and the
+  link (4.4 m); eight window rows 2.7 m apart, the lowest sill at 2.55 m; the
+  shafts' windows; the wing's windows, emblem and lettering; the sloping wall of
+  the outside stair.
+- **Guesses:** the fins', shelves' and parapets' thickness; the plinth's front;
+  the tall shaft's east face (z 286, between the photographs' 285.5 and the
+  LiDAR's 287); the lower shaft's deck (25 m); the lowest window on the tall
+  shaft's north face and on the lower shaft's east one; the blank south faces of
+  both shafts; the stair's 24 steps and its landing (4.15 m); the link's deck
+  (3.8 m); most doors' sizes and looks, and how the glass is divided; all colors.
+- **Unseen sides:** the shafts' south faces and the recess below them, the
+  wing's south wall close up, the court beside Marks Tower at ground level, the
+  slab's east end below 8 m, the south grid's lowest row.
+- **Changed to fit:** the fins stand 3.846 m apart, so that the last one ends
+  with the slab; the shafts and the wing start on one line (z 277.52 on the
+  campus grid), which evens out a 3 cm step. The link's solid stops 4 to 5 cm
+  short of Marks Tower's end wall, and its drawn walls and roof close the gap.
+- **Walking:** the entrance recess, the recess between the slab and the wing and
+  the court beside Marks Tower are open. The outside stair is not walkable.
+- **Left out:** the entrance steps and stepped brick planter, the low curb along
+  the north brick, roof equipment, vents, lamps, bike racks, the emblem's small
+  caption, the storage door (its wall is unknown) and a higher brick corner that
+  one photograph seems to show above the link. The ground is flat and all doors
+  are shut.
+
+## Vivian Hall of Engineering (`vivian-hall.js`)
+
+Replaces the automatic facade of `usc/VHE`, which left out the tower.
+
+- **Sources:** USC's footprint, with its nine column outlines and entrance
+  points; LiDAR and OpenStreetMap heights; an aerial photograph
+  (`reference/building-photos/aerial-batch8-VHE.png`); street photographs from
+  the east, southeast and southwest only (`reference/building-photos/usc-VHE/`
+  and some taken for its neighbors). The full spec is
+  `reference/building-specs/usc-VHE.json`.
+- **Measured:** the outlines of both blocks, the annex and the shafts; the
+  columns' centers; the blocks' roofs (7.1 m) and the annex's (3.6 m); the
+  shafts' top (37.9 m).
+- **Read off the photographs, heights to about 0.5 m and places to about 0.7 m:**
+  the tower's outline and top (31.05 m); its six window rows, 3.85 m apart, and
+  19 bays of 1.52 m on each long side; the beam and soffit (7.1 m); the south
+  block's raised box (11.3 m); the platform (0.45 m), three east steps, handrails
+  and planters; the lettering on the east beam; the south slot's doors.
+- **Guesses:** the north block's raised box except its northeast corner; the
+  northwest duct; the west face's glass, copied from the east; the windows' depth
+  (0.75 m) and their place in the tower's end bays; the columns' arm width; the
+  penthouse's west side, south end and posts; the lean-to's extent and slope; the
+  platform's reach to the west and the ramp there; the planters' far ends and
+  their hedges (1.0 m); the ceiling lights; every door's size, and its look except
+  in the south slot; all colors.
+- **Unseen sides:** the north block's north and west walls and most of its roof;
+  the tower's north end and west face straight on; most of the south block's
+  north wall.
+- **Changed to fit:** the tower's ends stand 4 cm farther out, against the
+  shafts. The north slot's glazed door is 0.6 m west of its surveyed point,
+  inside the slot. The beam runs up to the window grid (7.95 m).
+- **Walking:** the platform under the tower is open from side to side, with
+  6.65 m of headroom, up the east steps and down the west ramp. The nook beside
+  the annex is open. All doors are shut.
+- **Left out:** unreadable lettering on the south block, its ladder and pipes, the
+  benches, a third handrail, the planters' curved corners, the street sign with
+  the building's number, and a white roof west of the tower in the aerial,
+  probably an event tent.
+
+## Rapp Engineering Research Building (`rapp-engineering.js`)
+
+Replaces the automatic facade of `usc/RRB`: a lower north block with a cream,
+long-windowed front, joined to a taller all-brick south block.
+
+- **Sources:** USC's footprint and entrance points; street photographs
+  (`reference/building-photos/usc-RRB/`, with some from `usc-LJS/` and
+  `usc-LHI/`); an aerial photograph (`aerial-batch8-RRB.png`). The full spec is
+  `reference/building-specs/usc-RRB.json`.
+- **Measured:** the plan on the campus grid, the piers and the 1.25 m overhang
+  at the southeast, the storage enclosure's plan.
+- **Read off the photographs, about 0.3 to 0.7 m:** the heights (8.3 m north,
+  10.2 m south, wings 6.7 to 7.3 m; LiDAR gives 7.9 m for the whole building);
+  the two window strips; the west glazed strip (1 m); the louvered recess; the
+  recessed windows; the shutter and the service door. Roof boxes are placed
+  from the aerial (1 m).
+- **Guesses, unseen parts:** the porch between the south wings (roofed at
+  3.5 m, level floor); the third window over the overhang; the blank walls
+  under it and on the south wing.
+- **Guesses, details:** the north doors' steps; the west terrace's depth; every
+  door's size and look; which panes have blinds; the south and east windows'
+  depth (0.7 m) and sloping heads; the fins' heights; the shutter reaching the
+  ground; the lettering's wording (its place is clear, its words are not); the
+  parapets' thickness; the roof boxes' sizes; brick on the wings' sloping tops.
+  The brick's color and its dark header courses every 0.4 m are by eye.
+- **Adjusted:** the north doors stand in the nearest window module, up to
+  0.45 m from their surveyed points. The southwest wing's west wall is in line
+  with the tall wall (5 cm). Beside Stabler Hall the east wall has no
+  projecting courses or coping, so the 0.2 m slot stays clear.
+- **Left out:** the southeast fence, pipes and greenhouse frame, the steps and
+  rails on the south walk, all planting. The ground is flat.
+- **Collision:** closed blocks at the outer face of the walls; the shallow
+  louver recess is filled. The three bays under the overhang and the south
+  porch are open. The west steps and the north doors' steps are walked as
+  slopes. All doors are shut.
+- **Trees and grass:** none in the footprint, the porch, the overhang, the
+  terrace or the steps.
+
+## Sample Hall (`sample-hall.js`)
+
+Replaces the automatic facade of `usc/SKS`, and the simple front and cone that
+`tutor.js` used to draw.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs (`reference/building-photos/usc-SKS/`, `reference/tutor/`, and
+  some taken for neighboring buildings); an aerial photograph
+  (`reference/building-photos/aerial-batch8-SKS.png`). The full spec is
+  `reference/building-specs/usc-SKS.json`.
+- **Measured:** the plan and its window recesses; the round tower (radius
+  11.04 m); the doors' places; the roof deck (19.0 m), front terrace (14.5 m),
+  cone, chimney (23.2 m) and the heights of the four rooftop boxes.
+- **Read off the photographs, about 0.4 m:** the brick and stone stripes; the
+  windows' heights; the plaza front's arches, ledges, colonnade and slatted roof;
+  the east portal; the tower's lower bands and slot windows; the south canopy;
+  the lettering.
+- **Guesses, walls:** the straight west wall and the corner between the tower and
+  the south wall are striped brick with one plain door each and no windows; the
+  east wall repeats its ground-floor window places on floors 2 and 3 and has an
+  even row on the top floor; the tower's four upper brick bands.
+- **Guesses, tops and details:** the lantern and finial above 26 m; plain pale
+  rooftop boxes, squared off from the LiDAR; the front terrace's side parapets;
+  the eave's and parapets' thickness; window panes, recess depths and door sizes;
+  all colors.
+- **Patterns:** the lattice in the arch heads and the leaves on the carved rings
+  are original and simplified.
+- **Adjusted:** the highest brick band on the tower is 6 cm lower than its even
+  spacing, to stay below the slots' round heads; the imposts are up to 10 cm
+  taller, so that the arches rest on them.
+- **Left out:** the fenced fig court on the east, planters and hanging signs.
+- **Brick:** `sampleBrick`, by eye.
+- **Walking:** one closed outline at the ground, with the feet of the columns
+  beside the arches. Under the south canopy (3.25 m), under the glass bridge
+  (drawn by `tutor.js`) and between the north wall and the pergola the way is
+  open. All doors are shut.
+
+## Ronald Tutor Hall of Engineering (`tutor-hall.js`, `tutor-hall-parts.js`)
+
+Replaces the automatic facade of `usc/RTH`. The old facade profile stays as an
+unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; five
+  street photographs (`reference/building-photos/usc-RTH/`); an aerial
+  photograph (`reference/building-photos/aerial-batch8-RTH.png`). The full spec
+  is `reference/building-specs/usc-RTH.json`.
+- **Measured:** the plan; the doors' places; the roof (24.2 m), the east block
+  (27.4 m), the terrace (4.6 m).
+- **Read off the photographs:** the parapets (24.7 m on brick, 25.3 m on the
+  curve and the stone bay; readings differ by up to 0.7 m); the curve's 0.8 m
+  stripes and windows; the stone bands (tops 9.9, 14.7 and 19.5 m); the window
+  pairs and the top storey's lights between stone piers; the stone bay's
+  overhang (1.2 m north, 1.5 m west, within 0.5 m) and its four bays; the
+  stair's four stacks of glass; the porch; the yard's walls.
+- **Guesses, ground floor:** the porch's depth, rear piers and front pier size;
+  the arcade's piers and the wall between its recorded doors; the north door
+  recess (two glazed doors, 3.6 m high, stone round them); every door's look.
+- **Guesses, walls:** two columns of narrow windows on the east; the stair glass
+  turning 1.4 m round the corner; regular window pairs beside the stone bay,
+  where one photograph hints at three closer windows; the narrow last light
+  above them; the spacing of the thin brick courses in the stone.
+- **Guesses, tops:** the east block's inner edge; the roof plant as two plain
+  brick blocks (27.8 and 28.2 m) with three pale squares; the parapets'
+  thickness; the route of the rail on the porch roof; all colors.
+- **Unseen sides:** the north ground floor under the stone bay, most of the east
+  wall, the arcade's back wall, the inside of the yard.
+- **Adjusted to close the building:** the porch runs 0.34 m further east to meet
+  the terrace; its rear piers stand inside its edge; the curve's small windows
+  are 0.35 m further north, each on one flat piece of the arc.
+- **Left out:** the porch's steps and planters, entrance 815 (no door is visible
+  there), the equipment in the yard and on the roof. The ground is flat and all
+  doors are shut.
+- **Brick:** `sampleBrick`. The courses run round the curve without a break.
+- **Walking:** the west entrance recess, the niche beside it, the porch, the
+  arcade and the north door recess are open. The curve, porch, terrace and stone
+  bay block only overhead there. The service yard is shut and solid; the shallow
+  recess in the east wall is closed. The terrace cannot be reached.
+- **Trees and grass:** none in the footprint, the recesses, the porch or the arcade.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

@@ -1,5 +1,5 @@
-// Ronald Tutor Campus Center (USC code TCC) and the stone front of Sample
-// Hall (SKS) that closes the south end of its plaza.
+// Ronald Tutor Campus Center (USC code TCC). Sample Hall (SKS), which closes
+// the south end of its plaza, is in sample-hall.js.
 // Built from photographs (see LANDMARKS.md): a long five-story bar with a
 // two-story limestone base striped with brick, brick upper floors striped
 // with stone, tall window bays with green stone panels, and a flat roof that
@@ -7,7 +7,7 @@
 // fountain wall, porch, and paving of the plaza are in tutor-plaza.js.
 // A glass bridge crosses the passage to Sample Hall.
 // Ground measurements come from the USC footprints; heights are estimates.
-import { Builder, rectangle, circle } from './kit.js';
+import { Builder, rectangle } from './kit.js';
 import { wall, banded, row, stripes } from './kit-walls.js';
 import { TUTOR_PLACE, TUTOR_TERRACE, buildTutorPlaza, stairSurfaces, porchPassages } from './tutor-plaza.js';
 import { wallSolids, boxSolid, openingPassages, passage } from './kit-solids.js';
@@ -18,7 +18,6 @@ const PLACE = TUTOR_PLACE;
 
 const BAR = { south: -42.4, north: 27.7, front: -5.8, back: -25 };
 const HEAD = { south: 27.7, north: 42.4, front: -0.3, back: -22 }; // block at the north end
-const SAMPLE = { face: -14.75, z0: 1.35, z1: 20.2 }; // Sample Hall's north front
 const H = { base: 8.4, roof: 20.4, terrace: 4.2 };
 const TERRACE = { south: -14 }; // the arcade walkway starts here, north of the passage
 // The arcade one floor up: ten arches in a wall 0.7 m thick, a walkway 3.2 m deep behind them
@@ -113,9 +112,12 @@ function buildHead(b) {
   b.hipRoof(south, north, back, front, H.roof + 0.35, 2.6, { overhang: 1.4 });
 }
 
-// Glass bridge over the passage between the bar and Sample Hall
+// Glass bridge over the passage between the bar and Sample Hall. Its place is
+// from an aerial photograph, about 1.5 m either way; its ends run just into
+// both buildings' walls.
+const BRIDGE = { x0: -27.6, x1: -21.6, z0: BAR.front - 0.3, z1: 0.85, y0: 5.4, y1: 13.6 };
 function buildBridge(b) {
-  const x0 = -37, x1 = -31, z0 = BAR.front, z1 = 0;
+  const { x0, x1, z0, z1 } = BRIDGE;
   const glazing = [{ at: (z1 - z0) / 2, y: 6.6, w: z1 - z0 - 1.2, h: 2.6, depth: 0.15, fill: 'glassLight', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' },
     { at: (z1 - z0) / 2, y: 10.2, w: z1 - z0 - 1.2, h: 2.6, depth: 0.15, fill: 'glassLight', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' }];
   wall(b, 'stone', [x0, z0], [x0, z1], 5.4, 13.6, glazing);
@@ -124,42 +126,11 @@ function buildBridge(b) {
   b.flat('gravel', rectangle(x0, x1, z0, z1), 13.6);
 }
 
-const sampleColumns = () => { const width = SAMPLE.z1 - SAMPLE.z0; return row(4, 1.5 - width / 6, width - 1.5 + width / 6, {}).map((o) => SAMPLE.z1 - o.at); };
-
-// Sample Hall's north front: three tall arches between green columns, three
-// balcony windows, an open colonnade under a flat roof, and a small cupola
-function buildSampleFront(b) {
-  const x = SAMPLE.face + 1.2; // stands proud of the plain wall behind, so its recesses have room
-  const width = SAMPLE.z1 - SAMPLE.z0;
-  const from = [x, SAMPLE.z1], to = [x, SAMPLE.z0]; // faces north (+x)
-  const top = 18.3;
-  wall(b, 'stone', from, to, 0, top, [
-    ...row(3, 1.5, width - 1.5, { y: 0, w: 3.9, h: 6.6, arch: 'round', depth: 0.6, fill: 'glassLight', reveal: 'castStone', frame: 0.35, frameLayer: 'castStone', bars: { across: 3, up: 3 }, barLayer: 'darkFrame' }),
-    ...row(3, 1.5, width - 1.5, { y: 9.6, w: 1.5, h: 3.0, depth: 0.3, frame: 0.18, frameLayer: 'castStone', bars: { across: 2, up: 3 }, barLayer: 'darkFrame' }),
-    ...row(7, 0.8, width - 0.8, { y: 14.6, w: 1.9, h: 2.6, depth: 0.5, fill: 'shadow', reveal: 'castStone' }),
-  ]);
-  wall(b, 'stone', [x, SAMPLE.z0], [SAMPLE.face, SAMPLE.z0], 0, top);
-  wall(b, 'stone', [SAMPLE.face, SAMPLE.z1], [x, SAMPLE.z1], 0, top);
-  // Green stone columns between the arches, balconies, cornices
-  for (const z of sampleColumns()) b.cylinder('copper', x + 0.35, z, 0.32, 0.6, 4.4, { sides: 10 });
-  for (const o of row(3, 1.5, width - 1.5, {})) b.box('darkFrame', x, x + 0.5, 9.4, 10.4, SAMPLE.z1 - o.at - 1.1, SAMPLE.z1 - o.at + 1.1, { skip: 'left', bottom: true });
-  b.box('castStone', x, x + 0.35, 7.6, 8.1, SAMPLE.z0, SAMPLE.z1, { skip: 'left', bottom: true });
-  b.box('castStone', x, x + 0.35, 13.6, 14.0, SAMPLE.z0, SAMPLE.z1, { skip: 'left', bottom: true });
-  b.box('castStone', SAMPLE.face - 1, x + 1.6, top - 0.3, top + 0.3, SAMPLE.z0 - 1.2, SAMPLE.z1 + 1.2, { bottom: true });
-  // The round hall behind, seen in aerial photos: a low cone of clay tile
-  // about 22 m across with a small glazed lantern on top (position estimated)
-  const cx = SAMPLE.face - 14, cz = (SAMPLE.z0 + SAMPLE.z1) / 2 + 2;
-  b.pyramid('roof', circle(cx, cz, 11, 20), top, [cx, top + 4.2, cz]);
-  b.cylinder('glassLight', cx, cz, 1.3, top + 3.6, top + 5.2, { sides: 8 });
-  b.pyramid('copper', circle(cx, cz, 1.6, 8), top + 5.2, [cx, top + 6.4, cz]);
-}
-
 export function buildTutor({ layers, record, index }) {
   const b = new Builder(layers, PLACE, index);
   buildBar(b);
   buildHead(b);
   buildBridge(b);
-  buildSampleFront(b);
   // Walking. The grand stair, its landing, the terrace, and the arcade
   // walkway behind the arches can all be walked on. What blocks, all from the
   // drawing's own measurements: the bar and the north block as drawn (USC's
@@ -176,9 +147,7 @@ export function buildTutor({ layers, record, index }) {
     boxSolid(b, HEAD.south, HEAD.north, HEAD.back, HEAD.front), // the north block
     boxSolid(b, TUTOR_TERRACE.to, TUTOR_TERRACE.to + 0.3, TUTOR_TERRACE.front, TUTOR_TERRACE.edge + 0.4), // the terrace's north end
     ...wallSolids(b, [TERRACE.south, BAR.front], [BAR.north, BAR.front], 0, H.roof, arcadeArches(), ARCADE.wall),
-    boxSolid(b, -37, -31, BAR.front, 0, 5.4, 13.6), // the glass bridge, overhead
-    boxSolid(b, SAMPLE.face, SAMPLE.face + 1.2, SAMPLE.z0, SAMPLE.z1), // Sample Hall's front, drawn proud of Sample Hall's footprint
-    ...sampleColumns().map((z) => boxSolid(b, SAMPLE.face + 1.2, SAMPLE.face + 1.2 + 0.67, z - 0.32, z + 0.32, -Infinity, 4.4)),
+    boxSolid(b, BRIDGE.x0, BRIDGE.x1, BRIDGE.z0, BRIDGE.z1, BRIDGE.y0, BRIDGE.y1), // the glass bridge, overhead
   ];
   const scene = (ring) => ring.map(([x, z]) => b.toScene(x, z));
   const walk = [

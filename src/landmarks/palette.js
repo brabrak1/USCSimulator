@@ -16,7 +16,10 @@ export const BRICKS = {
   lokerBrick: '#B8705A', // Loker Hydrocarbon Institute's and Stauffer Lecture Hall's red brick (by eye)
   moultonBrick: '#9E7468', // Moulton Organic Chemistry Wing's mixed red, grey and brown brick (by eye, in shade)
   hancockBrick: '#BC7C5C', // Allan Hancock Foundation's tan-orange brick (by eye)
+  pardeeBrick: '#BE6A4A', // Pardee Tower's orange-red brick (by eye from sunlit photos)
+  vivianBrick: '#B5614B', // Vivian Hall of Engineering's red shafts (by eye)
   hughesBrick: '#B4705C', // Hughes Electrical Engineering Center's pinkish-brown brick (by eye)
+  sampleBrick: '#B07D69', // Sample Hall's and Ronald Tutor Hall's soft pinkish-brown brick mix (by eye)
   marksBrick: '#A9614E', // David X. Marks Tower's red-brown brick (by eye)
 };
 
@@ -42,6 +45,10 @@ export const PALETTE = {
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
   ahmansonRed: color('#AE6250'), // the Ahmanson tower's red panels (by eye)
   microscopyRed: color('#BC6E4E'), // the Electron Microscopy Center's rust-red panels (by eye)
+  stablerRed: color('#B86E58'), // Stabler Hall's ribbed panels (by eye, against sunlit and shaded photos)
+  stablerGroove: color('#A05C49'), // and the grooves between their ribs
+  verdeMarble: color('#58776F'), // Sample Hall's dark green veined marble (by eye)
+  roseMarble: color('#C9A596'), // and its portal's pink columns
   brickPlain: color('#B5563C'),
   heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
   brownBrick: color('#9C7D69'), // flat brown for Zumberge Hall's carving (by eye)

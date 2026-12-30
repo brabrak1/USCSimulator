@@ -48,6 +48,20 @@ export const LINKS = [
     source: 'src/landmarks/organic-chemistry.js; reference/building-photos/usc-OCW/1-from-E.jpg',
   },
   {
+    id: 'vivian-platform-north',
+    points: [[-239.08, 53.94], [-248.65, 48.85], [-245.21, 40.26], [-250.06, 37.67]],
+    freeEnd: ['b'],
+    why: "Up the east steps of Vivian Hall and under its tower to the doors on the north side.",
+    source: 'src/landmarks/vivian-hall.js; reference/building-photos/usc-VHE/',
+  },
+  {
+    id: 'vivian-platform-south',
+    points: [[-240.96, 57.47], [-250.53, 52.38], [-256.11, 60.73], [-260.97, 58.15]],
+    freeEnd: ['b'],
+    why: "Up the east steps of Vivian Hall and under its tower to the doors on the south side.",
+    source: 'src/landmarks/vivian-hall.js; reference/building-photos/usc-VHE/',
+  },
+  {
     id: 'stauffer-lecture-porch',
     points: [[-171.24, 98.80], [-181.02, 100.56], [-185.17, 98.35], [-187.63, 99.36]],
     freeEnd: ['b'],
