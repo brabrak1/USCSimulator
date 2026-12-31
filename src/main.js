@@ -45,6 +45,7 @@ import { resolveAppearance } from './character/appearance.js';
 import { MODE } from './net/protocol.js';
 import { createSound } from './audio/sound.js';
 import { groundMaterial } from './ground-material.js';
+import { createInteriors } from './interiors/interiors.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -229,8 +230,8 @@ function setCameraNear(near) {
 function drawFrame() {
   lighting.update((state === 'exploring' || state === 'deploying') && mode === 'walk' ? 450 : shadowReachFor(camera.position.y));
   if (state === 'choosing') return; // the starting map covers the view: nothing to draw
-  renderer.render(scene, camera);
-  lighting.finish(); // the richer lighting looks' rays and bloom
+  interiors.draw(() => renderer.render(scene, camera));
+  if (!interiors.inside) lighting.finish(); // the richer lighting looks' rays and bloom
 }
 
 // Loads the campus, draws every tour view once behind the loading screen (so
@@ -290,6 +291,7 @@ async function showCampusStatus() {
 // Development switches: ?npc=0 turns them off, ?npc=250 sets how many (up to 600), ?npc=off / light / medium / default / stress use a preset.
 const students = createCampusStudents({ scene, camera, lighting, clock, hud, renderer, count: query.has('npc') ? query.get('npc') : undefined });
 walkControls.setPeople((player, before, dt, running) => {
+  if (interiors.inside) return interiors.contact(player, before, dt);
   const back = minigames.moved(player); // first: a scooter at speed sends students flying (minigames/bowling.js), and they are then not in the way
   const contact = students.contact(player, before, dt, running);
   return back ? { x: back.x + (contact?.x ?? 0), z: back.z + (contact?.z ?? 0) } : contact;
@@ -314,6 +316,17 @@ drone.setPeople((x, z, low, high, radius) => {
 const scooter = createScooter({
   scene, lighting, hud, walkControls,
   busy: (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 1.3) || !!(playingOnline && multiplayer?.someoneAt(x, z, 1.3)),
+});
+
+// ---------- inside buildings (src/interiors/) ----------
+// E at a building's door goes in (interiors/index.js lists them). The interior has walls and floors of its own, and hides the campus.
+const interiors = createInteriors({
+  scene, lighting, hud, character, clock, people: query.get('npc') !== '0' && query.get('npc') !== 'off',
+  outdoors: () => ({ collision: campus.collision, surfaces: campus.surfaces }),
+  place(at, world) {
+    walkControls.setWorld(world.collision, world.surfaces);
+    if (at) enterWalk(at.x, at.z, at.yaw, { capture: false, from: at.y + 0.05 }); // (updates the hint too)
+  },
 });
 
 // The minigames (src/minigames/): scooter bowling, the marching band, the DPS chase, guard duty
@@ -346,6 +359,7 @@ function localState() {
 // The server only ever corrects to walking, riding or flying (game.mjs correct()).
 function applyCorrection(c) {
   if (state !== 'exploring' && state !== 'deploying') return;
+  interiors.release(c.x, c.z, c.m === MODE.droneUp || c.m === MODE.drone || c.m === MODE.droneDown);
   summonOnLanding = false; toggleWanted = false; // a Tab or B waiting on a take-off or landing no longer applies
   if (c.m === MODE.droneUp || c.m === MODE.drone || c.m === MODE.droneDown) {
     // Flying, at the server's place: a walker or rider turns into the drone there and then (no take-off)
@@ -377,12 +391,12 @@ function applyCorrection(c) {
 const multiplayer = multiplayerWanted ? createMultiplayer({
   query, env: import.meta.env, scene, camera, lighting, hud, clock, students, character,
   localState, onCorrection: applyCorrection,
-  blocked: (from, to) => !!campus?.collision && campus.collision.raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
+  blocked: (from, to) => !!campus?.collision && (interiors.inside?.world.collision ?? campus.collision).raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
 }) : null;
 
 // ---------- sound (src/audio/sound.js) ----------
 // Everyone's footsteps. What is underfoot: ground-material.js
-const sound = createSound({ surface: (feet) => groundMaterial(campus, feet) });
+const sound = createSound({ surface: (feet) => (interiors.inside ? 'concrete' : groundMaterial(campus, feet)) });
 hud.setSound(!sound.muted); // as it was left last time
 intro.setSound(!sound.muted);
 function updateSound(dt) {
@@ -406,6 +420,7 @@ let summonOnLanding = false; // B pressed as a drone: the scooter comes once the
 
 // B: the scooter, near the player. As a drone, it lands first (where it can) and the scooter comes then.
 function summonScooter() {
+  if (interiors.inside) { interiors.notify('The scooter stays outside.'); return; }
   if (mode === 'drone') {
     if (drone.flying && landDrone()) summonOnLanding = true;
     return;
@@ -471,6 +486,7 @@ const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&am
 // Tab. In the middle of a change (taking off, landing, growing back) it is remembered and done once the change ends.
 let toggleWanted = false;
 function toggleMode() {
+  if (interiors.inside) { interiors.notify('No drones indoors.'); return; }
   if (mode === 'drone' && drone.flying) landDrone();
   else if (mode === 'walk' && !drone.active) { if (minigames.allowDrone()) enterDrone(); }
   else toggleWanted = !toggleWanted; // a second Tab during the change cancels the first
@@ -490,6 +506,7 @@ function updateHint() {
   else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  H for help');
   else if (mode === 'drone') hud.setHint('');
   else if (!locked && walkControls.riding) hud.setHint('Click to look around  ·  W / S speed and brake  ·  A / D steer  ·  H for help');
+  else if (!locked && interiors.inside) hud.setHint('Click to look around  ·  W A S D to move  ·  E for doors and the elevator  ·  H for help');
   else if (!locked) hud.setHint('Click to look around  ·  W A S D to move  ·  Space to jump  ·  Tab for the drone  ·  H for help');
   else hud.setHint('');
 }
@@ -604,9 +621,9 @@ function shortcut(actions, { repeat = false, event = null } = {}) {
   const action = actions[0];
   if (!action) return;
   if (minigames.busy) { event?.preventDefault(); return; } // playing with the band: the keys are the band's
-  // E: on or off the scooter if it is in reach (that comes first), else ask the student you face where they are going.
+  // E: a building's door or elevator first (interiors); on or off the scooter if it is in reach, else ask the student you face where they are going.
   // As a drone, E only climbs (held, read by drone.js) and Q descends: nothing else.
-  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !repeat) { if (!minigames.interact() && !scooter.interact()) students.ask(); updateHint(); return; }
+  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !repeat) { if (!interiors.interact() && !interiors.inside && !minigames.interact() && !scooter.interact()) students.ask(); updateHint(); return; }
   if (event && (action === 'toggleMode' || action === 'jump')) event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
   if (repeat) return;
   if (action === 'help') {
@@ -648,7 +665,7 @@ renderer.setAnimationLoop(() => {
   // Online, the starting map shows where everyone else is (from the server, while it is open)
   if (multiplayer) watchMapPlayers(playingOnline && (state === 'choosing' || state === 'deploying') && startMap.open);
   // Touch controls: up only in play with nothing over it, with the buttons of the moment
-  touch.update({ show: state === 'exploring' && !hud.helpOpen && !minigames.busy, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
+  touch.update({ show: state === 'exploring' && !hud.helpOpen && !minigames.busy, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && !interiors.inside && scooter.offering });
 
   if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
@@ -660,12 +677,13 @@ renderer.setAnimationLoop(() => {
       // Higher up, nothing comes close to the camera, so the near plane moves out a little (sharper distant depth)
       if (mode === 'drone') setCameraNear(THREE.MathUtils.clamp(drone.altitude * 0.008, WALK_NEAR, 0.8));
     } else {
-      walkControls.update(dt, { paused: hud.helpOpen });
+      walkControls.update(dt, { paused: hud.helpOpen || interiors.busy });
       drone.update(dt, { paused: hud.helpOpen }); // the drone settling into the walker after a landing
     }
     settleToggle();
+    interiors.update(dt, walkControls.position, mode === 'walk' && !drone.active && !walkControls.riding && !hud.helpOpen);
     exploredFor += dt;
-    const scooterView = scooter.update(dt, { walking: mode === 'walk' && !minigames.offering && !minigames.busy, paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce && !minigames.busy });
+    const scooterView = scooter.update(dt, { walking: mode === 'walk' && !interiors.inside && !interiors.offering && !minigames.offering && !minigames.busy, paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce && !interiors.inside && !minigames.busy });
     if (walkControls.riding !== wasRiding) { // e.g. Space jumped off
       wasRiding = walkControls.riding;
       surroundings.minimap?.setZoom(wasRiding ? 'bike' : 'walk');
@@ -674,9 +692,11 @@ renderer.setAnimationLoop(() => {
     campus.trees?.update(camera.position); // cheap: only regroups after the camera has moved a fair way
     // Students carry on by themselves; offline, like everything else they hold still while help is open (online the
     // shared clock runs on, so they do too). A drone sees them by the camera (and does not bump into them as a walker does).
-    if (!hud.helpOpen || playingOnline) students.update(dt, walkControls.position, flying ? 'map' : 'walk');
-    students.talk(dt, { walking: mode === 'walk' && !drone.active && !hud.helpOpen && !walkControls.riding && !minigames.busy, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt && !minigames.offering });
-    minigames.update(dt, { walking: mode === 'walk' && !drone.active, paused: hud.helpOpen });
+    if (students.population && students.population.visible === !!interiors.inside) students.population.setVisible(!interiors.inside); // out of sight from indoors
+    if (!hud.helpOpen || playingOnline) students.update(dt, walkControls.position, flying ? 'map' : 'walk', !!interiors.inside);
+    interiors.watch(dt, students.population, walkControls.position);
+    students.talk(dt, { walking: mode === 'walk' && !interiors.inside && !interiors.offering && !drone.active && !hud.helpOpen && !walkControls.riding && !minigames.busy, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt && !minigames.offering });
+    minigames.update(dt, { walking: mode === 'walk' && !drone.active && !interiors.inside, paused: hud.helpOpen });
     if (minigames.busy !== hintBusy) { hintBusy = minigames.busy; updateHint(); } // the band's keys replace the walking ones
     const me = flying ? drone.position : walkControls.position;
     surroundings.update(dt, { walking: true, player: me, heading: flying ? drone.yaw : walkControls.yaw, quiet: hud.helpOpen, announce: !flying || drone.altitude < 25 });
@@ -727,7 +747,7 @@ if (query.has('debug')) {
     window.__debug = createDebug({
       scene, camera, renderer, walkControls, character, tour, startExploring,
       get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, campusStudents: students, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
-      sound, minigames, scooter, summonScooter, get exploredFor() { return exploredFor; },
+      interiors, sound, minigames, scooter, summonScooter, get exploredFor() { return exploredFor; },
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },

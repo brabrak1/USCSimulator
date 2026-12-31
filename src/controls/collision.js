@@ -19,7 +19,6 @@
 // standing on the street (feet at 0).
 import { PLAYER } from '../config.js';
 
-const CELL = 20; // grid cell size in meters
 const EPS = 0.01; // a top this close under the feet does not block
 const STANDING = [EPS, PLAYER.height];
 
@@ -59,7 +58,8 @@ function edgeDistance(rings, x, z) {
   return best;
 }
 
-export function createCollision(outlines) {
+// cell: grid cell size in meters (small rooms full of furniture want small cells)
+export function createCollision(outlines, { cell: CELL = 20 } = {}) {
   // solids: { id, rings, y0, y1, box: [minX, minZ, maxX, maxZ] }
   const solids = [];
   for (const outline of outlines) {

@@ -11,11 +11,20 @@
 //     and getting on the scooter only within reach of one's own scooter
 //   * a scooter appears only near its owner (summoned), and otherwise moves
 //     only as fast as a scooter can (rolling on after a jump), or with its rider
+//   * except through a building's entrance (src/interiors/entrances.js)
 // What is NOT checked (see README, Multiplayer): walls and buildings. The
 // server never runs the walker's physics, so walking through a wall at a
 // believable speed is not caught. No drawing, no sockets.
 import { MODE, canTransition, isDroneMode } from '../src/net/protocol.js';
 import { BOUNDS } from '../src/projection.js';
+import { ENTRANCES } from '../src/interiors/entrances.js';
+
+// Going in or out at a building's entrance can put a walker down far away, at the interior's own door: from within
+// reach of one end to within reach of the other is believed
+const REACH = 3;
+const LINKS = Object.values(ENTRANCES).flat();
+const near = (p, [x, z]) => Math.hypot(p.x - x, p.z - z) < REACH;
+const throughDoor = (from, to) => LINKS.some((e) => (near(from, e.at) && near(to, e.to)) || (near(from, e.to) && near(to, e.at)));
 
 const MARGIN = 1; // meters outside the playable area still believed (the game keeps players inside it)
 
@@ -46,7 +55,8 @@ export function createMoveGuard(settings, bounds = BOUNDS) {
     const h = Math.min(hLimit * settings.burst + settings.slack, memory.h + hLimit * elapsed);
     const u = Math.min(uLimit * settings.burst + settings.slack, memory.u + uLimit * elapsed);
     const d = Math.min(dLimit * settings.burst + settings.slack, memory.d + dLimit * elapsed);
-    const across = Math.hypot(next.x - memory.x, next.z - memory.z), rise = next.y - memory.y;
+    const far = Math.hypot(next.x - memory.x, next.z - memory.z), rise = next.y - memory.y;
+    const across = far > h && memory.m === MODE.walk && next.m === MODE.walk && throughDoor(memory, next) ? 0 : far;
     if (across > h) return 'speed';
     if (rise > u || -rise > d) return 'speed';
     memory.h = h - across; memory.u = u - Math.max(0, rise); memory.d = d - Math.max(0, -rise);

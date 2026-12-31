@@ -258,6 +258,10 @@ measuring photographs. Local numbers below are "campus grid" meters (see
 
 ### New North Residential College (EVK in USC's records)
 
+**Inside** (`src/interiors/new-north.js`; Taper Hall and the generic interiors are under [Inside buildings](#inside-buildings)): press E at the front doors. The lobby, a staircase, an elevator, one upstairs hall, a lounge and 16 dorm rooms.
+Based on sources: the lobby's materials and furniture (USC Housing's photographs), and the bedrooms' layout and furniture (USC Housing's drawings of this building's double and single).
+Made up: where things stand in the lobby, the stairs and elevator, the hall, the lounge, the room numbers, the bedding and posters. No floor plan of the building was found.
+
 - Orientation: the front on McCarthy Way is the south wall (grid x = 194.8,
   z 232.5-271). The recessed entrance is the 11 m notch in USC's footprint.
 - Heights from the survey: south wing eaves 13.6 m, ridge 15.2 m; link wing
@@ -4265,3 +4269,41 @@ No photos on Wikimedia Commons (searched). HMDB page https://www.hmdb.org/m.asp?
 |---|---|---|---|---|---|---|
 | sword_libguide_1.png | https://libguides.usc.edu/trojan-iconography (section "Trojan Sword", 2012) | credited on page to USC Alumni Association Facebook post / TrojanCandy (2012) | (c) | reference-only | Whole setting: white cylindrical column with sword hilt on top, at top of a ramp, in front of a brick-and-stone arch inscribed in Greek "Nous hygies en somati hygiei" | 768 px; exact compass orientation not stated |
 | sword_libguide_closeup.jpg | https://libguides.usc.edu/trojan-iconography | TrojanCandy, Aug 2012 (EXIF: Canon G12, 2012-08-17) | (c) | reference-only | Close-up: plaque headed "THE TROJAN SWORD" (dedication to Mark Jackson), gold pommel + ribbed gold grip, silver guard and blade stub, column base lettering "... FAITHFUL SCHO[LARLY] ..." | small plaque text only partly legible |
+
+## Inside buildings
+
+Press E at a door. `src/interiors/index.js` lists the buildings; `npm run check-interiors` walks them all.
+
+- **Taper Hall, floor 1** (`usc/THH`, `src/interiors/taper.js`). The walls, room sizes, room numbers and most
+  doors follow USC's floor plan. The look of lecture halls 101 and 102 and of the classrooms is from USC's photographs.
+  Guesses: ceiling heights, the lobby's furniture and colors, the lecture halls' slopes, where seats stand (101 has 270;
+  USC lists 319), what is in the offices, and how the offices join the hallway. The stairs, elevators and restrooms are shut.
+- **Bovard Auditorium** (`bovard.js`): the hall, its 514 seats and the stage follow USC's measured seating and stage plans; the look is from photographs.
+  The balconies are seen, not reached. Lobby ends, windows' heights and the stairs doors are guesses.
+- **Doheny Library** (`doheny.js`): the main floor, walls from an old floor plan, the reading room and Treasure Room from photographs. The height of
+  the entrance pavilion, the 1.55 m climb to it, its desk and the Hall of Honor's contents are guesses.
+- **Tutor Campus Center** (`tutor-center.js`): the rotunda and the food court follow photographs (the food court's from about 2010). No plan was found:
+  where the two are, what joins them, and which counter is where are guesses, and the rotunda is smaller than in life.
+- **Heritage Hall** (`heritage.js`): the lobby as in photographs of 2014 to 2016. Its length and heights are guesses; the trophies may have moved since.
+- **Norris Cinema** (`norris-cinema.js`): the 341 seats and the hall's look are real; the rows' layout, the heights and most of the foyer are guesses.
+- **Lyon Center** (`lyon.js`): the three-court gym follows a photograph of 2012, the weight room an architect's drawing of 2017. How they connect
+  is a guess, and the gym may in life be one floor up.
+- **The three dining halls** (`dining-village.js`, `dining-parkside.js`, `dining-evk.js`; furniture in `dining.js`). No floor
+  plan was found. The outer walls follow USC's outlines; the look (roof, lamps, banners, windows, tables, counters, colors) is from
+  photographs and videos. Guesses: every distance inside, how many tables there are (260, 221 and 150 seats), which food is
+  where, ceiling heights, and what is behind the counters. That Everybody's Kitchen is New North's low rear wing is a guess too.
+  The outside models show no doors where these halls are entered. Each is a second interior of its building (`of` in `index.js`).
+- **Classroom buildings** (40, `src/interiors/generic.js`): one generic layout, a lobby and a hallway of classrooms, fitted
+  into each building's outline at its verified doors. The layouts, room numbers and colors are guesses.
+- **Labs, offices, clinics and music buildings** (40, the same file): the same layout, its first two rooms classrooms and the rest what the
+  building is mostly for (`use` in `src/interiors/looks.js`, rooms in `work-rooms.js`). Layouts and colors are guesses, and for many so is the use.
+- **Residence halls** (16 besides New North), **three apartment buildings and the USC Hotel** (the same file): a lobby, and one upstairs hall of dorm
+  rooms by elevator. The layouts are guesses. Colors are from photographs (of an apartment, not a lobby, for the apartments), except where
+  `src/interiors/looks.js` does not say `from: 'photo'`.
+- **Entrances:** every public door USC surveyed on these buildings that can be walked to goes in, verified for students or not. An interior is smaller than its building, so many lead to
+  its nearest door (up to 156 m off in the largest halls); going out by that door leads back to the entrance used.
+- **Left out:** buildings with no verified door (College and Honors halls, Hedco Neurosciences, Helena, Regent, the credit union, Financial
+  Services) and those with no room big enough for the layout at one (the Religious Center, La Sorbonne, Belaire, Sunset).
+- **Students** (`src/interiors/people.js`): they come in at the doors, sit through a class and leave before the hour.
+  When rooms are used is made up. Dining halls fill at mealtimes (8, 11 to 2, 5 to 8), people coming and going all through the hour. A campus student seen going in at one of these doors is also there inside, on the way
+  to a free seat; the other students indoors are not the campus's own.

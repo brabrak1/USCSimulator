@@ -221,10 +221,11 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     show() { shown = true; population?.setVisible(true); },
     // One frame of exploring. player: { x, y, z }; mode: 'walk' or 'map' (detail is measured from the player
     // when walking, from the camera when flying the drone)
-    update(dt, player, mode = 'walk') {
+    // indoors: the player is inside a building, out of everyone's way
+    update(dt, player, mode = 'walk', indoors = false) {
       if (!population) return;
       if (resyncIfJumped(dt)) return;
-      step(population, dt, { player: mode === 'walk' ? player : null, time: clock.seconds, mode, now: remote ? serverNow() : null });
+      step(population, dt, { player: mode === 'walk' ? player : null, time: clock.seconds, mode, playerIndoors: indoors, now: remote ? serverNow() : null });
     },
     // The prompt and the bubble, every frame. walking: in walk mode with nothing else open; yaw: the view direction
     // offer: false while E belongs to something else (the scooter's prompt is up): no "Ask" prompt then

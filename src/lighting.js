@@ -146,6 +146,11 @@ export function createLighting(scene, camera, renderer) {
     });
   }
 
+  // Materials that are being thrown away: forgotten here too
+  function dropShadows(object) {
+    object.traverse((child) => { if (child.isMesh && prepared.delete(child.material)) csm.shaders.delete(child.material); });
+  }
+
   // Things that carry their own color whatever the light (lettering on
   // buildings, fountain spray) are dimmed with the day, or they would glow at night
   const unlit = new Map(); // material -> its daytime color
@@ -163,6 +168,7 @@ export function createLighting(scene, camera, renderer) {
     return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
   };
   const srgb = (color, [r, g, b]) => color.setRGB(r, g, b, THREE.SRGBColorSpace);
+  let indoors = false, now = null, outdoorLight = 1; // inside a building (src/interiors/); the last daylight given
   function setDaylight(daylight) {
     const light = applyLook(look, daylight), extra = light.scene;
     direction(light.light.azimuth, light.light.elevation, towardSun);
@@ -181,6 +187,13 @@ export function createLighting(scene, camera, renderer) {
     moon.material.opacity = light.moonShown; moon.visible = light.moonShown > 0.01;
     direction(light.moon.azimuth, Math.max(12, light.moon.elevation), moonWay);
     for (const [material, day] of unlit) material.color.copy(day).multiplyScalar(light.unlit);
+    outdoorLight = light.unlit;
+    now = daylight;
+    if (indoors) { // steady lamp light from above; only people are lit by it (interiors carry their own light)
+      for (const sun of csm.lights) { sun.color.set('#FFF6E8'); sun.intensity = 1.1; }
+      fill.color.set('#FFFFFF'); fill.groundColor.set('#CFC6B8'); fill.intensity = 2.4;
+      renderer.toneMappingExposure = 1;
+    }
     clouds.setDaylight(daylight); // clouds have their own shading, made for the plain daylight
   }
 
@@ -208,8 +221,10 @@ export function createLighting(scene, camera, renderer) {
   }
 
   return {
-    addShadows, addUnlit, setDaylight, update, onResize: () => csm.updateFrustums(),
+    addShadows, dropShadows, addUnlit, setDaylight, update, onResize: () => csm.updateFrustums(),
     finish: effects.render, // call right after drawing the scene
+    setIndoors(yes) { indoors = yes; if (now) setDaylight(now); },
+    get outdoorLight() { return outdoorLight; }, // 1 by day, less after dark
     get look() { return look; },
     setLook(id) { if (isLook(id)) look = id; }, // takes effect with the next setDaylight
   };
