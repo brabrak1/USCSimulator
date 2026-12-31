@@ -136,7 +136,8 @@ export function createBand({ scene, camera, lighting, hud, walkControls, charact
     }
     for (; !backing && nextNote < song.melody.length && song.melody[nextNote].t <= ahead; nextNote++) {
       const n = song.melody[nextNote];
-      if (n.t >= ahead - 1) sfx.brass(n.pitch, start + n.t, n.length * 0.9, 0.055);
+      const dynamic = sheet.guideDynamics?.findLast(([b]) => b * song.beat <= n.t + 1e-9)?.[1] ?? 1;
+      if (n.t >= ahead - 1) sfx.brass(n.pitch, start + n.t, n.length * 0.9, (sheet.guide ?? 0.055) * dynamic);
     }
     const missed = show.pass(t);
     if (missed) { upset = Math.min(1, upset + 0.22 * missed); if (t > 0) highway.say('missed', '#FF8E84'); }

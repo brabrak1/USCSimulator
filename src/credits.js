@@ -84,6 +84,16 @@ export const CREDIT_SECTIONS = [
         used: 'The notes of the band\'s songs, read from the orchestra parts scanned by the American Music Research Center, University of Colorado Boulder. The fanfare before Fight On is from the Destroy UCLA project\'s notes on the band\'s trumpet part.',
       },
       {
+        name: 'Tusk', by: 'Lindsey Buckingham, 1979; arranged by Mike Story, 2009',
+        license: 'Copyright NOW SOUNDS MUSIC, 1979; arrangement copyright 2009. User-supplied score; user states they have the right to use it',
+        used: 'Melody from the supplied Tusk-Parts.pdf (Alfred 31650), page 1, flute/piccolo: two-bar buildup 27-28, main tune 53-60, printed repeat 53-59 and second ending 61-62. Down one octave, ties joined; game tempo 144 BPM for the printed "Very bright". Simple game harmony derived from the supplied lines.',
+      },
+      {
+        name: 'Conquest', by: 'Alfred Newman, 1947; arranged by Robert Linn, adapted by Ken Dye and Tony Fox; revisions by Jacob Vogel, 2020 part',
+        license: 'Score marked © USC Trojan Marching Band. User-supplied score; user states they have the right to use it',
+        used: 'Melody from the supplied Conquest - 2020 - Flute.pdf, pages 1-2: lead-in 5, opening 6-9, build 19-23, full fortissimo theme return 25-32 and ending 37-38. Down one octave at the printed quarter = 90, ties joined. The synth guide rises from the mf opening through the f build to the ff return. Simple game harmony derived from the flute melody; accompaniment parts were not supplied.',
+      },
+      {
         name: 'VSCO 2 Community Edition', by: 'Versilian Studios',
         url: 'https://versilian-studios.com/vsco-community/', license: 'CC0 1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
         used: 'The recorded instruments that play the band\'s songs.',

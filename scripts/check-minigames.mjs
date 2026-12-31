@@ -30,7 +30,7 @@ check('every tier starts exactly at its number of hits', TIERS.every((t, i) => t
 check('every song has its own name', new Set(SONGS.map((s) => s.id)).size === SONGS.length);
 for (const sheet of SONGS) {
   const song = readSong(sheet), id = sheet.id;
-  check(`${id}: as many beats of chords as the song has, under a minute`, song.beats.length === sheet.beats && song.duration > 25 && song.duration < 50, String(song.duration));
+  check(`${id}: as many beats of chords as the song has, 25-55 seconds`, song.beats.length === sheet.beats && song.duration > 25 && song.duration < 55, String(song.duration));
   check(`${id}: notes come in order without overlapping, inside the song`, song.melody.every((n, i, all) => (!i || all[i - 1].t + all[i - 1].length <= n.t + 1e-9) && n.t >= 0 && n.t + n.length <= song.duration));
   check(`${id}: the player's trumpet has every note`, song.melody.every((n) => n.pitch >= 60 && n.pitch <= 84));
   check(`${id}: its sections are inside it`, sheet.parts.every((p) => p < sheet.beats));
