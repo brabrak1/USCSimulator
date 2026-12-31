@@ -26,6 +26,10 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildInteractiveMedia } from './interactive-media.js';
+import { buildCinemaSca } from './cinema-sca.js';
+import { buildCinemaScb } from './cinema-scb.js';
+import { buildCinemaScc } from './cinema-scc.js';
 import { buildMcKayCenter } from './mckay-center.js';
 import { buildReligiousCenter } from './religious-center.js';
 import { buildCinemaScx } from './cinema-scx.js';
@@ -196,6 +200,10 @@ export const LANDMARK_BUILDINGS = {
   // After CINEMA_BUILDINGS, which also lists these
   'usc/SCE': buildRedstoneStages,
   'usc/SCX': buildCinemaScx,
+  'usc/SCA': buildCinemaSca,
+  'usc/SCB': buildCinemaScb,
+  'usc/SCC': buildCinemaScc,
+  'usc/SCI': buildInteractiveMedia,
   ...ATHLETICS_BUILDINGS,
   ...ROW_HOUSES,
   'usc/CLS': buildColiseum,

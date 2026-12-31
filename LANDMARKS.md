@@ -20,7 +20,7 @@ never deployed); nothing from them is used as a texture.
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front, its blank ends and the courtyard block's walls from photographs; link wing, lobby wing and the south wing's back are ordinary walls at surveyed heights |
 | Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
 | Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; south, west and north sides from photographs, east side a guess |
-| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03). SCE is now drawn by redstone-stages.js, and SCX by cinema-scx.js |
+| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03). SCA is now drawn by cinema-sca.js, SCB by cinema-scb.js, SCE by redstone-stages.js, SCX by cinema-scx.js, SCC by cinema-scc.js, and SCI by interactive-media.js |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings, stand windows and curved-aisle positions estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights triangulated from two Look Around stops (about 0.7 m either way); the west end is still partly a guess |
 | Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; all four sides checked against photographs; south porch walkable |
@@ -30,6 +30,10 @@ never deployed); nothing from them is used as a texture.
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
 | McCarthy Way Structure | `usc/PSX` | `src/landmarks/mccarthy-structure.js` | Built; also draws the three west entrance canopies that stand for `way/540931883` (absorbed); everything inside, the vehicle recesses' depth, the roof's low walls and west light poles, the northwest stair, the south face's west part, the east ground floor, the west storefronts, the awning's size, the canopies' sizes, posts and exact places, and all doors' looks are guesses; parked cars, bleachers and street hedges left out |
+| School of Cinematic Arts, Building I (Interactive Media) | `usc/SCI` | `src/landmarks/interactive-media.js` | Built from USC's footprint, LiDAR and five street photographs; both tower porches, the arcade, the corner porch and the north porch can be walked. The corner tower's height and upper windows, the south block's east ground floor, the yard's inside and which south arcade bays are open are guesses; the steps in front of the west and north porches are left out |
+| School of Cinematic Arts, main building (Spielberg and Lucas buildings) | `usc/SCA` | `src/landmarks/cinema-sca.js` | Built from USC's footprint, LiDAR and street, court and air photographs; the whole Watt Way (campus-east) front is a guess, mirrored from the west front; the east lane wall, east gallery, east arm and east roof well are also mirrored; courtyard, south wing, tower and gateways stay in `cinema.js` |
+| School of Cinematic Arts, Building B | `usc/SCB` | `src/landmarks/cinema-scb.js` | Built from USC's footprint, LiDAR and five street photographs, plus one from a balcony; the west porch above its plan, the loggia's two eastern bays and back wall, the well in the roof, the depth of every recess and all colors are guesses; the arcade's vaults are a flat ceiling and the north door's steps and ramp are left out |
+| School of Cinematic Arts, Building C (Fox Soundstage and Stage 4) | `usc/SCC` | `src/landmarks/cinema-scc.js` | Built from USC's footprint, LiDAR and nine street photographs (four of them of neighbours); all four sides seen, parts of the east and west walls hidden; all doors shut; the west middle door, one northeast arch, the Fox medallion's text and the entrance bay's sides are guesses |
 | John McKay Center | `usc/JMC` | `src/landmarks/mckay-center.js` | Built from four photo directions, with the north steps, ramp and landing and the south court open to walk; the south front below its gable, the court's walls and doors, the lower east end, the wings' end windows, the looks of all side doors, the ramp wall's depth, how the ramp meets the landing and the roof tiles are guesses; McClintock's retaining wall, fence and stairs, rooftop equipment and the basement doors are left out |
 | University Religious Center | `usc/URC` | `src/landmarks/religious-center.js` | Built from five photo directions, with the court, the galleries, both south entries and the ground under the canopies open to walk; every court-facing wall, the north wing's ends, the south wing's north end, the south half of the east face, the deck's extent, the stair's line, the roof screens' plan, the canopies' slats and most doors' looks are guesses; the low street steps, the sign's second line, hedges and planters are left out |
 | School of Cinematic Arts, Building D | `usc/SCX` | `src/landmarks/cinema-scx.js` | Built from four photo directions; the yard's inside, the well in the roof, the eaves' overhang, the depth of every recess, the doors' details and all colors are guesses; the west fence and gates, bollards, carts and planting are left out |
@@ -3529,6 +3533,31 @@ These buildings keep the automatic facade; only their profile in
 - **College House (`usc/CLH`)**: tan siding with cream trim, taller windows
   under the eave, and windows on the two narrow bays that had none. Two photo
   directions. *Not drawn:* the hipped roof and the porch.
+- **John G. Brooks Memorial Pavilion and Dedeaux Field (`usc/BDF`)**: lowered
+  to 3.7 m and drawn as a plain dark screen instead of brick with windows.
+  *Provisional:* recent photos show a lane, vehicles and a fence where the
+  ballpark's south arm is drawn, so the stands may be gone.
+- **Uytengsu Aquatics Center (`usc/UAC`)**: lowered to 7.3 m; the row of false
+  arches is gone, leaving six arched windows on the McClintock Avenue range.
+  Three photo directions. *Not drawn:* the corner entrance with its open
+  arches and lettering, and the taller parts.
+- **Lyon Center (`usc/LRC`)**: 17.5 m high (survey) instead of 21.5; brick
+  below a concrete band, with plain concrete above. Three photo directions.
+  *Not drawn:* the columned overhang, the recessed entrance and the lower
+  wings, which stand too tall. *Unseen:* the whole south side, a guess.
+- **Facilities Trailer One (`usc/FTO`)**: plain tan walls with a thin dark roof
+  edge and one row of small windows on the west side, instead of brick. One
+  clear photo direction. *Unseen:* the east and south sides, left blank.
+- **Zone Management Trailer (`usc/ZMT`)**: beige panels with a thin dark eave
+  instead of brick, with windows on the south side only. One clear photo
+  direction. *Not drawn:* the ramp and steps.
+- **Jefferson Boulevard Structure (`usc/PSB`)**: open decks between concrete
+  columns and bands, brown bars at the walk and brick stair corners instead of
+  blank concrete; 11 m high. Three photo directions, all north and west.
+  *Not drawn:* the pharmacy, the stairs and the vehicle entrance.
+- **Temporary Research Facility (`usc/TRF`)**: tan grooved siding, dark brown
+  toward Jefferson, instead of brick; 3.9 m high. Two photo directions. The
+  1953 house that OpenStreetMap still places in one trailer is still drawn.
 
 ## Davidson Continuing Education Center (`davidson.js`)
 
@@ -4340,6 +4369,161 @@ Replaces the automatic facade of `usc/JMC`, one flat block 13.9 m high. The
   through the Trojan Sword's arch, which `monuments.js` draws. Every door is shut.
 - **Left out:** McClintock Avenue's retaining wall, fence and brick stairs;
   rooftop equipment; the basement and utility doors.
+
+## School of Cinematic Arts, Building C (`cinema-scc.js`)
+
+Replaces the shared Cinematic Arts builder for `usc/SCC` only, which gave it
+arches and windows it does not have and eaves 1.8 m too high. Its entry in
+`cinema.js` stays as an unused fallback. The building holds two sound stages: the
+20th Century Fox Soundstage (south half) and Stage 4 (north half).
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; five
+  street photographs (`reference/building-photos/usc-SCC/`) and four of the
+  neighbours'; the school's site plan. The full spec is
+  `reference/building-specs/usc-SCC.json`.
+- **Measured:** the plan, 42.45 x 22.95 m, with the south wing and the entrance bay
+  1.75 m forward on the east side; the ridge (16.1 m); the places of the doors at
+  entrances 280, 789, 882 and 934.
+- **Read off the photographs, about 0.3 to 0.5 m:** the red base (0.9 m); the stone
+  courses (2.85, 5.2 and 9.05 m); the red frieze with pale diamonds; the eaves (tile
+  edge 10.6 m) with rafters, and their jogs; two sliding stage doors with rails and
+  stone canopies; three louvred windows behind a diamond lattice; the blank arches
+  and lancets with a course rising over them; the coursed stone; the framed panels;
+  the entrance bay with its arch and entablature; the medallions, lantern and
+  downpipes; the number 935.
+- **Guesses:** all doors shut; the west middle door's surround and panes, and its
+  place (x 208.0, between a photograph and USC's entrance 278 at 206.54); the cream
+  door at entrance 280, behind a gate; the south ends of the west rail and canopy;
+  the second blank arch on the northeast wall; that wall left plain from x 214.3 to
+  217; the lower course broken under the arches on the west and northeast walls; the
+  entrance bay's base, frieze and sides; the Fox medallion's text (only "20TH CE" can
+  be read); the eaves' 1.3 m overhang; the size of the diamonds and stone blocks; the
+  depth of the recesses; all colors, by eye.
+- **Simplified:** the roof's pitch is 0.46 (LiDAR 0.48 to 0.51), so that both the
+  eave and the ridge hold. Carving is flat panels, bosses are plain rings, and the
+  downpipes go straight up into the soffit; the one beside the entrance bay stands
+  0.12 m north of its place to clear the entablature.
+- **Left out:** hedges, palms, the fence and gate off the southeast corner, the fire
+  bell, cameras and small notices.
+- **Walking:** the footprint blocks and every door is shut. The entrance's arched
+  recess (2.1 x 0.7 m) and the recess between the south wing and the entrance bay stay
+  open, as do the lane to SCX and the walk to SCB.
+
+## School of Cinematic Arts, Building B (`cinema-scb.js`)
+
+Replaces the shared Cinematic Arts builder for `usc/SCB` only. That builder drew
+one hipped block 19.2 m high over the whole footprint; its `usc/SCB` entry in
+`cinema.js` stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof planes; five street
+  photographs (`reference/building-photos/usc-SCB/`), one from a balcony to the
+  west (`SCA images/images-5.jpg`) and the edges of two taken of its neighbors.
+  The full spec is `reference/building-specs/usc-SCB.json`.
+- **Measured:** the plan, about 50 x 23 m, with its arcade piers and porches; the
+  places of the doors (entrances 531, 2375, 2374, 532, 32, 33, 935, 279); the
+  roofs' slopes and levels (west wing's ridge 13.3 m, crest over the east block
+  and north tower 17.2 m, south tower's peak 18.6 m).
+- **Read off the photographs, about 0.3 m:** the two-storey west wing with arched
+  windows; the south tower's portal, balcony, three-part opening and twin arches;
+  the north tower's deep arched doorway and toothed corner stones; the
+  three-storey east block over an arcade, with a column loggia on top; the blind
+  arches, stone courses, red base, 1.2 m eaves with rafters, lanterns and
+  downpipes.
+- **Changed to fit:** the arcade's arch surrounds are 0.26 m wide and the west
+  wing's 0.35 m, so that neighbors do not overlap; the well in the roof has a
+  notched southeast corner, to stay inside the crest.
+- **Guesses:** the west porch above its plan (arch, ceiling at 4.2 m, tiled roof
+  to 5.9 m) and the window over it; the loggia's two eastern bays and its plain
+  back wall; one small window in the arcade; the north tower's western blank
+  square, behind a tree; plain backs in the tower's upper openings; the well's
+  walls and gravel floor; the depth of every recess; the colors, by eye.
+- **Simplified:** the arcade's groin vaults are a flat ceiling at 4.45 m; carved
+  garlands and leaf panels are plain raised panels; the north door is at street
+  level, though it really stands up about four steps with a ramp.
+- **Unseen sides:** the west porch and the middle of the bay behind it, the back of
+  the loggia, and the well in the roof.
+- **Left out:** the street number, potted palms, benches, hedges, lamp posts,
+  the gate toward SCA, and any equipment in the roof well.
+- **Walking:** the arcade can be walked from end to end and on through the south
+  tower's porch; the north door's recess and the west porch are open too. Every
+  door is shut, and the loggia and balcony cannot be reached.
+
+## School of Cinematic Arts, main building (`cinema-sca.js`)
+
+Replaces the shared Cinematic Arts builder for `usc/SCA` only: the Steven
+Spielberg Building (campus west) and the George Lucas Building (campus east).
+`cinema.js` still draws the courtyard between them, its arcades, the south wing
+over the passage, the entrance pavilion, the tower and the lane gateways. Its
+`usc/SCA` entry stays as an unused fallback.
+
+**The Watt Way (campus-east) front is a mirrored guess.** No photograph shows it.
+USC's outline proves the porch, its three doors and the two projecting bays;
+everything else there is copied from the west front, without its two side doors.
+
+- **Sources:** USC's footprint, column outlines and entrance points; LiDAR roof
+  planes; street photographs (`reference/building-photos/usc-SCA/`, and some in
+  `usc-SCE/`, `usc-SCX/` and `usc-SCC/`); three supplied photographs of the court
+  and the roofs. The full spec is `reference/building-specs/usc-SCA.json`.
+- **Measured:** the plan; the porches' piers; the doors' places; the roofs (20.4 m
+  at the walls, 30 degrees, 24.2 m at the top) and the west block's sunken well.
+- **Read off the photographs, about 0.3 to 1 m:** the red base (0.9 m); the stone
+  courses (2.85, 5.1 and 7.6 m), the lowest lifting over the arches; the red
+  frieze with pale diamonds (16.55 to 19.8 m); the eaves with rafters (1.3 m
+  overhang); the west porch with three arches; the 34th Street gallery with red
+  columns and shells; the set-back court walls with a terrace (7.7 m), a
+  balustrade and a pergola; the openings of the west front, the west lane wall
+  and the court faces.
+- **Other guesses:** the east lane wall, east gallery, east arm and east roof well,
+  mirrored from the west; the west front's north bay, mirrored from its south bay;
+  the windows at 12.9 m on 34th Street; the chimney's place and height; the shapes
+  of the court doors; the depth of every recess; the size of the frieze's diamonds;
+  all colors, by eye.
+- **Simplified:** both lane walls stand on one line; the roof wells are about 1 m
+  narrower than LiDAR's, so that their rims are level; flat panels stand for the
+  porches' carved scrolls.
+- **Left out:** the inscription over the passage, fences, hedges, palms, lamp posts
+  and rooftop equipment.
+- **Walking:** both street porches are open through their three arches. Low plinths
+  close their side bays and ends. Every door and grille is shut, and the terraces
+  cannot be reached. The arcades, the passage and the lanes stay open.
+
+## School of Cinematic Arts, Building I (`interactive-media.js`)
+
+Replaces the shared Cinematic Arts builder for `usc/SCI` only. That builder drew
+one hipped block with its eaves at 17.2 m; its `usc/SCI` entry in `cinema.js` stays
+as an unused fallback.
+
+- **Sources:** USC's footprint, pier outlines and entrance points; LiDAR roof
+  planes; five street photographs (`reference/building-photos/usc-SCI/`) and one
+  from the SCB set; the school's site map. The full spec is
+  `reference/building-specs/usc-SCI.json`.
+- **Measured:** the outline, 71 x 26 m; the porch and arcade piers; the places of
+  the doors; the roofs at the wall line: north wing 10.0 m, crossing tower 17.1
+  (ridge 20.3), middle wing 15.4 (crests 17.9 with a sunken flat well between),
+  south block 16.15 (flat top 18.6).
+- **Read off the photographs, about 0.3 m:** the triple-arched porches on both sides
+  of the tower, the lettering USC SCHOOL OF CINEMATIC ARTS, the loggia, the arcade
+  with its terrace and pergola, the blind arches and pilasters on the west, the
+  windows, bands and eaves, the north porch, the walled south yard with two gated
+  arches, and the number 3470.
+- **Photographs over the spec:** the arcade front has no entablature, and the west
+  pilasters end in caps where the arches spring.
+- **Guesses:** the corner tower's height (17.8 m at its walls, 19.5 at the peak) and
+  its upper windows; the shoulder's roof beside it; the ground floor of the south
+  block's east wall; the open arcade bay at x 210.7; the west window at x 249.3; the
+  north porch's door; the yard open to the sky, paved and empty, its front at
+  x 185.5; the eaves' overhang (1.3 m); gravel in the roof wells; the depth of every
+  recess; all colors, by eye.
+- **Unseen sides:** most of the south block's east wall, the corner tower above its
+  porch, the inside of the yard, the back walls of the north and corner porches, and
+  the south half of the arcade.
+- **Simplified or left out:** the ground is level, so the four steps, cheek walls,
+  handrails and ramp at the west and north porches are missing; carving is plain
+  raised plates; the yard wall's curved lift over one arch, the Muybridge statue and
+  its planter, fences, hedges, benches, lamps and palms are not drawn.
+- **Walking:** the west, east, corner and north porches and the arcade are open at
+  street level. Four arcade bays are closed by a low wall, 0.85 m high. All doors
+  and the yard's gates are shut, and the terrace cannot be reached.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 
