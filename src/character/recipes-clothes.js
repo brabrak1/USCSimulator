@@ -396,4 +396,4 @@ export const SHOES = {
 };
 
 // For uniforms built on the same body (recipes-football.js)
-export { CHEST, THIGH, SHIN, top, wear, hips, shortSleeves, thighInk, shinInk };
+export { CHEST, ARM, FORE, THIGH, SHIN, LEG, top, wear, hand, hips, shortSleeves, upperInk, foreInk, thighInk, shinInk };

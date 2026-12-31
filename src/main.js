@@ -30,6 +30,7 @@ import { createSurroundings } from './surroundings.js';
 import { TIME, SCOOTER } from './config.js';
 import { createScooter } from './scooter/scooter.js';
 import { createDrone } from './drone/drone.js';
+import { createMinigames } from './minigames/index.js';
 import { createSpawnFinder, messageFor } from './spawn.js';
 import { createStartMap } from './ui/start-map.js';
 import { buildStartLabels, cleanName } from './start-map-labels.js';
@@ -247,6 +248,7 @@ async function load() {
   }
   walkControls.setWorld(campus.collision, campus.surfaces);
   scooter.setWorld(campus.collision, campus.surfaces);
+  minigames.setWorld(campus.collision, campus.surfaces);
   drone.setWorld(campus.collision, campus.surfaces);
   dayNight.setTrees(campus.trees);
   surroundings.start(campus); // not waited for: the campus is explorable without the map and the names
@@ -284,7 +286,11 @@ async function showCampusStatus() {
 // The campus students, each keeping to their own day on the campus clock (campus-students.js).
 // Development switches: ?npc=0 turns them off, ?npc=250 sets how many (up to 600), ?npc=off / light / medium / default / stress use a preset.
 const students = createCampusStudents({ scene, camera, lighting, clock, hud, renderer, count: query.has('npc') ? query.get('npc') : undefined });
-walkControls.setPeople((player, before, dt, running) => students.contact(player, before, dt, running));
+walkControls.setPeople((player, before, dt, running) => {
+  const back = minigames.moved(player); // first: a scooter at speed sends students flying (minigames/bowling.js), and they are then not in the way
+  const contact = students.contact(player, before, dt, running);
+  return back ? { x: back.x + (contact?.x ?? 0), z: back.z + (contact?.z ?? 0) } : contact;
+});
 // A drone flying low goes round people (each a post about 1.85 m tall) rather than through them
 drone.setPeople((x, z, low, high, radius) => {
   let moved = false;
@@ -306,6 +312,9 @@ const scooter = createScooter({
   scene, lighting, hud, walkControls,
   busy: (x, z) => !!students.population?.agents.some((a) => !a.hidden && a.state !== 'inside' && Math.hypot(a.body.x - x, a.body.z - z) < 1.3) || !!(playingOnline && multiplayer?.someoneAt(x, z, 1.3)),
 });
+
+// The minigames (src/minigames/): scooter bowling, the marching band, the DPS chase, guard duty
+const minigames = createMinigames({ scene, camera, lighting, hud, walkControls, character, scooter, students, minimap: () => surroundings.minimap, muted: () => sound.muted });
 
 // ---------- multiplayer (src/multiplayer/) ----------
 // This player's state for the network: where they are, which way they face, and what they are doing
@@ -460,7 +469,7 @@ const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&am
 let toggleWanted = false;
 function toggleMode() {
   if (mode === 'drone' && drone.flying) landDrone();
-  else if (mode === 'walk' && !drone.active) enterDrone();
+  else if (mode === 'walk' && !drone.active) { if (minigames.allowDrone()) enterDrone(); }
   else toggleWanted = !toggleWanted; // a second Tab during the change cancels the first
 }
 // Every frame: a Tab remembered from the middle of a change
@@ -469,9 +478,11 @@ function settleToggle() {
   if ((mode === 'drone' && drone.flying) || (mode === 'walk' && !drone.active)) { toggleWanted = false; toggleMode(); }
 }
 
+let hintBusy = false; // whether the hint was last set during a minigame that takes the keys
 function updateHint() {
   const locked = document.pointerLockElement === canvas;
   if (state !== 'exploring' || hud.helpOpen) hud.setHint('');
+  else if (minigames.busy) hud.setHint('');
   else if (touch?.active) hud.setHint(touch.hint()); // touch controls: how the thumbs work, until they have been used
   else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  H for help');
   else if (mode === 'drone') hud.setHint('');
@@ -588,9 +599,10 @@ window.addEventListener('keydown', (event) => {
 function shortcut(actions, { repeat = false, event = null } = {}) {
   const action = actions[0];
   if (!action) return;
+  if (minigames.busy) { event?.preventDefault(); return; } // playing with the band: the keys are the band's
   // E: on or off the scooter if it is in reach (that comes first), else ask the student you face where they are going.
   // As a drone, E only climbs (held, read by drone.js) and Q descends: nothing else.
-  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !repeat) { if (!scooter.interact()) students.ask(); updateHint(); return; }
+  if (actions.includes('interact') && mode === 'walk' && !drone.active && !hud.helpOpen && !repeat) { if (!minigames.interact() && !scooter.interact()) students.ask(); updateHint(); return; }
   if (event && (action === 'toggleMode' || action === 'jump')) event.preventDefault(); // Tab must not move focus; Space must not scroll or press a button
   if (repeat) return;
   if (action === 'help') {
@@ -632,7 +644,7 @@ renderer.setAnimationLoop(() => {
   // Online, the starting map shows where everyone else is (from the server, while it is open)
   if (multiplayer) watchMapPlayers(playingOnline && (state === 'choosing' || state === 'deploying') && startMap.open);
   // Touch controls: up only in play with nothing over it, with the buttons of the moment
-  touch.update({ show: state === 'exploring' && !hud.helpOpen, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
+  touch.update({ show: state === 'exploring' && !hud.helpOpen && !minigames.busy, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
 
   if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
@@ -649,7 +661,7 @@ renderer.setAnimationLoop(() => {
     }
     settleToggle();
     exploredFor += dt;
-    const scooterView = scooter.update(dt, { walking: mode === 'walk', paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce });
+    const scooterView = scooter.update(dt, { walking: mode === 'walk' && !minigames.offering && !minigames.busy, paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce && !minigames.busy });
     if (walkControls.riding !== wasRiding) { // e.g. Space jumped off
       wasRiding = walkControls.riding;
       surroundings.minimap?.setZoom(wasRiding ? 'bike' : 'walk');
@@ -659,7 +671,9 @@ renderer.setAnimationLoop(() => {
     // Students carry on by themselves; offline, like everything else they hold still while help is open (online the
     // shared clock runs on, so they do too). A drone sees them by the camera (and does not bump into them as a walker does).
     if (!hud.helpOpen || playingOnline) students.update(dt, walkControls.position, flying ? 'map' : 'walk');
-    students.talk(dt, { walking: mode === 'walk' && !drone.active && !hud.helpOpen && !walkControls.riding, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt });
+    students.talk(dt, { walking: mode === 'walk' && !drone.active && !hud.helpOpen && !walkControls.riding && !minigames.busy, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt && !minigames.offering });
+    minigames.update(dt, { walking: mode === 'walk' && !drone.active, paused: hud.helpOpen });
+    if (minigames.busy !== hintBusy) { hintBusy = minigames.busy; updateHint(); } // the band's keys replace the walking ones
     const me = flying ? drone.position : walkControls.position;
     surroundings.update(dt, { walking: true, player: me, heading: flying ? drone.yaw : walkControls.yaw, quiet: hud.helpOpen, announce: !flying || drone.altitude < 25 });
   }
@@ -709,7 +723,7 @@ if (query.has('debug')) {
     window.__debug = createDebug({
       scene, camera, renderer, walkControls, character, tour, startExploring,
       get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, campusStudents: students, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
-      sound, scooter, summonScooter, get exploredFor() { return exploredFor; },
+      sound, minigames, scooter, summonScooter, get exploredFor() { return exploredFor; },
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },

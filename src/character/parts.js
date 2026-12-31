@@ -132,6 +132,21 @@ export function panel(sections, x0, x1, y0, y1, out, { back = false, rows = 4, s
   const [a, b] = [angle(x0), angle(x1)].sort((p, q) => p - q);
   return shell(list, a, b, out + 0.008, { seg, sub: 1 });
 }
+// A thin plate between two sheets of points, front and back: rows of [x, y, z], the same number in each row
+export const plate = (front, back) => keep('plate', [front, back], () => {
+  const rows = front.length, W = front[0].length, N = rows * W, pos = [...front, ...back].flat(2), idx = [];
+  const quad = (a, b, c, d) => idx.push(a, b, c, b, d, c);
+  for (let r = 0; r < rows - 1; r++) for (let i = 0; i < W - 1; i++) { const a = r * W + i; quad(a, a + 1, a + W, a + W + 1); quad(N + a + 1, N + a, N + a + W + 1, N + a + W); }
+  const L = (rows - 1) * W, e = W - 1;
+  for (let i = 0; i < e; i++) { quad(N + i, N + i + 1, i, i + 1); quad(L + i, L + i + 1, N + L + i, N + L + i + 1); }
+  for (let r = 0; r < rows - 1; r++) { const a = r * W, b = a + e; quad(N + a, a, N + a + W, a + W); quad(b, N + b, b + W, N + b + W); }
+  return build(pos, idx);
+});
+// Cloth of any outline lying on a loft's front: rows [y, x0, x1], from one edge to the other
+export function patch(sections, rows, out, { seg = 6, thick = 0.008 } = {}) {
+  const sheet = (by) => rows.map(([y, x0, x1]) => Array.from({ length: seg + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / seg; return [x, y, skinDepth(sections, x, y) + by]; }));
+  return plate(sheet(out), sheet(out - thick));
+}
 // A flat strap following points [y, z] in the plane x = 0, `wide` across x
 export const ribbon = (points, wide, thick = 0.01) => keep('ribbon', [points, wide, thick], () => {
   const pos = [], idx = [], n = points.length, h = wide / 2, t = thick / 2;

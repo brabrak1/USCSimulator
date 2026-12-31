@@ -54,7 +54,7 @@ export const CREDIT_SECTIONS = [
   },
   {
     id: 'assets', title: '3D models and outside code in the game', kind: 'shown',
-    about: 'Everything else you see (buildings, landmarks, trees, students, the scooter, the drone, every surface) is made in this project\'s own code. Apart from the opening song (below), no photographs, textures, sounds or fonts from elsewhere are used: text is in your device\'s own fonts.',
+    about: 'Everything else you see (buildings, landmarks, trees, students, the scooter, the drone, every surface) is made in this project\'s own code. Apart from the music (below), no photographs, textures, sounds or fonts from elsewhere are used: text is in your device\'s own fonts.',
     entries: [
       {
         name: 'Statue figures', by: 'Creator not recorded', unknown: true,
@@ -70,12 +70,23 @@ export const CREDIT_SECTIONS = [
   },
   {
     id: 'music', title: 'Music', kind: 'shown',
-    about: 'Played on the opening screen.',
+    about: 'The opening screen\'s song, and what the marching band plays on Hahn Plaza. The band\'s music is arranged for this game from the written notes: no recording of the band or of these songs is used.',
     entries: [
       {
         name: 'It Never Rains in Southern California', by: 'Albert Hammond',
         license: 'Commercial recording; no license recorded',
         used: 'Looped on the opening screen until you press Explore campus.',
+      },
+      {
+        name: 'Fight On; All Hail; The Cardinal and Gold', by: 'Milo Sweet and Glen Grant; Al Wesson',
+        url: 'https://ark.colorado.edu/ark:/47540/t8399j4732tn',
+        license: 'Published in 1928 (Melrose Bros., Chicago): out of copyright in the United States since 2024. The library\'s page carries a general rights notice',
+        used: 'The notes of the band\'s songs, read from the orchestra parts scanned by the American Music Research Center, University of Colorado Boulder. The fanfare before Fight On is from the Destroy UCLA project\'s notes on the band\'s trumpet part.',
+      },
+      {
+        name: 'VSCO 2 Community Edition', by: 'Versilian Studios',
+        url: 'https://versilian-studios.com/vsco-community/', license: 'CC0 1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+        used: 'The recorded instruments that play the band\'s songs.',
       },
     ],
   },

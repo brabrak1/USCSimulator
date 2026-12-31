@@ -15,6 +15,7 @@ import { HAIR } from './recipes-hair.js';
 import { TOPS, BOTTOMS, SHOES } from './recipes-clothes.js';
 import { BACKPACKS, ACCESSORIES, HEADWEAR, BAGS } from './recipes-extras.js';
 import { FOOTBALL } from './recipes-football.js';
+import { UNIFORMS } from './recipes-uniforms.js';
 import { mergeFigureSteps, runSteps } from './merged.js';
 
 export { BODY };
@@ -57,7 +58,9 @@ export const DEFAULT_LOOK = {
 // Hair for this look. Under a hat, the hair on top of the head and over the
 // forehead is left out so nothing pokes through; hair at the sides and back stays.
 function hairPieces(look, hy) {
-  const pieces = (HAIR[look.hairstyle] ?? HAIR['short-swept'])(hy, look.hair);
+  // A helmet needs hair that lies flat: big curls pressed down, a ponytail let out down the back
+  const style = look.headwear === 'band-helmet' ? { 'curly-volume': 'short-curly', ponytail: 'long-straight' }[look.hairstyle] ?? look.hairstyle : look.hairstyle;
+  const pieces = (HAIR[style] ?? HAIR['short-swept'])(hy, look.hair);
   const hat = look.headwear ?? (look.accessory === 'cap' ? 'cap' : null);
   return hat ? pieces.filter((p) => !p.crown) : pieces;
 }
@@ -71,8 +74,8 @@ export function* buildModelSteps(options = {}, { merged = false } = {}) {
   const look = { ...DEFAULT_LOOK, ...options };
   const B = BODY, material = bodyMaterial();
   const topColors = { main: look.top, second: look.topSecond ?? look.top, trim: look.topTrim ?? shade(look.top, 0.78), stripe: look.topStripe, number: look.number };
-  const top = (TOPS[look.topShape] ?? FOOTBALL.tops[look.topShape] ?? TOPS.hoodie)(topColors);
-  const bottom = (BOTTOMS[look.bottomShape] ?? FOOTBALL.bottoms[look.bottomShape] ?? BOTTOMS.jeans)({ main: look.pants });
+  const top = (TOPS[look.topShape] ?? FOOTBALL.tops[look.topShape] ?? UNIFORMS.tops[look.topShape] ?? TOPS.hoodie)(topColors);
+  const bottom = (BOTTOMS[look.bottomShape] ?? FOOTBALL.bottoms[look.bottomShape] ?? UNIFORMS.bottoms[look.bottomShape] ?? BOTTOMS.jeans)({ main: look.pants });
   const shoeColors = { upper: look.shoes, sole: look.soles, accent: look.shoeAccent ?? look.top };
   const accessory = ACCESSORIES[look.accessory] ?? {};
   const hex = (color) => (color?.isColor ? `#${color.getHexString()}` : color);
@@ -141,7 +144,7 @@ export function* buildModelSteps(options = {}, { merged = false } = {}) {
   // --- Head: face, ears, hair, anything worn on the head ---
   const head = joint('head', spine, 0, B.neck, 0);
   const hy = B.headCenter;
-  const hat = HEADWEAR[look.headwear] ?? FOOTBALL.headwear[look.headwear];
+  const hat = HEADWEAR[look.headwear] ?? FOOTBALL.headwear[look.headwear] ?? UNIFORMS.headwear[look.headwear];
   head.add(part('head', key(look.skin, look.hairstyle, look.hair, accessory.head && look.accessory, accessory.head && look.accessoryColor, ...(hat ? [look.headwear, look.headwearColor] : [])), () => [
     ...facePieces(look, hy),
     ...hairPieces(look, hy),
@@ -171,9 +174,9 @@ export function* buildModelSteps(options = {}, { merged = false } = {}) {
     // Bottoms with something on the outer side only (a cargo pocket, a stripe) have a left and a right thigh
     hip.add(part('thigh', key(look.bottomShape, look.pants, look.skin, ...(bottom.sided ? [side] : [])), () => bottom.thigh(look.skin, side), limbWide));
     const knee = joint(`knee${name}`, hip, 0, -B.thigh, 0);
-    knee.add(part('shin', key(look.bottomShape, look.pants, look.skin), () => bottom.shin(look.skin), limbWide));
+    knee.add(part('shin', key(look.bottomShape, look.pants, look.skin, ...(bottom.sidedShins ? [side] : [])), () => bottom.shin(look.skin, side), limbWide));
     const ankle = joint(`ankle${name}`, knee, 0, -B.shin, 0);
-    ankle.add(part('shoe', key(look.shoeShape, shoeColors.upper, shoeColors.sole, shoeColors.accent), () => (SHOES[look.shoeShape] ?? FOOTBALL.shoes[look.shoeShape] ?? SHOES.sneaker)(shoeColors)));
+    ankle.add(part('shoe', key(look.shoeShape, shoeColors.upper, shoeColors.sole, shoeColors.accent), () => (SHOES[look.shoeShape] ?? FOOTBALL.shoes[look.shoeShape] ?? UNIFORMS.shoes[look.shoeShape] ?? SHOES.sneaker)(shoeColors)));
     return { hip, knee, ankle };
   };
   const legL = leg(1, 'L');

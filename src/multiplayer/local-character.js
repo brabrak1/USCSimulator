@@ -11,11 +11,26 @@ import { resolveAppearance } from '../character/appearance.js';
 export function createLocalCharacter(look = {}, { prepare = () => {} } = {}) {
   const group = new THREE.Group();
   group.name = 'player';
-  let inner = createCharacter(look), activity = null, record = null;
+  let inner = createCharacter(look), activity = null, record = null, own = null; // own: the everyday figure, while something else is worn
   group.add(inner.group);
   prepare(group);
+  // Puts another figure in this one's place, in the same pose and activity
+  const swap = (next) => {
+    next.setActivity(activity);
+    next.update(0.5, { moved: 0, grounded: true, vy: 0 }); // settled, not mid-stride
+    group.remove(inner.group);
+    inner = next;
+    group.add(inner.group);
+    prepare(group);
+  };
   return {
     group,
+    // An outfit over the player's own look for a while (DEFAULT_LOOK's fields; the marching band's uniform), or null for their own clothes again.
+    // Only drawn here: their appearance record, and what other players see, stay as they were.
+    dress(outfit) {
+      if (own) { inner.dispose(); swap(own); own = null; }
+      if (outfit) { const next = createCharacter({ ...inner.look, ...outfit }); own = inner; swap(next); }
+    },
     get look() { return inner.look; },
     get record() { return record; }, // the appearance record shown, or null for the default look
     update: (dt, motion) => inner.update(dt, motion),
@@ -26,17 +41,13 @@ export function createLocalCharacter(look = {}, { prepare = () => {} } = {}) {
     // A new appearance record ({ schema, ..., options }): the figure is rebuilt, in the same pose and activity
     wear(nextRecord) {
       if (record && JSON.stringify(record.options) === JSON.stringify(nextRecord.options)) return false;
+      this.dress(null);
       const next = createCharacter(resolveAppearance(nextRecord).look);
-      next.setActivity(activity);
-      next.update(0.5, { moved: 0, grounded: true, vy: 0 }); // settled, not mid-stride
-      group.remove(inner.group);
       inner.dispose();
-      inner = next;
+      swap(next);
       record = nextRecord;
-      group.add(inner.group);
-      prepare(group);
       return true;
     },
-    dispose() { inner.dispose(); group.removeFromParent(); },
+    dispose() { own?.dispose(); inner.dispose(); group.removeFromParent(); },
   };
 }

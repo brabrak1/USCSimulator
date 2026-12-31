@@ -101,7 +101,7 @@ export function createRemoteStudents({ scene, collision = null, ask = () => fals
       if (!(dt > 0)) return result;
       for (const { agent } of students) {
         const b = agent.body;
-        if (Math.abs(b.y - player.y) > 1.2) continue;
+        if (agent.flung || Math.abs(b.y - player.y) > 1.2) continue; // (flung: knocked flying by this player's scooter, minigames/bowling.js)
         let dx = b.x - player.x, dz = b.z - player.z;
         const d = Math.hypot(dx, dz), reach = BODY * 2;
         if (d >= reach || d < 1e-4) continue;
@@ -117,7 +117,7 @@ export function createRemoteStudents({ scene, collision = null, ask = () => fals
       const talk = settings.talk, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       let best = null, bestScore = Infinity;
       for (const { agent } of students) {
-        if (!TALKABLE.has(agent.state) || !accept(agent)) continue;
+        if (agent.flung || !TALKABLE.has(agent.state) || !accept(agent)) continue;
         const b = agent.body, dx = b.x - player.x, dz = b.z - player.z, d = Math.hypot(dx, dz);
         if (d > talk.reach || Math.abs(b.y - player.y) > 1) continue;
         const angle = d < 0.05 ? 0 : Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d)));

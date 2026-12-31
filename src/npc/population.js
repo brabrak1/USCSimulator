@@ -215,7 +215,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     for (const other of nearby(player.x, player.z)) {
       if (other.id === 'the player') continue;
       const agent = agentById.get(other.id);
-      if (!agent || agent.hidden) continue;
+      if (!agent || agent.hidden || agent.flung) continue; // (flung: knocked flying by a scooter, minigames/bowling.js)
       const b = agent.body;
       if (Math.abs(b.y - player.y) > 1.2) continue; // one is on a terrace above the other
       let dx = b.x - player.x, dz = b.z - player.z, d = Math.hypot(dx, dz);
@@ -334,7 +334,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
       const b = agent.body, away = foci ? awayFrom(b) : 0;
       student.simAway = away;
       student.detail = !foci || agent.listening || away < sim.full || (student.detail === 'full' && away < sim.fullOut) ? 'full' : 'light';
-      if (agent.hidden) continue;
+      if (agent.hidden || agent.flung) continue;
       const r = student.near, moving = b.moved / dt;
       r.x = b.x; r.z = b.z;
       r.vx = agent.moving ? Math.sin(agent.heading) * moving : 0; r.vz = agent.moving ? Math.cos(agent.heading) * moving : 0;
@@ -364,6 +364,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     let thinking = 0, full = 0;
     for (const student of students) {
       const { agent } = student, away = student.simAway;
+      if (agent.flung) { student.owedThink = 0; agent.body.moved = 0; continue; } // in the air: their day waits for them
       // Far away or indoors: think less often, with the time carried over
       const every = agent.hidden ? sim.insideEvery : student.detail === 'full' ? (away < (settings.detail?.walk?.near ?? 45) ? sim.nearEvery : sim.midEvery) : away < (settings.detail?.walk?.far ?? 180) ? sim.farEvery : sim.beyondEvery;
       student.owedThink += dt;
