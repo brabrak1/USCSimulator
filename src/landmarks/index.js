@@ -18,6 +18,10 @@ import { buildAnnenbergSchool } from './annenberg-school.js';
 import { buildWaitePhillips } from './waite-phillips.js';
 import { buildLaw } from './law.js';
 import { buildIovineYoung } from './iovine-young.js';
+import { buildMcCarthyStructure } from './mccarthy-structure.js';
+import { buildStudentUnion } from './student-union.js';
+import { buildGerontology } from './gerontology.js';
+import { buildStonier } from './stonier.js';
 import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
@@ -91,6 +95,10 @@ export const LANDMARK_BUILDINGS = {
   'usc/WPH': buildWaitePhillips,
   'usc/LAW': buildLaw,
   'usc/IYH': buildIovineYoung,
+  'usc/PSX': buildMcCarthyStructure,
+  'usc/STU': buildStudentUnion,
+  'usc/GER': buildGerontology,
+  'usc/STO': buildStonier,
   'usc/RTH': buildTutorHall,
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,

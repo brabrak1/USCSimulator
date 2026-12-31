@@ -21,6 +21,7 @@ export const BRICKS = {
   hughesBrick: '#B4705C', // Hughes Electrical Engineering Center's pinkish-brown brick (by eye)
   sampleBrick: '#B07D69', // Sample Hall's and Ronald Tutor Hall's soft pinkish-brown brick mix (by eye)
   marksBrick: '#A9614E', // David X. Marks Tower's red-brown brick (by eye)
+  andrusBrick: '#D69E88', // Andrus Gerontology Center's tan-pink brick (by eye from sunlit photos)
 };
 
 export const PALETTE = {
