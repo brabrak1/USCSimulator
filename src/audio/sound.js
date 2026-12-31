@@ -1,10 +1,10 @@
 // The sounds of the campus: a soft breeze for as long as you explore, and footsteps (yours, the students' and
-// other players') on grass or paving, with a thud on landing from a jump or a fall. Brought over from Destroy UCLA.
+// other players') that change with the ground, with a thud on landing from a jump or a fall. Brought over from Destroy UCLA.
 // The files in public/sounds are made from code by that project's scripts/game-sounds.py, except welcome-song.m4a:
 // a recording (credits.js), looped on the opening screen until Explore campus is pressed.
 import { createMotors } from './motors.js'; // the scooter's whirr and the drone's hum
 
-const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft little pats (scripts/make-step-sounds.py)
+const COUNT = { 'step-concrete': 5, 'step-brick': 5, 'step-asphalt': 5, 'step-dirt': 5, 'step-leaves': 5, 'step-grass': 5, land: 2 }; // takes of each: soft little pats (scripts/make-step-sounds.py)
 // gain; near: meters within which it is at full level
 const MIX = { step: { gain: 0.3, near: 3 }, land: { gain: 0.4, near: 5 } };
 const AIR = 0.15; // the breeze's level: well under the footsteps
@@ -166,7 +166,10 @@ export function createSound({ surface }) {
       if (!f) feet.set(body, f = { n, fall: 0 });
       if (!motion.grounded) f.fall = Math.max(0, -motion.vy);
       else if (f.fall) {
-        if (f.fall > 3) play('land', MIX.land, body, Math.min(1.6, f.fall / 8), vary(0.05));
+        if (f.fall > 3) {
+          play('land', MIX.land, body, Math.min(1.6, f.fall / 8), vary(0.05));
+          play(`step-${surface(body)}`, MIX.step, body, 1, vary(0.08)); // and what it lands on
+        }
         f.fall = 0;
       } else if (n !== f.n && motion.moved) {
         steps++;
@@ -182,6 +185,7 @@ export function createSound({ surface }) {
     },
     // This body is not on foot (riding, flying): whatever its feet were doing is forgotten
     lift(body) { feet.delete(body); },
+    surface, // what is underfoot at { x, y, z } (ground-material.js)
     playSong, // the welcome song: false fades it out, true brings it back
     endSong, // the player is on campus: it is let go for good
     // All sound off or on (the opening screen, and the Settings part of the help panel: ui/hud.js)

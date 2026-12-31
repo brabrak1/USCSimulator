@@ -43,6 +43,7 @@ import { createGuestStore } from './net/identity.js';
 import { resolveAppearance } from './character/appearance.js';
 import { MODE } from './net/protocol.js';
 import { createSound } from './audio/sound.js';
+import { groundMaterial } from './ground-material.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -371,8 +372,8 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
 }) : null;
 
 // ---------- sound (src/audio/sound.js) ----------
-// The breeze, and everyone's footsteps. On grass: real lawn, with the feet on the ground rather than on something over it
-const sound = createSound({ surface: ({ x, y, z }) => (Math.abs(y) < 0.35 && campus?.grass?.onLawn(x, z) ? 'grass' : 'path') });
+// The breeze, and everyone's footsteps. What is underfoot: ground-material.js
+const sound = createSound({ surface: (feet) => groundMaterial(campus, feet) });
 hud.setSound(!sound.muted); // as it was left last time
 intro.setSound(!sound.muted);
 function updateSound(dt) {
