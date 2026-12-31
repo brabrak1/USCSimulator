@@ -17,7 +17,12 @@
 //   * the northwest stair (as the others), the stairs' exact steps;
 //   * the south face's west part, the east ground floor behind the bleachers, the
 //     west storefronts, every door's look, the awning's height and depth;
-//   * the white panels at E 258.3 and 299.1 (by symmetry); all colors.
+//   * the white panels at E 258.3 and 299.1 (by symmetry); all colors;
+//   * the west canopies' sizes, posts and exact places (perspective estimates from
+//     two photographs), and that there are three, one per surveyed door.
+// The canopies stand for OpenStreetMap's "Mail Stop and Card Services"
+// (way/540931883): the photographs show no separate building there. Their small
+// white lettering cannot be read and is left out.
 // Left out: parked cars, bleachers and stadium fence, the gate beside the
 // southwest corner, hedges along the street, pipes. All doors and gates are shut.
 import { Builder, rectangle } from './kit.js';
@@ -135,6 +140,12 @@ const TRELLISES = [256.4, 266.6, 276.0, 299.9, 308.8]; // south face
 const IVY_SHAPE = [[GROUND, 0.9, 0.75, 0.2], [0.9, 2.4, 0.95, 0.26], [2.4, 4.6, 1.05, 0.3], [4.6, 6.5, 1.0, 0.27], [6.5, 7.1, 0.9, 0.3], [7.1, 7.4, 0.7, 0.2]]; // y0, y1, half width, depth
 const VINE = [[-0.7, 0.25, 3.2, 5.0], [0.2, 0.4, 5.6, 7.3], [0.6, 0.18, 2.0, 3.4], [-0.35, 0.25, 6.5, 7.2]]; // middle, half width, y0, y1
 const AWNING = { t0: 114.8, t1: 145.2, out: 1.2, y0: 3.1, front: 3.3, top: 3.5 };
+// The black canopies over the west doors: shallow barrel vaults running out from
+// the wall. out: their front (E 231.2); post: the posts' middle (E 231.3); d: the wall behind.
+const CANOPY = { out: 3.5, y0: 2.6, top: 3.4, strips: 8, post: 3.4, width: 0.08 };
+const CANOPIES = [{ t0: 111.0, t1: 113.6, d: -PROUD }, { t0: 119.4, t1: 122.8, d: 0 }, { t0: 125.3, t1: 128.7, d: 0 }];
+const POSTS = CANOPIES.flatMap(({ t0, t1 }) => [[t0, t0 + CANOPY.width], [t1 - CANOPY.width, t1]])
+  .map(([a, c]) => [a, c, -CANOPY.post - CANOPY.width / 2, -CANOPY.post + CANOPY.width / 2]); // t0, t1, d0, d1 on the west face
 
 // ---------- helpers ----------
 const BOX_SIDES = { N: 'right', S: 'left', E: 'front', W: 'back', T: 'top' };
@@ -434,6 +445,27 @@ function awning(b) {
   for (const [t, way] of [[t0, -1], [t1, 1]]) b.quad(RED, [t, y0, z0], [t, y0, z1], [t, front, z1], [t, top, z0], [way, 0, 0]);
 }
 
+// The vaults with their closed fronts, each seen from outside and from below
+function canopies(b) {
+  const { out, y0, top, strips } = CANOPY, rise = top - y0, z0 = WEST_Z - out;
+  for (const { t0, t1, d } of CANOPIES) {
+    const mid = (t0 + t1) / 2, half = (t1 - t0) / 2, z1 = WEST_Z + d;
+    const r = (half * half + rise * rise) / (2 * rise), sweep = Math.asin(half / r);
+    const arc = Array.from({ length: strips + 1 }, (_, i) => {
+      const a = sweep * ((2 * i) / strips - 1);
+      return [mid + r * Math.sin(a), top - r + r * Math.cos(a)];
+    });
+    for (let i = 0; i < strips; i++) {
+      const [s0, h0] = arc[i], [s1, h1] = arc[i + 1];
+      for (const way of [1, -1]) {
+        b.quad(IRON, [s0, h0, z0], [s1, h1, z0], [s1, h1, z1], [s0, h0, z1], [way * (h0 - h1), way * (s1 - s0), 0]);
+        b.tri(IRON, [mid, y0, z0], [s0, h0, z0], [s1, h1, z0], [0, 0, -way]);
+      }
+    }
+  }
+  for (const [a, c, d0, d1] of POSTS) on(b, IRON, WEST, a, c, GROUND, y0, d0, d1, 'oilhT');
+}
+
 // ---------- walking ----------
 // The outline on the ground, with the three vehicle recesses cut out of it
 const vehicle = (name) => VEHICLES.find((o) => o.name === name);
@@ -464,6 +496,8 @@ function solids(b) {
     ...CORNERS.map((c) => ringSolid(b, stairRing(c), -Infinity, TOWER)),
     ...plantRings().map((ring) => ringSolid(b, ring, -Infinity, PLANT.top)),
     onFace(EAST, AWNING.t0, AWNING.t1, -AWNING.out, 0, AWNING.y0, AWNING.top),
+    ...CANOPIES.map((o) => onFace(WEST, o.t0, o.t1, -CANOPY.out, o.d, CANOPY.y0, CANOPY.top)),
+    ...POSTS.map((r) => onFace(WEST, ...r, -Infinity, CANOPY.y0)),
     // Above the ramps' low ends: the flat deck, the slopes in steps, and what stands on them
     ...FLAT_ROOF.map((r) => box(r, RAMP_LOW, ROOF)),
     ...RAMPS.flatMap(rampSlices).map((s) => box([s.x0, s.x1, s.z0, s.z1], RAMP_LOW, s.y)),
@@ -487,8 +521,7 @@ function passages(b) {
       return [go(`${o.name} vehicle bay`, p(-1.5), p(3.8), 'open'), go(`${o.name} vehicle bay, back wall`, p(3.8), p(6.4), 'blocked')];
     }),
     ...CORNERS.map((c) => go(`${c.name} stair gate`, cornerPoint(c, 2.5, c.depth + 1), cornerPoint(c, 2.5, 1), 'blocked')),
-    // The doors at N 121.1 and 127.0 stand behind the Card Services building
-    ...DOORS.filter((o) => !(o.f === WEST && o.t > 118)).map((o) => go(`door at ${o.t}`, facePoint(o.f, o.t, -1.3), facePoint(o.f, o.t, 1.3), 'blocked')),
+    ...DOORS.map((o) => go(`door at ${o.t}`, facePoint(o.f, o.t, -1.3), facePoint(o.f, o.t, 1.3), 'blocked')),
   ];
 }
 
@@ -505,6 +538,7 @@ export function buildMcCarthyStructure({ layers, index }) {
   roof(b);
   plants(b);
   awning(b);
+  canopies(b);
 
   const scene = (points) => points.map(([x, z]) => b.toScene(x, z));
   const outline = scene(OUTLINE), stairs = CORNERS.map((c) => scene(stairRing(c)));
@@ -512,6 +546,7 @@ export function buildMcCarthyStructure({ layers, index }) {
   const covered = [
     ...bays.map((ring) => ({ height: HEAD, ring })),
     { height: AWNING.y0, ring: scene(faceRing(EAST, AWNING.t0, AWNING.t1, -AWNING.out, 0)) },
+    ...CANOPIES.map((o) => ({ height: CANOPY.y0, ring: scene(faceRing(WEST, o.t0, o.t1, -CANOPY.out, o.d)) })),
   ];
   return {
     height: TOWER,

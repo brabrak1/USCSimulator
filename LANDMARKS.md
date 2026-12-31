@@ -29,7 +29,10 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
-| McCarthy Way Structure | `usc/PSX` | `src/landmarks/mccarthy-structure.js` | Built; everything inside, the vehicle recesses' depth, the roof's low walls and west light poles, the northwest stair, the south face's west part, the east ground floor, the west storefronts, the awning's size and all doors' looks are guesses; parked cars, bleachers and street hedges left out |
+| McCarthy Way Structure | `usc/PSX` | `src/landmarks/mccarthy-structure.js` | Built; also draws the three west entrance canopies that stand for `way/540931883` (absorbed); everything inside, the vehicle recesses' depth, the roof's low walls and west light poles, the northwest stair, the south face's west part, the east ground floor, the west storefronts, the awning's size, the canopies' sizes, posts and exact places, and all doors' looks are guesses; parked cars, bleachers and street hedges left out |
+| Pertusati University Bookstore | `usc/BKS` | `src/landmarks/bookstore.js` | Built; the east tower's height, the west side south of the west tower, the east side south of the east tower, the terrace south of its balustrade and its south rail, the roof, the glazing bars and the canopy's size are guesses; planters, the bench, the clearance sign and the side doors are left out |
+| Hedco Neurosciences Building | `usc/HNB` | `src/landmarks/hedco-neurosciences.js` | Built from five photo directions; the depth of the window bands, flutes and recesses, the south tower's full height, the open gap behind the west tower, the towers' plain side crowns, the penthouse's walls and all doors' looks are guesses; the low brick walls, ramps and rails before the entrances are left out |
+| Olin Hall of Engineering | `usc/OHE` | `src/landmarks/olin-hall.js` | Built; the east slab's east face and south end, the west slab's gallery depth, the fins' thickness, the gallery posts, the south block's west and north walls, the core's other faces, the bridges' depth, the canopies' far edges and all door sizes are guesses; entrance steps, ramps and low walls left out |
 | Gwynn Wilson Student Union | `usc/STU` | `src/landmarks/student-union.js` | Built; the court's walls, the middle of the south wall's upper floors, the northwest pavilion's upper north face, the east steps and doors, the full wording over the portal, the chimneys' depth and flue tops and the roof stubs are guesses; the north areaway and the small structures in the court are left out |
 | Ethel Percy Andrus Gerontology Center | `usc/GER` | `src/landmarks/gerontology.js` | Built, with a walkable arcade, breezeway and court; the court's upper walls and rim, the ceilings over the walks, the back walls in unseen bays, door looks, the wells and the roof boxes' walls are guesses; the east steps, hedges and paving pattern are left out |
 | Stonier Hall | `usc/STO` | `src/landmarks/stonier.js` | Built; the north court, the north ends, most of the west wall, the tiled edge over the link, the link's windows and main door, the south court's window count, the downpipes' places and the stair's side walls are guesses; rooftop equipment, the carved lettering and the sunken basement door are left out |
@@ -3056,13 +3059,17 @@ unused fallback.
 
 ## McCarthy Way Structure (`mccarthy-structure.js`)
 
-Replaces the automatic facade of `usc/PSX`. The facade profile stays as an
-unused fallback.
+Replaces the automatic facade of `usc/PSX`. It also absorbs `way/540931883`,
+"Mail Stop and Card Services" (`LANDMARK_ABSORBED`): the photographs show
+entrance canopies on the garage's west face and no separate building. That name
+is no longer announced as a place. Both facade profiles stay as unused
+fallbacks.
 
 - **Sources:** USC's footprint and entrance points; LiDAR roof heights; ten
   street photographs (`reference/building-photos/usc-PSX/`); an aerial
-  photograph (`reference/building-photos/aerial-batch9-PSX.png`). The full spec
-  is `reference/building-specs/usc-PSX.json`.
+  photograph (`reference/building-photos/aerial-batch9-PSX.png`). For the west
+  canopies, two views in `reference/building-photos/way-540931883/`. The full
+  specs are `reference/building-specs/usc-PSX.json` and `way-540931883.json`.
 - **Measured:** the outline, 92.9 x 77.6 m on the campus grid, with its corner
   notches, stair fins and proud brick bays; the roof deck (8.55 m); the ramps'
   low ends (5.75 m); the doors' places.
@@ -3083,11 +3090,122 @@ unused fallback.
   side. The awning meets the wall at 3.5 m, on brick. The southern roof piers and
   poles share one place, N 112.2.
 - **Left out:** parked cars, the bleachers and stadium fence, the gate beside the
+- **Guesses, the west canopies:** three black barrel vaults, one per surveyed
+  door (N 112.3, 121.1 and 127.0); the two northern ones may be one longer
+  canopy. Widths (2.6, 3.4 and 3.4 m), depth (3.4-3.5 m), springing (2.6 m),
+  crown (3.4 m) and the two thin posts at each front are perspective estimates.
+  Their small white lettering cannot be read and is left out.
   southwest corner, hedges along the street, pipes, and a possible fourth
   vehicle opening at the south face's west end.
 - **Walking:** the three vehicle recesses are open; what is above them blocks
-  only from 2.35 m up. The outer part of each corner notch is open ground. The
-  stairs are gated, and the decks cannot be reached.
+  only from 2.35 m up. The outer part of each corner notch is open ground, and
+  so is the ground under the west canopies. The stairs are gated, and the decks
+  cannot be reached.
+
+## Olin Hall of Engineering (`olin-hall.js`)
+
+Replaces the automatic facade of `usc/OHE`, which drew all five masses 18.3 m
+high with windows on every side.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the east, north, west and south
+  (`reference/building-photos/usc-OHE/`, and some taken for Biegler Hall, Tutor
+  Hall and Hedco). No aerial was found. The full spec is
+  `reference/building-specs/usc-OHE.json`.
+- **Measured:** the outlines of the two slabs, the two low blocks and the core;
+  their roofs (19.7, 5.3 and 23.6 m); the doors' places; the south block's two
+  door recesses.
+- **Read off the photographs:** floor levels 3.6 m apart from 5.3 m (0.3 m); 24
+  bays of fins on each long side (give or take one); the east slab's open
+  galleries (outer face to 0.4 m) and the west slab's west fins (0.5 m); the
+  north block's 15 panes, the fascias and the canopies' heights (0.3 m); the
+  core's glazed south face with railed bridges either side.
+- **Guesses:** the east slab's whole east face (copied from the west slab's west
+  face) and its south end; the west slab's gallery depth (copied from the east
+  slab's); the thickness of fins and floor edges, their chamfers and the gallery
+  fins' 0.6 m depth; the posts under every fourth fin; the rails' bars; the slab
+  windows' bars, lintels and ground-floor heights; the south block's west and
+  north walls and its recesses' 3.4 m heads and pale linings; the core's plain
+  brick faces; the bridges' depth; the canopies' far edges; every door's size and
+  look; all colors.
+- **Changed to fit:** the fins stand 1.63 m apart, so that the end ones finish
+  flush with the slabs. The galleries and fin grids reach up to 2.9 m beyond
+  USC's outline. The west bridge ends with its slab, 0.32 m short of the core's
+  north face.
+- **Walking:** the court, the walks under the galleries, the gaps either side of
+  the core, the ground under both canopies and the south block's recesses are
+  open. All doors are shut. The bays between the outer fins at ground level are
+  closed at the fins' face.
+- **Left out:** the steps, ramps and low walls at the entrances (the court is
+  probably raised about 0.9 m, but its extent is unknown, so the ground is flat);
+  the unreadable lettering on the north block's west wall; roof equipment.
+
+## Hedco Neurosciences Building (`hedco-neurosciences.js`)
+
+Replaces the automatic facade of `usc/HNB`, which drew everything 26.3 m tall.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the north, northeast, southeast, south and west. The full
+  spec is `reference/building-specs/usc-HNB.json`.
+- **Measured:** the outlines of the ground floor and the four towers; the roofs
+  of the body (22 m), the towers (26.2 m) and the penthouse (26.1 m); the seven
+  doors' places.
+- **Read off the photographs, about 0.3 m:** four window bands 4.1 m apart, the
+  lowest sill at 5.85 m; the ground floor's glass (0.4 to 3.3 m) and the
+  overhang's edge (3.9 m); the flutes (5.6 to 20.8 m), the plain band above them
+  and the crown grooves from 22 m; the lower recesses' tops (4.4 m); the lettering.
+- **Guesses:** the set-back of the window bands (0.6 m); the depth of the flutes,
+  recesses and grooves (0.4 m) and the slopes of their sills and heads; the
+  recesses' foot (0.5 m); the south tower's full height, because LiDAR puts most
+  of it at 22 m and a photograph shows it as tall as the others; the open gap
+  behind the west tower; the plain crowns on the towers' side faces; the brick
+  piers at the ground floor's corners; the penthouse's brick walls; the copings;
+  all doors' sizes and looks; how the glass is divided; all colors.
+- **Unseen sides:** the roof and penthouse, the tower faces toward the body, the
+  inside of the gap, part of the west-southwest face's ground floor.
+- **Changed to fit:** the floors above run up to 1.5 m into the towers, which
+  closes the window bands against them; the ground outline's corners move by up
+  to 5 cm; the east tower's outer face has only a recess head above its door,
+  like the west tower's, because the surveyed door stands where a full recess
+  would be.
+- **Walking:** the four entrance notches and the gap behind the west tower are
+  open under a ceiling at 3.9 m. The ground is flat and all doors are shut.
+- **Left out:** the low brick walls, ramps and rails before the entrances (sizes
+  unknown), planting and lamps.
+
+## Pertusati University Bookstore (`bookstore.js`)
+
+Replaces the automatic facade of `usc/BKS`, which stays as an unused fallback.
+
+- **Sources:** USC's footprint, which draws the four front piers, and its entrance
+  points; LiDAR roof heights; street photographs from the north, northeast and
+  south (`reference/building-photos/usc-BKS/`), and others taken for the Tutor
+  Center and HSH. The full spec is `reference/building-specs/usc-BKS.json`.
+- **Measured:** the ground floor, the piers, both north doors, the main roof
+  (20.9 m) and the west tower's top (24.2 m).
+- **Read off the photographs, about 1 m in plan and 0.5 m in height:** the second
+  floor (5.8 to 10.8 m) and the upper block standing out over it; the pale band and
+  two rows of small arches; the upright bricks at the foot of each brick volume;
+  the terrace (1.8 m), its ten steps with a red landing, the sloping wall, the side
+  stair and the balustrade; the lettering; the dock's 4.06 m clearance.
+- **Guesses:** the east tower as tall as the west one (LiDAR says 20.9 m for that
+  piece, but photographs show it above the roof); where brick gives way to glass on
+  the second floor's east side; the ground floor's glazing south to the east tower;
+  the length of the glazed corner on the west; all glazing bars; the canopy's size;
+  the handrails' places; the flat, bare roof; the dock's inner walls; all colors.
+- **Unseen sides:** the west wall south of the west tower, the southwest corner, the
+  east wall south of the east tower, the terrace south of its balustrade, the roof.
+  The walls are plain brick there.
+- **Changed to fit:** south of the towers the lower brick is as wide as the upper
+  block and runs on to the east tower. The terrace ends at the Tutor Center's west
+  walls as `tutor.js` draws them, and its south rail stands against the east tower.
+- **Walking:** the broad steps and the side stair climb to the terrace, which runs
+  behind the piers and back between the bookstore and the Tutor Center. It closes
+  the old way through that gap: its south end has a rail and a 1.8 m drop. The dock
+  is open at ground level. The steps' handrails do not block. All doors are shut.
+- **Left out:** the planters and bench, the dock's clearance sign, the doors at
+  USC's other entrance points, the Tutor Center's door onto the terrace, and
+  whatever is behind the sloping wall (it carries a wheelchair sign).
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 
