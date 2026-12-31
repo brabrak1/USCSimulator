@@ -102,6 +102,7 @@ import { buildColiseum } from './coliseum.js';
 import { SUNKEN_SITES } from './sunken.js';
 import { buildBmo } from './bmo.js';
 import { PERGOLA_SITES } from './pergola.js';
+import { buildEverybodysKitchen } from './everybodys-kitchen.js';
 import { PHILLIPS_ARCADE_SITES } from './phillips-arcade.js';
 import { GARDEN_SCULPTURE_SITES } from './garden-sculptures.js';
 
@@ -117,6 +118,7 @@ export const LANDMARK_BUILDINGS = {
   'usc/BSR': buildBirnkrant,
   'usc/LVL': buildLeavey,
   'usc/EVK': buildNewNorth,
+  'usc/EVK/dining': buildEverybodysKitchen,
   'usc/JFF': buildFertitta,
   'usc/ALM': buildAlumniHouse,
   'usc/VPD': buildDauterive,

@@ -8,13 +8,14 @@
 //     at the roof, a thin hood with a bowed front edge. The upper floors stand
 //     just behind the columns; the ground floor is set back, which leaves a
 //     covered walk along each side. The front (west, facing Leavey Library)
-//     has a glazed lobby; the back (east) a low service block;
+//     has a glazed lobby; at the back (east) stands the dining hall, a
+//     building of its own (everybodys-kitchen.js);
 //   * each end has a narrower, slightly taller stair tower of blank pebbled
 //     tan-grey panels with pale edges, banded at every floor, with a strip of
 //     glass on its sides.
 // Estimated: how far the hoods project (by eye from one wide-angle photo), the
 // exact plane of the upper walls (from the columns), the letter sizes. No photo
-// shows the service block or the back's ground floor, so both are plain.
+// shows the back's ground floor, so it is plain.
 import { Builder } from './kit.js';
 import { wall, stripes } from './kit-walls.js';
 import { CAMPUS_GRID } from './campus-grid.js';
@@ -26,7 +27,7 @@ const HIGH = { z0: 203.0, z1: 214.6 }; // the walls above it, just behind the co
 const ROOF = 23.6;
 const TOWER = { z0: 205.4, z1: 212.2, top: 25.0, ends: [[192.8, 197.8], [253.0, 258.0]] };
 const PENTHOUSE = { x0: 218.0, x1: 229.5, z0: 204.6, z1: 210.0, top: 29.3 };
-const SERVICE = { x0: 215.3, x1: 235.6, step: 236.6, z1: 245.0, high: 4.5, low: 3.3 }; // the low block behind (survey)
+const SERVICE = { x0: 215.3, x1: 235.6, high: 4.5 }; // where the dining hall (everybodys-kitchen.js) meets the back, and its height
 const GROUND = 3.2, FLOOR = 2.55, LEVELS = 8;
 const BAYS = 14, BAY = (SLAB.x1 - SLAB.x0) / BAYS; // USC's footprint outlines 13 of the columns, 3.95 m apart
 const COLUMN = { half: 0.23, depth: 0.5 };
@@ -39,7 +40,7 @@ const PANEL = 'birnkrantPanel';
 const floorY = (i) => GROUND + i * FLOOR;
 
 // The columns of one long side: their edges in x, and the height they start
-// from. Those at the back that meet the service block stand on top of it.
+// from. Those at the back that meet the dining hall stand on top of it.
 function columns(front) {
   return Array.from({ length: BAYS + 1 }, (_, i) => {
     const line = SLAB.x0 + i * BAY;
@@ -92,7 +93,7 @@ function longSide(b, front) {
     plan.push([x1, high]);
     for (let level = 0; level <= LEVELS; level++) {
       const y = floorY(level);
-      if (!front && y < SERVICE.high && x0 > SERVICE.x0 && x1 < SERVICE.x1) continue; // buried in the service block
+      if (!front && y < SERVICE.high && x0 > SERVICE.x0 && x1 < SERVICE.x1) continue; // buried in the dining hall
       b.prism('white', plan, y - HOOD.thick, y);
       b.flat('white', plan, y - HOOD.thick, -1);
     }
@@ -136,16 +137,12 @@ export function buildBirnkrant({ layers, index }) {
     b.flat('gravel', [[x0, TOWER.z1], [x1, TOWER.z1], [x1, TOWER.z0], [x0, TOWER.z0]], TOWER.top);
   }
 
-  // The low service block behind (survey: 4.5 m, and 3.3 m at its far end)
-  b.box('stone', SERVICE.x0, SERVICE.x1, 0, SERVICE.high, LOW.z1, SERVICE.step, { skip: 'back', topLayer: 'gravel' });
-  b.box('stone', SERVICE.x0, SERVICE.x1, 0, SERVICE.low, SERVICE.step, SERVICE.z1, { skip: 'back', topLayer: 'gravel' });
   const ring = (x0, x1, z0, z1) => boxSolid(b, x0, x1, z0, z1);
   return {
     height: PENTHOUSE.top,
     collision: collision(b),
-    // Where no surveyed tree may stand or reach through: the service block, then under both rows of hoods
+    // Where no surveyed tree may stand or reach through: under both rows of hoods
     roofs: [
-      { height: 0.1, ring: ring(SERVICE.x0, SERVICE.x1, LOW.z1, SERVICE.z1) },
       { height: SOFFIT, ring: ring(SLAB.x0, SLAB.x1, HIGH.z0 - HOOD.middle, LOW.z0) },
       { height: SOFFIT, ring: ring(SLAB.x0, SLAB.x1, LOW.z1, BACK) },
     ],
@@ -163,13 +160,12 @@ function collision(b) {
     boxSolid(b, x0, x1, LOW.z0, LOW.z1, -Infinity, ROOF), // the slab, its lobby glass and back wall
     boxSolid(b, x0, x1, HIGH.z0 - HOOD.middle, LOW.z0, SOFFIT, ROOF), // overhang and hoods
     boxSolid(b, x0, SERVICE.x0, LOW.z1, BACK, SOFFIT, ROOF), boxSolid(b, SERVICE.x1, x1, LOW.z1, BACK, SOFFIT, ROOF),
-    boxSolid(b, SERVICE.x0, SERVICE.x1, LOW.z1, BACK, -Infinity, ROOF), // the back's middle, down through the service block
+    boxSolid(b, SERVICE.x0, SERVICE.x1, LOW.z1, BACK, -Infinity, ROOF), // the back's middle, down through the dining hall
     boxSolid(b, PENTHOUSE.x0, PENTHOUSE.x1, PENTHOUSE.z0, PENTHOUSE.z1, ROOF, PENTHOUSE.top),
-    boxSolid(b, SERVICE.x0, SERVICE.x1, BACK, SERVICE.step, -Infinity, SERVICE.high), boxSolid(b, SERVICE.x0, SERVICE.x1, SERVICE.step, SERVICE.z1, -Infinity, SERVICE.low), // service block
   ];
   for (const front of [true, false]) {
     const near = front ? HIGH.z0 : HIGH.z1, far = near + (front ? -COLUMN.depth : COLUMN.depth);
-    // Above the hoods' underside, and on the service block, a column is inside the overhang's solid
+    // Above the hoods' underside, and on the dining hall, a column is inside the overhang's solid
     for (const c of columns(front)) if (c.y === 0) solids.push(boxSolid(b, c.x0, c.x1, near, far, -Infinity, SOFFIT));
   }
   for (const [a, c] of TOWER.ends) solids.push(boxSolid(b, a, c, TOWER.z0, TOWER.z1, -Infinity, TOWER.top));

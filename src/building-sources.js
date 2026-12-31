@@ -188,11 +188,12 @@ export async function loadBuildingRecords() {
 
   const overrides = overrideData.features
     .map((f, i) =>
-      makeRecord(`override/${f.properties.code ?? i}`, 'override', f, {
+      makeRecord(f.properties.id ?? `override/${f.properties.code ?? i}`, 'override', f, {
         code: f.properties.code,
         name: f.properties.name,
         height: positive(f.properties.height) ?? osmHeight(f.properties),
         remove: f.properties.remove === true, // an override can also just delete what's under it
+        beside: f.properties.beside === true, // ...or stand as a building of its own, replacing nothing
       })
     )
     .filter(Boolean);
@@ -236,8 +237,9 @@ export async function loadBuildingRecords() {
   }
 
   // Overrides replace anything they overlap, from either source
-  if (overrides.length) {
-    const survives = (building) => coverage(building, overrides).total < REPLACE_OVERLAP;
+  const replacing = overrides.filter((o) => !o.beside);
+  if (replacing.length) {
+    const survives = (building) => coverage(building, replacing).total < REPLACE_OVERLAP;
     osm = osm.filter(survives);
     usc = usc.filter(survives);
   }

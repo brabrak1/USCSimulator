@@ -32,7 +32,9 @@ function fit(id, kind, loose = false) {
     return { id: a.id, x: a.x, z: a.z, out: a.arrive, y: world.surfaces.heightAt(a.arrive[0], a.arrive[1], 2.5, 0) };
   });
   if (!rings.length || !doors.length) return { why: rings.length ? 'no verified door' : 'no outline' };
-  const covered = (x, z) => rings.reduce((odd, r) => odd !== inside(r, x, z), false);
+  // A building drawn beside this one, on part of its outline (Everybody's Kitchen on Birnkrant's), keeps its own ground
+  const taken = world.records.filter((r) => r.beside && r.id !== id).flatMap((r) => r.polygons.flat());
+  const covered = (x, z) => rings.reduce((odd, r) => odd !== inside(r, x, z), false) && !taken.some((r) => inside(r, x, z) || toEdge([r], x, z) < INSET);
   let edge = [0, 0]; for (const r of rings) r.forEach((a, i) => { const b = r[(i + 1) % r.length], l = Math.hypot(b.x - a.x, b.z - a.z); if (l > edge[0]) edge = [l, Math.atan2(b.x - a.x, b.z - a.z)]; }); // the direction of the longest wall
   let best = null;
   for (const quarter of [0, 1]) {

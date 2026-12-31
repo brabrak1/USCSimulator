@@ -17,6 +17,7 @@ never deployed); nothing from them is used as a texture.
 | Medicine Crow Center (DMC) | `usc/DMC` (its tower `way/442277391` is kept as it was) | `src/landmarks/dmc.js` | Built: wings, pavilion, roof, arch screens, deck, sunken garden. Tower unchanged |
 | Birnkrant Residence Hall | `usc/BSR` | `src/landmarks/birnkrant.js` | Built |
 | Leavey Library | `usc/LVL` | `src/landmarks/leavey.js` | Built; north and west walls from photographs, except the north wall's eastern third |
+| Everybody's Kitchen | `usc/EVK/dining` | `src/landmarks/everybodys-kitchen.js` | Built; south front and covered walk from photographs, the end wall and roof units estimated |
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front, its blank ends and the courtyard block's walls from photographs; link wing, lobby wing and the south wing's back are ordinary walls at surveyed heights |
 | Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
 | Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; south, west and north sides from photographs, east side a guess |
@@ -219,6 +220,23 @@ measuring photographs. Local numbers below are "campus grid" meters (see
   (`reference/mccarthy-quad/west-edge-vkc-wph-05.jpg`). *Guessed:* the number
   of rings and the color.
 
+### Everybody's Kitchen (`usc/EVK/dining`)
+
+- The dining hall between Birnkrant and New North
+  (`src/landmarks/everybodys-kitchen.js`). USC's records draw it inside
+  Birnkrant's outline, so its outline is ours: a feature in
+  `public/data/building-overrides.geojson` marked `beside`, which replaces
+  no other building. Its two surveyed doors (USC entrances 118 and 285, coded
+  BSR) are given to it in `src/door-owners.js`.
+- 4.5 m high, 3.3 m at the end toward Harris Hall (survey). Rooftop units,
+  the walk's roof and the red umbrellas are placed from the 2024 aerial photo.
+- The covered walk from McCarthy Way, the double doors and the glass beside
+  them follow USC Hospitality's 2025 photo; the pebbled panels and bowed hoods
+  a 2012 Daily Trojan photo of a patio.
+- Guessed: that this patio is the north one, the bays, the hoods' size and
+  number, the units' heights, the tables, all colors. No photo shows the end
+  wall. The street gate and fence are not drawn.
+
 ### Birnkrant Residence Hall (BSR)
 
 - Slab roof at 23.6 m, stair towers 25.0 m, penthouse 29.3 m (survey; USC's
@@ -241,8 +259,8 @@ measuring photographs. Local numbers below are "campus grid" meters (see
 - *Estimated:* how far the hoods project (1.5 m at the columns, 2.0 m at
   mid-bay, by eye from one wide-angle photo), the exact plane of the upper
   walls (from the columns), and the lettering's size.
-- The low block behind (4.5 m and 3.3 m, survey) is plain stone and the
-  back's ground floor a plain wall; no photo shows either.
+- The low block behind is Everybody's Kitchen, a building of its own (above).
+  The back's ground floor is a plain wall; no photo shows it.
 - Left out: the brackets under the hoods, the window bars, and the raised
   front walk with its steps, ramp and rails (it would change the height of
   the front doors).
@@ -1669,7 +1687,7 @@ which the collision check walks and the `?collision` overlay draws.
 | **Doheny (DML)** | Footprint, off the drawn walls by up to 2 m | Wings, center block, back range as drawn; the pavilion's recess open to its shut doors; the terrace wall 0.95 m above the terrace (jumpable from the terrace, 2.75 m from the street); balconies overhead |
 | **The Moon** | Solid west building | The carport under the street end open (2.5 m clear: a jump bumps its ceiling) |
 | **Leavey (LVL)** | Footprint | Piers, porch lintel overhead, planters 1.65 m, cheek walls, the terrace parapet 0.45 m above the terrace |
-| **Birnkrant (BSR)** | Footprint | Slab at its set-back ground walls, upper floors and hoods overhead (one solid each side from 2.98 m up), penthouse, service blocks, one solid for each column that reaches the ground, towers as drawn |
+| **Birnkrant (BSR)** | Footprint | Slab at its set-back ground walls, upper floors and hoods overhead (one solid each side from 2.98 m up), penthouse, one solid for each column that reaches the ground, towers as drawn; the dining hall behind has a record of its own |
 | **BMO Stadium, Rawlinson Stadium** | Footprints at full height | BMO to its canopy edge; Rawlinson's stand, end building, board, padded wall, fence (2 m, with pickets drawn), goals, arch and gates to their drawn heights |
 
 Remaining footprint stretches with nothing drawn are listed in SPEC.md
@@ -4834,8 +4852,8 @@ Press E at a door. `src/interiors/index.js` lists the buildings; `npm run check-
 - **The three dining halls** (`dining-village.js`, `dining-parkside.js`, `dining-evk.js`; furniture in `dining.js`). No floor
   plan was found. The outer walls follow USC's outlines; the look (roof, lamps, banners, windows, tables, counters, colors) is from
   photographs and videos. Guesses: every distance inside, how many tables there are (260, 221 and 150 seats), which food is
-  where, ceiling heights, and what is behind the counters. That Everybody's Kitchen is New North's low rear wing is a guess too.
-  The doors outside where these halls are entered are guesses. Each is a second interior of its building (`of` in `index.js`).
+  where, ceiling heights, and what is behind the counters. Everybody's Kitchen stands behind its own front doors, in its own building (see "Everybody's Kitchen"); its plan is still a guess.
+  The doors outside where the other two are entered are guesses, and each of those is a second interior of its building (`of` in `index.js`).
 - **Classroom buildings** (40, `src/interiors/generic.js`): one generic layout, a lobby and a hallway of classrooms, fitted
   into each building's outline at its verified doors. The layouts, room numbers and colors are guesses.
 - **Labs, offices, clinics and music buildings** (40, the same file): the same layout, its first two rooms classrooms and the rest what the

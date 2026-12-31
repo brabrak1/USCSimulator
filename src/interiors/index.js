@@ -21,7 +21,7 @@ import { ENTRANCES } from './entrances.js';
 export const OWN_DOORS = [
   // Built one by one, from plans and photographs
   { id: 'usc/EVK', doors: NEW_NORTH_DOORS, build: buildNewNorth },
-  { id: 'usc/EVK/dining', of: 'usc/EVK', doors: DINING_EVK_DOORS, build: buildDiningEvk },
+  { id: 'usc/EVK/dining', doors: DINING_EVK_DOORS, build: buildDiningEvk },
   { id: 'usc/ADM', doors: BOVARD_DOORS, build: buildBovard },
   { id: 'usc/TCC', doors: TUTOR_DOORS, build: buildTutor },
   { id: 'usc/DML', doors: DOHENY_DOORS, build: buildDoheny },

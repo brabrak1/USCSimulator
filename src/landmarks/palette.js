@@ -91,6 +91,8 @@ export const PALETTE = {
   clapboard: color('#F1F0EA'), // white painted wood siding (Widney Alumni House)
   slateRoof: color('#8A8E93'), // grey shingle roof
   trackRed: color('#B4503C'), // running track
+  canopyPost: color('#5F5A53'), // the dark grey-brown posts and rafters of the walk to Everybody's Kitchen (by eye)
+  canopyGlass: color('#A9C2BF'), // the pale sheets over the walk to Everybody's Kitchen (aerial photograph)
   canopy: color('#E7E1D3'), // pale roof slab (Bloom Football Performance Center)
   soffit: color('#E6D6B4'), // tan panelling under that roof
   palmTrunk: color('#8B6B4A'),

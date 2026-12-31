@@ -89,6 +89,12 @@ for (const [index, building] of BUILDINGS.entries()) {
   const rings = (record.polygons ?? []).flat().map((r) => r.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1] } : p)));
   const off = (p) => { let odd = false, near = Infinity; for (const r of rings) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) odd = !odd; const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1))); near = Math.min(near, Math.hypot(a.x + t * dx - p.x, a.z + t * dz - p.z)); }); return odd ? 0 : near; };
   if (rings.length) check('its rooms stand inside the building', corners.every((p) => off(p) < (building.id === 'usc/EVK' ? 2.5 : 0.4)), `${Math.max(...corners.map(off)).toFixed(1)} m out`);
+  const beside = outdoors.records.filter((r) => r.beside && r.id !== building.id).flatMap((r) => r.polygons.flat());
+  if (beside.length) {
+    const within = (r, p) => { let odd = false; r.forEach((a, i) => { const b = r[(i + 1) % r.length]; if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) odd = !odd; }); return odd; };
+    const grid = plan.layout.rooms.flatMap(({ rect: [x0, x1, z0, z1] }) => [0.1, 0.5, 0.9].flatMap((u) => [0.1, 0.5, 0.9].map((v) => plan.toScene(x0 + u * (x1 - x0), z0 + v * (z1 - z0)))));
+    check('its rooms stand clear of a building beside it', !grid.some((p) => beside.some((r) => within(r, p))));
+  }
   // The students' ways to their seats (ways.js)
   const ways = createWays(plan, world); runToEnd(ways.prepare());
   const lost = plan.seats.filter((seat) => !ways.toSeat(seat, 0));

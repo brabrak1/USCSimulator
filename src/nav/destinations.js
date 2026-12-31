@@ -8,6 +8,7 @@
 // outdoor arrival point; what happens after arrival is a later feature.
 import { pointInRing, distanceToRing } from '../vegetation/polygon-math.js';
 import { doorFront } from './approach.js';
+import { DOOR_OWNERS } from '../door-owners.js';
 
 // Doors USC's survey marks as not meant for arriving
 const NOT_FOR_ARRIVAL = new Set(['Emergency Exit', 'Exit Only', 'Authorized Personnel Only', 'Storage', 'Utility']);
@@ -35,13 +36,14 @@ export function categorize(record, curated = []) {
 // approach links to add to the network (as cuts into existing connections).
 export function buildAccessPoints({ entrances, records, outlines, project, finder, tester, overrides }) {
   const recordOf = new Map(records.filter((r) => r.code && !r.partOf).map((r) => [r.code, r]));
+  const recordById = new Map(records.map((r) => [r.id, r]));
   const ringsOf = new Map(outlines.map((o) => [o.id, o.rings]));
   const accessPoints = [], cuts = [];
   const sorted = [...entrances].sort((a, b) => Number(a.id.split('/').pop()) - Number(b.id.split('/').pop()));
 
   for (const feature of sorted) {
     const p = feature.properties, [lon, lat] = feature.geometry.coordinates, at = project(lon, lat);
-    const record = recordOf.get(p.code), fix = overrides[feature.id] ?? {};
+    const record = recordById.get(DOOR_OWNERS[feature.id]) ?? recordOf.get(p.code), fix = overrides[feature.id] ?? {};
     const ap = {
       id: feature.id, building: record ? record.id : null, code: p.code ?? null,
       x: r3(at.x), z: r3(at.z), level: p.level ?? null, note: p.note ?? null, wheelchair: p.wheelchair ?? null,

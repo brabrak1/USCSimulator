@@ -35,6 +35,43 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "usc/EVK/dining",
+    "beside": true,
+    "name": "Everybody's Kitchen",
+    "height": 4.5,
+    "note": "The dining hall behind Birnkrant. USC's records draw it as part of usc/BSR; outline from the survey and the 2024 aerial photograph. beside: it replaces nothing"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -118.2822838,
+       34.0213738
+      ],
+      [
+       -118.2821804,
+       34.0215359
+      ],
+      [
+       -118.2818906,
+       34.0214071
+      ],
+      [
+       -118.281994,
+       34.021245
+      ],
+      [
+       -118.2822838,
+       34.0213738
+      ]
+     ]
+    ]
+   }
   }
  ]
 }

@@ -1,5 +1,5 @@
-// Everybody's Kitchen (usc/EVK/dining), the dining hall behind New North. That it
-// fills the low rear wing is a guess: no source says so.
+// Everybody's Kitchen (usc/EVK/dining), the dining hall between Birnkrant and New
+// North (landmarks/everybodys-kitchen.js), entered at the end of its covered walk.
 //
 // What it is based on: photographs of it from 2012 to 2025 and a 2026 video.
 // The red petal lamps, the ceiling of deep beams with light hidden between
@@ -13,7 +13,8 @@
 // the entrance, the entrance desk's corner and the way to the dish return. The
 // mustard bench, the lattice and the pale divider are from older photographs.
 //
-// All numbers are campus-grid meters (landmarks/campus-grid.js). Coming in one
+// All numbers are meters of the hall's own (PLACE): the campus grid turned a quarter,
+// so that the doors stand where the building's south doors do. Coming in one
 // walks toward z+, with the salad bar at the x+ end and the grill at the x- end.
 import { createKit, finishPlan, insideDoors, outsideDoors, rect, STEEL, LIGHT } from './kit.js';
 import { createDining } from './dining.js';
@@ -21,11 +22,14 @@ import { PICTURES } from './textures.js';
 import { CAMPUS_GRID } from '../landmarks/campus-grid.js';
 
 const NAME = "Everybody's Kitchen";
-const DOORS = [{ x: 213.92, z: 245.02, in: [0, 1], out: 1.02 }];
+const DOORS = [{ x: 219.1, z: 245.02, in: [0, 1], out: 1.02 }];
+// The doors' middle is at campus-grid (215.3, 229.4); this hall's z+ is the grid's x+, and its x+ the grid's z-
+const TURN = { sin: Math.sin(CAMPUS_GRID.angle), cos: Math.cos(CAMPUS_GRID.angle), x: 215.3 - DOORS[0].z, z: 229.4 + DOORS[0].x };
+const PLACE = { x: TURN.x * TURN.cos + TURN.z * TURN.sin, z: -TURN.x * TURN.sin + TURN.z * TURN.cos, angle: CAMPUS_GRID.angle + Math.PI / 2 };
 const WORDS = ['SALAD', 'FRUIT', 'SOUP', 'KITCHEN'];
 
 const X0 = 212.05, X1 = 232.95, Z0 = 245.35, Z1 = 262.15; // the hall, between its walls
-const WEST = 207.7, DESK_Z = 248.6, GRILL = { z0: 248.75, z1: 256.2 }, DISH = { x1: 217.9, z0: 262.3, z1: 265.9 };
+const WEST = 207.7, DESK_Z = 248.6, GRILL = { z0: 248.75, z1: 256.2 }, DISH = { x1: 217.9, z0: 262.3, z1: 265.2 };
 const TOP = 3.7, SOFFIT = 3.05, LOW = 2.95; // the recess, the beams and the edges round it, the side rooms
 const RECESS = { x0: 213.4, x1: 229.9, z0: 247, z1: 260.6 };
 const BEAMS = [214.88, 216.82, 218.75, 220.68, 222.62, 224.55, 226.48, 228.42], BEAM_HALF = 0.45;
@@ -60,7 +64,7 @@ export function buildDiningEvk() {
     b.picture(PICTURES.exit, x, 2.965, z + nz * 0.03, 0, nz, 0.3, 0.15);
   };
   glazing(DOORS[0].x, Z0, 1, 1.9, { doors: true });
-  glazing(211, Z0, 1, 2); for (const x of [216.55, 219.1, 221.65, 224.2]) glazing(x, Z0, 1, 2.2);
+  glazing(211, Z0, 1, 2); glazing(213.92, Z0, 1, 1.9); for (const x of [216.55, 221.65, 224.2]) glazing(x, Z0, 1, 2.2);
   glazing(219.4, Z1, -1, 1.6); glazing(223.45, Z1, -1, 1.7); glazing(225.45, Z1, -1, 1.7);
   glazing(221.4, Z1, -1, 1.8, { doors: true });
   kit.shutDoor(230.9, Z1, 0, -1); d.sign(230.9, 1.6, Z1 - 0.02, 0, -1, 3, 0.55);
@@ -198,7 +202,7 @@ export function buildDiningEvk() {
   // ---------- tables ----------
   const along = { angle: Math.PI / 2, top: TABLE, base: STEEL, chairs: CHAIRS }; // running along x
   for (const z of [250.5, 254, 257]) for (const x of [220.2, 226.2]) d.longTable(x, z, { ...along, length: 4.6, seats: 7 });
-  for (const x of [218.55, 221.025, 223.5, 225.975, 228.45]) d.longTable(x, 247.5, { ...along, length: 1.25, seats: 2 });
+  for (const x of [223.5, 225.975, 228.45]) d.longTable(x, 247.5, { ...along, length: 1.25, seats: 2 });
   for (const x of [219.2, 224.55, 227.4]) d.roundTable(x, 260.02, { radius: 0.45, top: TABLE, base: STEEL, chairs: CHAIRS });
   for (const [z0, z1, seats] of [[254.9, 259.1, 6], [247.2, 250.6, 5]]) {
     d.highTable(215.9, (z0 + z1) / 2, { length: z1 - z0, width: 0.7, seats, top: BLACK, base: BLACK, stool: BLACK });
@@ -212,7 +216,7 @@ export function buildDiningEvk() {
   for (const x of [RACK.x0, RACK.x1 - 0.03]) for (const z of [RACK.z0, RACK.z1 - 0.03]) b.box('plain', x, x + 0.03, 0, 1.7, z, z + 0.03, STEEL, { under: false });
   for (const y of [0.25, 0.75, 1.25, 1.68]) { b.box('plain', RACK.x0, RACK.x1, y, y + 0.02, RACK.z0, RACK.z1, STEEL); if (y < 1.6) for (let i = 0; i < 3; i++) b.box('plain', RACK.x0 + 0.06 + i * 0.27, RACK.x0 + 0.29 + i * 0.27, y + 0.02, y + 0.3 + (i % 2) * 0.08, RACK.z0 + 0.08, RACK.z1 - 0.08, '#f0ede4', { under: false }); }
   b.blockBox(RACK.x0, RACK.x1, 0, 1.7, RACK.z0, RACK.z1);
-  d.queue([[215, 246], [215, 247.1]]); b.box('plain', 214.99, 215.01, 0.85, 0.92, 246.03, 247.07, '#2456a8');
+  d.queue([[217.6, 246.9], [217.6, 248]]); b.box('plain', 217.59, 217.61, 0.85, 0.92, 246.93, 247.97, '#2456a8');
   // A low divider by the back windows: a bench against a rippled panel, a pale streaked screen on top
   const D = { x0: 222.15, x: 222.6, x1: 222.85, z0: 259.1, z1: 260.9 };
   b.box('wood', D.x, D.x1, 0, 0.82, D.z0, D.z1, COPPER).box('wood', D.x - 0.03, D.x1 + 0.03, 0.82, 0.85, D.z0, D.z1, DARK_WOOD).box('wood', D.x0, D.x, 0, 0.4, D.z0, D.z1, COPPER).box('wood', D.x0 - 0.02, D.x, 0.4, 0.45, D.z0, D.z1, DARK_WOOD);
@@ -226,19 +230,19 @@ export function buildDiningEvk() {
   for (let i = 0; i < 5; i++) b.box('plain', 213.55 + i * 0.56, 213.99 + i * 0.56, 0.91, 1.02, DISH.z1 - 0.32, DISH.z1 - 0.08, i % 2 ? '#3f6f8f' : '#7c7f83', { under: false });
   b.box('plain', 217.1, 217.7, 0, 0.95, 262.5, 263.1, '#4a4d52', { solid: true }).box('plain', 217.25, 217.55, 0.95, 0.955, 262.65, 262.95, '#17181a', FLAT);
 
-  const door = [DOORS[0].x, 246.7], bar = [229.35, 252.25];
+  const door = [DOORS[0].x, 246.3], lane = [213.92, 246.2], bar = [229.35, 252.25];
   return finishPlan({
-    id: 'usc/EVK/dining', name: NAME, place: CAMPUS_GRID, kit, rooms: WORDS,
+    id: 'usc/EVK/dining', name: NAME, place: PLACE, kit, rooms: WORDS,
     zones: [[WEST - 0.1, X1 + 0.05, Z0 - 0.1, Z1 + 0.1], [X0 - 0.1, DISH.x1 + 0.1, Z1, DISH.z1 + 0.1]],
-    spots: insideDoors(CAMPUS_GRID, NAME, DOORS),
+    spots: insideDoors(PLACE, NAME, DOORS),
     layout: { rooms: [
       { name: 'Dining hall', rect: [X0, X1, Z0, Z1], y: 0 }, { name: 'Entrance desk', rect: [WEST, X0, Z0, DESK_Z], y: 0 },
       { name: 'Grill and pizza', rect: [WEST, X0 - 0.15, GRILL.z0, GRILL.z1], y: 0 }, { name: 'Dish return', rect: [X0, DISH.x1, DISH.z0, DISH.z1], y: 0 },
     ] },
     routes: [
-      { name: 'door to salad bar', points: [door, [213.92, 252.25], bar] },
-      { name: 'door to grill', points: [door, [213.92, 252.25], [211, 252.25], [211, 255]] },
-      { name: 'door to dish return', points: [door, [213.92, 254], [214.5, 256], [214.5, 260.9], [213.4, 261.6], [213.4, 264.5]] },
+      { name: 'door to salad bar', points: [door, lane, [213.92, 252.25], bar] },
+      { name: 'door to grill', points: [door, lane, [213.92, 252.25], [211, 252.25], [211, 255]] },
+      { name: 'door to dish return', points: [door, lane, [213.92, 254], [214.5, 256], [214.5, 260.9], [213.4, 261.6], [213.4, 264]] },
       { name: 'door to entrance desk', points: [door, [212.6, 245.87], [210.1, 245.87], [209.8, 247.2]] },
       { name: 'salad bar to drinks', points: [bar, [229.35, 258.6], [231.4, 259.6]] },
       { name: 'salad bar to waffles', points: [bar, [229.75, 249], [231.4, 248]] },
@@ -248,4 +252,4 @@ export function buildDiningEvk() {
 }
 
 // The door from outside: known without building anything indoors
-export const DINING_EVK_DOORS = outsideDoors(CAMPUS_GRID, NAME, DOORS);
+export const DINING_EVK_DOORS = outsideDoors(PLACE, NAME, DOORS);

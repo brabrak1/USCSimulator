@@ -4,6 +4,7 @@
 export const ENTRANCES = {
   "usc/EVK": [
     {"id":"usc/BuildingEntrance/117","at":[361.73,-29.08,0,2.65],"door":2,"to":[318.74,-55.25]},
+    {"id":"usc/BuildingEntrance/288","at":[312.58,-69.3,0,-0.48],"door":0,"to":[312.21,-58.73]},
     {"id":"usc/BuildingEntrance/1694","at":[389.99,-82.47,0,-0.48],"door":2,"to":[318.74,-55.25]},
     {"id":"usc/BuildingEntrance/1695","at":[361.8,-83.35,0,2.65],"door":2,"to":[318.74,-55.25]},
     {"id":"usc/BuildingEntrance/1696","at":[389.14,-64.21,0,2.68],"door":2,"to":[318.74,-55.25]},
@@ -17,7 +18,7 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/1704","at":[341.73,-73.96,0,2.66],"door":2,"to":[318.74,-55.25]},
   ],
   "usc/EVK/dining": [
-    {"id":"usc/BuildingEntrance/288","at":[312.58,-69.3,0,-0.48],"door":0,"to":[318.06,-72.97]},
+    {"id":"usc/BuildingEntrance/285","at":[313.61,-100.75,0,-0.49],"door":0,"to":[304.34,-83.42]},
   ],
   "usc/ADM": [
     {"id":"usc/BuildingEntrance/101","at":[-5.7,-24.53,0,-2.06],"door":0,"to":[-2.68,-38.74]},
@@ -641,18 +642,15 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/2177","at":[-14.92,48.49,0.8,-2.06],"door":3,"to":[-42.47,29.13]},
   ],
   "usc/BSR": [
-    {"id":"usc/BuildingEntrance/118","at":[303.39,-81.49,0,2.65],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/208","at":[274.17,-80.48,0,-2.06],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/285","at":[313.61,-100.75,0,-0.49],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/294","at":[293.14,-116.11,0,-2.06],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1683","at":[300.9,-129.62,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1684","at":[307.66,-124.65,0,-2.06],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1685","at":[306.45,-121.31,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1687","at":[301.03,-111.13,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1688","at":[302.3,-106.77,0,-0.49],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1689","at":[283.94,-79.05,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1690","at":[287.43,-85.61,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1691","at":[288.45,-87.51,0,1.08],"door":0,"to":[284.96,-97]},
+    {"id":"usc/BuildingEntrance/208","at":[274.17,-80.48,0,-2.06],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1075","at":[283.4,-97.82,0,-2.06],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1683","at":[300.9,-129.62,0,1.08],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1684","at":[307.66,-124.65,0,-2.06],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1685","at":[306.45,-121.31,0,1.08],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1687","at":[301.03,-111.13,0,1.08],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1689","at":[283.94,-79.05,0,1.08],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1690","at":[287.43,-85.61,0,1.08],"door":0,"to":[294.66,-115.31]},
+    {"id":"usc/BuildingEntrance/1691","at":[288.45,-87.51,0,1.08],"door":0,"to":[294.66,-115.31]},
   ],
   "usc/DMT": [
     {"id":"usc/BuildingEntrance/112","at":[323.69,108.79,0,2.65],"door":0,"to":[311.71,92.58]},

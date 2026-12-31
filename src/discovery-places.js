@@ -4,6 +4,7 @@
 // The hand-edited part is below: better names, areas, and places to skip.
 import { project } from './projection.js';
 import { LANDMARK_BUILDINGS } from './landmarks/index.js';
+import { DOOR_OWNERS } from './door-owners.js';
 
 // Better names than the records carry, by USC code
 const NAMES = {
@@ -62,7 +63,7 @@ export function buildPlaces({ buildingList, outlines, entrances, mapFiles }) {
   const places = [];
   const doors = new Map();
   for (const feature of entrances) {
-    const { code } = feature.properties;
+    const code = DOOR_OWNERS[feature.id] ?? feature.properties.code;
     if (!code) continue;
     if (!doors.has(code)) doors.set(code, []);
     doors.get(code).push(project(...feature.geometry.coordinates));
@@ -71,7 +72,7 @@ export function buildPlaces({ buildingList, outlines, entrances, mapFiles }) {
   for (const b of buildingList) {
     const name = NAMES_BY_ID[b.id] ?? (b.name ? NAMES[b.code] ?? tidy(b.name) : null);
     if (!name || b.partOf || (b.code && SKIP.has(b.code)) || !rings.has(b.id)) continue;
-    const points = [...(doors.get(b.code) ?? [])];
+    const points = [...(doors.get(b.code) ?? doors.get(b.id) ?? [])];
     for (const ring of rings.get(b.id)) {
       for (let i = 0; i < ring.length; i++) {
         const p = ring[i], q = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / WALL_STEP));
