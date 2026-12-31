@@ -37,6 +37,13 @@ const BUTTONS = {
     { id: 'drone', label: 'Drone', kind: 'tap', action: 'toggleMode' },
     { id: 'view', label: 'View', kind: 'tap', action: 'toggleView' },
   ],
+  horse: [
+    { id: 'jump', label: 'Jump', kind: 'press', action: 'jump', big: true },
+    { id: 'run', label: 'Gallop', kind: 'latch', action: 'sprint' },
+    { id: 'interact', label: 'Get off', kind: 'tap', action: 'interact' },
+    { id: 'drone', label: 'Drone', kind: 'tap', action: 'toggleMode' },
+    { id: 'view', label: 'View', kind: 'tap', action: 'toggleView' },
+  ],
   drone: [
     { id: 'up', label: 'Up', kind: 'hold', action: 'ascend', big: true },
     { id: 'down', label: 'Down', kind: 'hold', action: 'descend' },
@@ -49,6 +56,7 @@ const BUTTONS = {
 const HINTS = {
   walk: 'Left thumb to move  ·  Drag on the right to look around',
   ride: 'Left thumb: up to go, down to brake, sideways to steer  ·  Drag to look around',
+  horse: 'Left thumb: up to go, down to stop, sideways to steer  ·  Drag to look around',
   drone: 'Left thumb to fly  ·  Up and Down to climb  ·  Drag to look around',
 };
 
@@ -230,7 +238,7 @@ export function createTouchControls({ onAction, onLook, onChange = () => {}, for
   }
 
   return {
-    // Every frame. show: in play and nothing over it (help, a menu); mode: 'walk', 'ride' or 'drone';
+    // Every frame. show: in play and nothing over it (help, a menu); mode: 'walk', 'ride', 'horse' or 'drone';
     // offer: the scooter is in reach (the E button then says Ride)
     update({ show, mode: nextMode, offer = false }) {
       if (show !== wanted) { wanted = show; refresh(); }

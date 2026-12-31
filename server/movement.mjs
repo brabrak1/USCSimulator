@@ -8,7 +8,7 @@
 //     the network are fine; a jump across the map is not), horizontally and
 //     up and down separately
 //   * the mode changes only in the game's own order (protocol.canTransition),
-//     and getting on the scooter only within reach of one's own scooter
+//     getting on the scooter only within reach of one's own scooter, and on Traveler only by his statue
 //   * a scooter appears only near its owner (summoned), and otherwise moves
 //     only as fast as a scooter can (rolling on after a jump), or with its rider
 // What is NOT checked (see README, Multiplayer): walls and buildings. The
@@ -16,11 +16,12 @@
 // believable speed is not caught. No drawing, no sockets.
 import { MODE, canTransition, isDroneMode } from '../src/net/protocol.js';
 import { BOUNDS } from '../src/projection.js';
+import { STATUE_SPOTS } from '../src/landmarks/statue-spots.js';
 
 const MARGIN = 1; // meters outside the playable area still believed (the game keeps players inside it)
 
 export function createMoveGuard(settings, bounds = BOUNDS) {
-  const horizontal = (m) => (m === MODE.ride ? settings.ride : isDroneMode(m) ? settings.drone : settings.walk);
+  const horizontal = (m) => (m === MODE.ride ? settings.ride : m === MODE.horse ? settings.horse : isDroneMode(m) ? settings.drone : settings.walk);
   const up = (m) => (isDroneMode(m) ? settings.droneVertical : settings.climb);
   const down = (m) => (m === MODE.droneDown ? settings.landingVertical : isDroneMode(m) ? settings.droneVertical : settings.fall);
   const inside = (s) => s.x >= bounds.minX - MARGIN && s.x <= bounds.maxX + MARGIN && s.z >= bounds.minZ - MARGIN && s.z <= bounds.maxZ + MARGIN && s.y >= settings.minY && s.y <= settings.maxY;
@@ -39,6 +40,8 @@ export function createMoveGuard(settings, bounds = BOUNDS) {
     if (next.m === MODE.ride && memory.m !== MODE.ride) {
       if (!scooter || Math.hypot(scooter.x - memory.x, scooter.z - memory.z) > settings.scooterReach) return 'mount';
     }
+    const statue = STATUE_SPOTS.traveler;
+    if (next.m === MODE.horse && memory.m !== MODE.horse && Math.hypot(statue.x - memory.x, statue.z - memory.z) > settings.statueReach) return 'mount';
     const elapsed = Math.max(0, now - memory.t);
     // Over a change of mode, the more generous of the two limits
     const hLimit = Math.max(horizontal(memory.m), horizontal(next.m));

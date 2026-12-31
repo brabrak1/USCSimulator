@@ -1,6 +1,6 @@
 // Checks the minigames' rules (src/minigames/) without a browser: streaks and
 // tiers, the band's songs and their charts, how key presses are judged, the DPS
-// chase and guard duty, and that the band and the arcade cabinet stand on
+// chase, guard duty and riding Traveler, and that the band and the arcade cabinet stand on
 // open ground.
 // Run with: npm run check-minigames   (part of npm run check)
 import { statSync } from 'node:fs';
@@ -94,6 +94,72 @@ let blocked = 0;
 for (let i = 0; i < BAND.files; i++) for (let k = -2; k < BAND.ranks; k++) if (!open(BAND.x + (i - (BAND.files - 1) / 2) * BAND.across, BAND.z + (k - (BAND.ranks - 1) / 2) * BAND.deep)) blocked++;
 check('the band and the ground in front of it are clear', blocked === 0 && open(SLOT.x, SLOT.z), String(blocked));
 check('the arcade cabinet and the spot in front of it are on open ground', open(7, 5.5) && open(7 + Math.sin(0.296) * 1.4, 5.5 + Math.cos(0.296) * 1.4));
+
+// ---------- Traveler ----------
+{
+  const { LEGS, poseAt, strideAt } = await import('../src/minigames/traveler/gait.js');
+  const { createHorseRide, HORSE, WAKE } = await import('../src/minigames/traveler/ride.js');
+  const { holdOf } = await import('../src/minigames/traveler/horse.js');
+  const { STATUE_SPOTS: { traveler: spot } } = await import('../src/landmarks/statue-spots.js');
+  const { BOUNDS } = await import('../src/projection.js');
+  const { createMoveGuard } = await import('../server/movement.mjs');
+  const { NET } = await import('../src/net/settings.js');
+  const { MODE } = await import('../src/net/protocol.js');
+  // His skin: every point is held, wholly, and his four hooves by four different legs
+  let loose = 0;
+  for (let x = -0.45; x <= 0.45; x += 0.05) for (let y = 0; y <= 2.9; y += 0.05) for (let z = -1.85; z <= 1.85; z += 0.05) { const h = holdOf(x, y, z); if (h.length > 4 || h.some(([, w]) => w < -1e-9) || Math.abs(h.reduce((n, [, w]) => n + w, 0) - 1) > 1e-9) loose++; }
+  check('Traveler: every point of the statue is wholly held by its bones', loose === 0, String(loose));
+  check('Traveler: each hoof belongs to its own leg', LEGS.every((l, i) => { const [bone, w] = holdOf(l.side * 0.18, l.joints[3][1], l.joints[3][0]).sort((p, q) => q[1] - p[1])[0]; return bone === 5 + i * 3 + 2 && w > 0.95; }));
+  // Where the hooves are in every pose: on the ground or above it, and one at least on it at a walk
+  let deepest = 0, floating = 0, jump = 0;
+  for (const speed of [0, 1.4, 3, 5, 9, 13, 20]) {
+    let before = null;
+    for (let i = 0; i < 120; i++) {
+      const p = poseAt({ speed, phase: i / 120, amount: speed ? 1 : 0 }), c = Math.cos(p.pitch), s = Math.sin(p.pitch);
+      const feet = LEGS.map((l, k) => { let [z, y] = l.joints[0]; p.legs[k].forEach((a, n) => { z -= Math.sin(a) * l.length[n]; y -= Math.cos(a) * l.length[n]; }); return y * c - z * s + p.y; });
+      deepest = Math.min(deepest, ...feet);
+      if (speed <= 1.4 && Math.min(...feet) > 0.08) floating++;
+      if (before) jump = Math.max(jump, ...p.legs.flatMap((l, k) => l.map((a, n) => Math.abs(a - before[k][n]))));
+      before = p.legs;
+    }
+  }
+  check('Traveler: his hooves never go through the ground', deepest > -0.09, deepest.toFixed(3));
+  check('Traveler: at a walk he is always standing on something', floating === 0, String(floating));
+  check('Traveler: his legs move smoothly through a stride', jump < 0.35, jump.toFixed(2));
+  check('Traveler: longer strides the faster he goes', strideAt(20) > strideAt(13) && strideAt(13) > strideAt(2));
+
+  // The whole ride on the real campus, as the server sees it (15 reports a second)
+  const dt = 1 / 60, ride = createHorseRide({ ...world, bounds: BOUNDS }), s = ride.state, guard = createMoveGuard(NET.movement);
+  let now = 0, frame = 0, refused = [];
+  const memory = guard.start({ x: spot.x - 3, y: 0, z: spot.z + 1, m: MODE.walk }, now), report = (m = MODE.horse) => { const why = guard.check(memory, { x: s.x, y: s.y, z: s.z, m }, null, now); if (why) refused.push(why); };
+  const run = (seconds, input, each) => { for (let i = 0; i < seconds * 60; i++) { ride.step(dt, typeof input === 'function' ? input(i) : input); now += dt; if (frame++ % 4 === 0) report(); each?.(); } };
+  check('Traveler cannot be ridden before he wakes', ride.mount() === false);
+  ride.wakeAt(spot, 0); check('Traveler is mounted from his pedestal', ride.mount() && s.y === spot.top);
+  run(WAKE.land + 0.05, { forward: 1 });
+  const to = ride.landing(spot);
+  check('Traveler leaps down onto open ground', ride.waking === null && Math.abs(s.y) < 0.05 && Math.hypot(s.x - to.x, s.z - to.z) < 1, JSON.stringify([s.x, s.y, s.z]));
+  // Down Trousdale Parkway (north-east of the plaza to the south-west), on the flat
+  const flat = createHorseRide({ collision: null, surfaces: null, bounds: BOUNDS });
+  const speedAfter = (seconds, sprint) => { flat.wakeAt(spot, 0); flat.mount(); for (let i = 0; i < WAKE.land * 60 + 3; i++) flat.step(dt); flat.place(0, 0, 0); for (let i = 0; i < seconds * 60; i++) flat.step(dt, { forward: 1, sprint }); const v = flat.speed; flat.dismount(); return v; };
+  check('Traveler canters faster than the scooter in Eco, and gallops with Shift', Math.abs(speedAfter(5, false) - HORSE.canter) < 0.1 && HORSE.canter > 12 && Math.abs(speedAfter(6, true) - HORSE.gallop) < 0.1);
+  { // over a low wall, and stopped by a tall one
+    const { createCollision } = await import('../src/controls/collision.js');
+    const wall = (height) => createCollision([{ id: 'wall', rings: [[[-20, 20], [20, 20], [20, 20.4], [-20, 20.4]].map(([x, z]) => ({ x, z }))], base: 0, height }]);
+    const over = (height, leap) => { const r = createHorseRide({ collision: wall(height), surfaces: null, bounds: BOUNDS }); r.wakeAt(spot, 0); r.mount(); r.place(0, 0, 0); let high = 0; for (let i = 0; i < 300; i++) { r.step(dt, { forward: 1, jump: leap && r.state.z > 14.5 && r.state.z < 15 }); high = Math.max(high, r.state.y); } return { z: r.state.z, high, speed: r.speed }; };
+    const low = over(1, true), walked = over(1, false), tall = over(4, true);
+    check('Traveler jumps a wall a meter high', low.z > 25 && low.high > 1.5, JSON.stringify(low));
+    check('...but does not walk through it, and a tall one stops him', walked.z < 19.8 && tall.z < 19.8 && walked.speed < 1, JSON.stringify([walked, tall]));
+  }
+  // Riding about at random for a minute and a half: never inside a building, never refused by the server
+  let seed = 7, inside = 0, far = 0, steer = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, start = { x: s.x, z: s.z };
+  run(90, (i) => { if (i % 50 === 0) steer = random() * 2 - 1; return { forward: 1, steer, sprint: Math.floor(i / 300) % 2 === 1, jump: i % 110 === 0 }; }, () => { if (world.collision.isInsideBuilding(s.x, s.z, s.y + 0.5, 1)) inside++; far = Math.max(far, Math.hypot(s.x - start.x, s.z - start.z)); });
+  check('Traveler goes about campus without entering a building', inside === 0 && far > 60, JSON.stringify([inside, Math.round(far)]));
+  check('the server believes all of it: the leap, the gallop and the jumps', refused.length === 0, JSON.stringify(refused.slice(0, 5)));
+  const off = ride.dismount(), free = world.collision.resolve(off.x, off.z, 0.3, s.y + 0.02, s.y + 1.75);
+  check('Traveler lets his rider down clear of the walls', !ride.riding && Math.hypot(free.x - off.x, free.z - off.z) < 0.05);
+  check('the server refuses getting on him anywhere else', guard.check(guard.start({ x: 100, y: 0, z: 100, m: MODE.walk }, 0), { x: 100, y: 0, z: 100, m: MODE.horse }, null, 1) === 'mount');
+}
 
 if (failed) { console.error(`${failed} of ${count} minigame checks failed`); process.exit(1); }
 console.log(`Minigames: all ${count} checks passed`);

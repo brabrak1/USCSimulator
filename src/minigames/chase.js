@@ -19,6 +19,7 @@ import { at, tube } from './band-figures.js';
 import { jointsOf } from './joints.js';
 import { bestOf, keepBest } from './store.js';
 
+const HORSE_SHOUTS = ['DISPATCH, IT IS A HORSE', 'How do I ticket a HORSE?!', 'Is that TRAVELER?!', 'WHOA! WHOA!!', 'Sir, put the statue BACK', 'There is no code for this!', 'He needs a PARKING PERMIT', 'Does he have a U-lock?!'];
 const DECK = 0.3; // the officer's feet above the ground
 const CRUMB = 2.5, TRAIL = 70; // meters between marks of the player's trail, and how many are kept
 const THINK = 0.12; // seconds between an officer's looks around
@@ -38,7 +39,7 @@ function patrolShape() {
     at(new THREE.BoxGeometry(0.09, 0.09, 0.03), '#FFF6DD', [0, 0.98, 0.49]),
   ]);
 }
-export function createDpsChase({ scene, lighting, walkControls, scooter, ui, sfx, world, onCaught = () => {} }) {
+export function createDpsChase({ scene, lighting, walkControls, ui, sfx, world, onCaught = () => {} }) {
   const officers = [], trail = [];
   const riding = { get collision() { return world.collision; }, get surfaces() { return world.surfaces; }, bounds: BOUNDS };
   let chase = null, leaving = 0, wail = 0, shoutIn = 0, sinceSeen = 0, flash = 0, parts = null, making = null, cry = '';
@@ -144,10 +145,11 @@ export function createDpsChase({ scene, lighting, walkControls, scooter, ui, sfx
     chase = null; leaving = how === 'hidden' ? 0.01 : 5;
     ui.chase(null);
     if (how === 'caught') {
+      const horse = !!walkControls.ride?.horse;
       if (walkControls.riding) walkControls.dismount();
-      const fines = citation({ hits: hits + (over?.hits ? Math.max(0, over.hits - hits) : 0), time }), total = fines.reduce((sum, [, d]) => sum + d, 0);
+      const fines = citation({ horse,  hits: hits + (over?.hits ? Math.max(0, over.hits - hits) : 0), time }), total = fines.reduce((sum, [, d]) => sum + d, 0);
       sfx.trombone();
-      ui.card({ over: 'Department of Public Safety', title: 'Citation issued', line: 'They tried to impound the scooter. It did not fit in the trunk.', seconds: 12, rows: [...fines.map(([a, d]) => [a, `$${d.toFixed(2)}`]), ['Total, billed to your parents', `$${total.toFixed(2)}`]] });
+      ui.card({ over: 'Department of Public Safety', title: 'Citation issued', line: horse ? 'They wrote “horse” under “make and model”. The horse was gone before they finished.' : 'They tried to impound the scooter. It did not fit in the trunk.', seconds: 12, rows: [...fines.map(([a, d]) => [a, `$${d.toFixed(2)}`]), ['Total, billed to your parents', `$${total.toFixed(2)}`]] });
     } else {
       sfx.fanfare(4);
       ui.card({ over: 'DPS chase', title: how === 'shift' ? 'Their shift ended' : 'You lost them', line: how === 'shift' ? 'They clocked out mid-sentence. You are free.' : 'Officially you are now “a person of interest”.', seconds: 9,
@@ -167,7 +169,7 @@ export function createDpsChase({ scene, lighting, walkControls, scooter, ui, sfx
     // Every frame while walking or riding. streak: students hit in the streak so far
     update(dt, { streak = 0 } = {}) {
       if (dt <= 0) return;
-      const p = walkControls.position, speed = walkControls.riding ? scooter.ride.speed : Math.hypot(velocity.x, velocity.z);
+      const p = walkControls.position, speed = walkControls.riding ? walkControls.ride.speed : Math.hypot(velocity.x, velocity.z);
       const blend = Math.min(1, dt * 8), vx = (p.x - lastAt.x) / dt, vz = (p.z - lastAt.z) / dt;
       if (Math.hypot(vx, vz) < 45) { velocity.x += (vx - velocity.x) * blend; velocity.z += (vz - velocity.z) * blend; } else trail.length = 0; // moved by something else
       lastAt.x = p.x; lastAt.z = p.z;
@@ -209,7 +211,7 @@ export function createDpsChase({ scene, lighting, walkControls, scooter, ui, sfx
       if ((wail -= dt) <= 0) { wail = 0.68; if (nearest < 90) sfx.siren(Math.max(0.15, 1 - nearest / 70) * 0.8); }
       if ((shoutIn -= dt) <= 0) {
         const near = officers.filter((o) => o.out && o.away < 28)[0];
-        if (near) { let text; do text = SHOUTS[Math.floor(Math.random() * SHOUTS.length)]; while (text === cry); cry = text; ui.shout(text, null, near.at, 2.2); }
+        if (near) { const list = walkControls.ride?.horse ? HORSE_SHOUTS : SHOUTS; let text; do text = list[Math.floor(Math.random() * list.length)]; while (text === cry); cry = text; ui.shout(text, null, near.at, 2.2); }
         shoutIn = 3 + Math.random() * 2;
       }
       const how = chase.update(dt, { seen, nearest, speed: Math.abs(speed) });

@@ -6,11 +6,12 @@
 // Mouse or trackpad (pointer captured) = look around; WASD/arrows = move
 // relative to the camera; Shift = sprint; Space = jump; V = first/third person.
 // On the electric scooter (scooter/ride.js moves it; see mount) W / S are the
-// throttle and brake, A / D steer, and Space jumps off.
+// throttle and brake, A / D steer, and Space jumps off. Traveler (minigames/traveler/ride.js,
+// `horse`) is ridden the same way, except that Space and Shift are his: he jumps, and gallops.
 import * as THREE from 'three';
 import { axis, isHeld, wasPressed } from './input.js';
 import { createMover } from '../player/mover.js';
-import { createFollowCamera, DEFAULT_PITCH } from './follow-camera.js';
+import { createFollowCamera, DEFAULT_PITCH, CAMERA_DISTANCE } from './follow-camera.js';
 import { BOUNDS } from '../projection.js';
 import { WALK_SPEED, RUN_SPEED, SCOOTER } from '../config.js';
 
@@ -32,7 +33,7 @@ export function createWalkControls(camera, domElement, character) {
   let enabled = false;
   let scripted = null; // automated checks can steer the character directly (see `drive` below)
   let people = null; // (player, before, dt, running) => { x, z } the player is pushed back by, from bumping into people (setPeople)
-  let ride = null; // the scooter (scooter/ride.js) while riding it: it moves the body instead of the walk keys
+  let ride = null; // the scooter (scooter/ride.js), or Traveler (minigames/traveler/ride.js), while riding it: it moves the body instead of the walk keys
   let sinceLook = Infinity; // seconds since the view was last turned by hand
   const standingOnDeck = { moved: 0, grounded: true, vy: 0, landed: false, jumped: false, landingSpeed: 0 }; // what the legs are told while riding
 
@@ -106,9 +107,9 @@ export function createWalkControls(camera, domElement, character) {
     const steer = scripted ? (scripted.steer ?? 0) : axis('left', 'right');
     const jump = dt > 0 && (scripted ? !!scripted.jump : wasPressed('jump'));
     if (scripted?.jump) scripted = { ...scripted, jump: false };
-    if (jump) { dismount({ jump: true }); show(dt); return; }
-    const before = ride.heading;
-    ride.step(dt, { forward, steer }, people ? (body, from, step) => people(body, from, step, true) : null);
+    if (jump && !ride.horse) { dismount({ jump: true }); show(dt); return; }
+    const before = ride.heading, deck = ride.seat ?? SCOOTER.deck;
+    ride.step(dt, ride.horse ? { forward, steer, jump, sprint: scripted ? !!scripted.sprint : isHeld('sprint') } : { forward, steer }, people ? (body, from, step) => people(body, from, step, true) : null);
     const r = ride.state;
     player.x = r.x; player.y = r.y; player.z = r.z;
     player.vx = player.vz = player.vy = 0; player.grounded = r.grounded; player.moved = 0;
@@ -117,10 +118,10 @@ export function createWalkControls(camera, domElement, character) {
     yaw += angleTo(ride.heading, before);
     sinceLook += dt;
     if (ride.speed > 1.5 && sinceLook > RECENTER_AFTER) yaw += angleTo(ride.heading + Math.PI, yaw) * Math.min(1, dt * RECENTER_RATE);
-    character.group.position.set(player.x, player.y + SCOOTER.deck, player.z);
+    character.group.position.set(player.x, player.y + deck, player.z); // (on Traveler, traveler.js then sits them in the saddle)
     character.group.rotation.set(0, heading, ride.lean);
     character.update(dt, standingOnDeck);
-    const hide = follow.update(dt, { x: player.x, y: player.y + SCOOTER.deck, z: player.z }, { yaw, pitch, firstPerson }, world);
+    const hide = follow.update(dt, { x: player.x, y: player.y + deck, z: player.z }, { yaw, pitch, firstPerson }, world);
     character.group.visible = !hide;
   }
 
@@ -129,7 +130,8 @@ export function createWalkControls(camera, domElement, character) {
     if (ride || !scooter.mount()) return false;
     ride = scooter;
     sinceLook = RECENTER_AFTER; // the view swings round behind the rider once moving
-    character.setActivity({ kind: 'scooter' });
+    character.setActivity({ kind: ride.horse ? 'horse' : 'scooter' });
+    follow.setDistance(ride.camera ?? CAMERA_DISTANCE);
     rideFrame(0);
     return true;
   }
@@ -142,6 +144,7 @@ export function createWalkControls(camera, domElement, character) {
     const r = ride, speed = r.speed, way = r.heading;
     ride = null;
     const spot = r.dismount({ jump });
+    follow.setDistance(CAMERA_DISTANCE);
     character.group.rotation.set(0, heading, 0);
     character.setActivity(null);
     if (jump) {
@@ -198,6 +201,7 @@ export function createWalkControls(camera, domElement, character) {
     get firstPerson() { return firstPerson; },
     mount, dismount,
     get riding() { return ride !== null; },
+    get ride() { return ride; }, // what is being ridden: the scooter's ride, Traveler's, or null
     // For automated checks: the mover and a way to turn the view
     mover,
     look(nextYaw, nextPitch = pitch) { yaw = nextYaw; pitch = nextPitch; },

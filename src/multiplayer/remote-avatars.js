@@ -23,6 +23,9 @@ import { createDroneModel } from '../drone/model.js';
 import { mergeParts, setCastShadow } from './merge-parts.js';
 import { createCrowd, crowdColors } from '../npc/crowd.js';
 import { createTrack } from '../net/interpolation.js';
+import { createHorse, holdStatue } from '../minigames/traveler/horse.js';
+import { HORSE } from '../minigames/traveler/ride.js';
+import { STATUE_SPOTS } from '../landmarks/statue-spots.js';
 import { MODE, isDroneMode, decodeEntry, decodeScooter } from '../net/protocol.js';
 import { NET } from '../net/settings.js';
 import { SCOOTER } from '../config.js';
@@ -175,7 +178,16 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     model.group.visible = true;
     return model;
   }
+  // Another player's Traveler (minigames/traveler/horse.js): made from the statue, so none where that did not load
+  const horses = [];
+  function takeHorse() {
+    const horse = horses.pop() ?? createHorse({ scene, lighting });
+    horse?.show(true);
+    return horse;
+  }
+  function releaseHorse(p) { if (!p.horse) return; p.horse.show(false); horses.push(p.horse); p.horse = null; holdStatue(scene, p, false); }
   function releaseModels(p) {
+    releaseHorse(p);
     if (p.scooterModel) { p.scooterModel.group.visible = false; scooters.push(p.scooterModel); p.scooterModel = null; }
     if (p.drone) { p.drone.group.visible = false; drones.push(p.drone); p.drone = null; }
   }
@@ -257,7 +269,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     if (s.m !== p.mode) {
       const from = p.mode;
       p.mode = s.m; p.modeTime = 0;
-      p.figure?.setActivity(s.m === MODE.ride ? { kind: 'scooter' } : null);
+      p.figure?.setActivity(s.m === MODE.ride ? { kind: 'scooter' } : s.m === MODE.horse ? { kind: 'horse' } : null);
       if (from === -1) p.modeTime = 10; // first sight: no transformation replayed
     }
     p.modeTime += dt;
@@ -309,14 +321,23 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
       vehicleShadow(p, m);
     } else if (p.scooterModel) { p.scooterModel.group.visible = false; scooters.push(p.scooterModel); p.scooterModel = null; }
 
+    // ---------- Traveler ----------
+    const mounted = s.m === MODE.horse;
+    if (mounted && p.dist < settings.crowdBeyond) p.horse ??= takeHorse(); else releaseHorse(p);
+    if (p.horse) {
+      const spot = STATUE_SPOTS.traveler, back = vx * Math.sin(s.h) + vz * Math.cos(s.h) < -0.1;
+      p.horse.pose(dt, { x: s.x, y: s.y, z: s.z, heading: s.h, lean: s.l, speed: (back ? -1 : 1) * Math.min(24, p.speed), grounded: s.g, vy: s.vy, wake: Math.min(1, p.modeTime / 1.5), live: Math.min(1, Math.max(0, p.modeTime / 1.5 - 1)) });
+      holdStatue(scene, p, Math.hypot(s.x - spot.x, s.z - spot.z) < 3); // one Traveler to a pedestal, while they are still on it
+    }
+
     // ---------- the person ----------
     let personScale = 1;
     if (s.m === MODE.droneUp) personScale = Math.max(0.001, 1 - ease(Math.min(1, p.modeTime / RISE)));
     else if (isDroneMode(s.m)) personScale = 0;
     else if (s.m === MODE.droneVanish) personScale = Math.max(0.001, ease(Math.min(1, p.modeTime / VANISH)));
-    const y = riding ? s.y + SCOOTER.deck : s.y;
+    const y = riding ? s.y + SCOOTER.deck : mounted ? s.y + HORSE.seat : s.y, carried = riding || mounted;
     const motion = p.motion;
-    motion.moved = riding ? 0 : moved; motion.grounded = riding || s.g; motion.vy = riding ? 0 : s.vy;
+    motion.moved = carried ? 0 : moved; motion.grounded = carried || s.g; motion.vy = carried ? 0 : s.vy;
     motion.landed = !p.wasGrounded && motion.grounded; motion.landingSpeed = motion.landed ? Math.max(0, -p.lastVy) : 0;
     p.wasGrounded = motion.grounded; p.lastVy = motion.vy;
     // For the plain figure: where it is in its stride, and how much it is walking
@@ -337,10 +358,11 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
         p.figure.update(p.skipped, motion);
         motion.moved = moving; p.skipped = 0; p.skippedMoved = 0;
       }
+      if (p.horse) p.horse.seat(g, p.figure.status.pelvis ?? 0.9);
       p.figure.merged?.setShadow(shadow ? 'full' : 'none');
     } else {
       if (p.figure) p.figure.group.visible = false;
-      if (personScale > 0 && record) crowd.add(s.x, y, s.z, s.h, record.look.scale * personScale, record.colors, p.phase, riding ? 0 : p.amount, -1, 1);
+      if (personScale > 0 && record) crowd.add(s.x, y, s.z, s.h, record.look.scale * personScale, record.colors, p.phase, carried ? 0 : p.amount, -1, 1);
     }
   }
 
@@ -351,7 +373,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     for (const p of ranked) {
       if (shown >= settings.names || p.dist > settings.nameRange) { hideTag(p); continue; }
       const s = p.pose, record = records.get(p.nid);
-      const lift = isDroneMode(s.m) ? 0.45 : (s.m === MODE.ride ? SCOOTER.deck : 0) + 1.95 * (record?.look.scale ?? 1) + 0.18;
+      const lift = isDroneMode(s.m) ? 0.45 : (s.m === MODE.ride ? SCOOTER.deck : s.m === MODE.horse ? HORSE.seat : 0) + 1.95 * (record?.look.scale ?? 1) + 0.18;
       head.set(s.x, s.y + lift, s.z);
       // Hidden behind walls (checked a few times a second), off screen, or too close to read past
       p.tagCheck -= dt;

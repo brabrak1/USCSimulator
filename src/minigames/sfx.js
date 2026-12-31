@@ -131,6 +131,31 @@ export function createSfx() {
     chip(notes, level = 0.05, type = 'square') { if (ready()) { let t = ctx.currentTime; for (const [pitch, length] of notes) { if (pitch) tone(type, hz(pitch), hz(pitch), t, length * 0.95, level, 0.002); t += length; } } },
     zap(from, to, length, level = 0.07) { if (ready()) tone('square', from, to, ctx.currentTime, length, level, 0.002); },
     crackle(length = 0.08, level = 0.06) { if (ready()) hiss(ctx.currentTime, length, level, 'highpass', 2500); }, // leaves
+    // Traveler: a hoof coming down, the statue cracking, a whinny, and gold dust
+    hoof(level = 1) {
+      if (!ready()) return;
+      const t = ctx.currentTime, f = 0.9 + Math.random() * 0.25;
+      tone('sine', 190 * f, 70, t, 0.09, 0.3 * level, 0.001);
+      tone('triangle', 980 * f, 520 * f, t, 0.045, 0.1 * level, 0.001);
+      hiss(t, 0.04, 0.12 * level, 'bandpass', 1700 * f);
+    },
+    crack(level = 1) { if (ready()) for (let i = 0; i < 7; i++) { const t = ctx.currentTime + Math.random() * 0.35; hiss(t, 0.05 + Math.random() * 0.06, 0.35 * level, 'bandpass', 700 + Math.random() * 2600); tone('square', 240 + Math.random() * 200, 70, t, 0.05, 0.05 * level, 0.001); } },
+    whinny() {
+      if (!ready()) return;
+      const t = ctx.currentTime, length = 1.35, g = shape(t, 0.2, 0.06, length), throat = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1500, Q: 1.1 });
+      const shake = new OscillatorNode(ctx, { frequency: 11 }), depth = new GainNode(ctx, { gain: 60 }), flutter = new GainNode(ctx, { gain: 0.75 }), much = new GainNode(ctx, { gain: 0.25 });
+      shake.connect(depth); shake.connect(much).connect(flutter.gain);
+      throat.connect(flutter).connect(g);
+      for (const [type, times] of [['sawtooth', 1], ['triangle', 2]]) {
+        const o = new OscillatorNode(ctx, { type });
+        o.frequency.setValueAtTime(620 * times, t); o.frequency.linearRampToValueAtTime(1180 * times, t + 0.2); o.frequency.linearRampToValueAtTime(980 * times, t + 0.6); o.frequency.exponentialRampToValueAtTime(330 * times, t + length);
+        depth.connect(o.frequency); o.connect(throat); o.start(t); o.stop(t + length);
+      }
+      depth.gain.linearRampToValueAtTime(130, t + length * 0.7);
+      shake.start(t); shake.stop(t + length); shake.onended = () => g.disconnect();
+      hiss(t + 0.95, 0.5, 0.07, 'bandpass', 900);
+    },
+    shimmer() { if (ready()) [84, 88, 91, 96, 100, 103].forEach((n, i) => tone('sine', hz(n), hz(n), ctx.currentTime + i * 0.055, 0.55, 0.05, 0.004)); },
     crowd(t = 0, length = 2.6) { // cheering, more or less
       if (!ready()) return;
       const start = at(t);

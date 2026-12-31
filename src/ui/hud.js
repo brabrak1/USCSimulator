@@ -38,7 +38,7 @@ const HELP_HTML = `
       <p><b>Space</b> jump off</p>
     </div>
   </div>
-  <p class="both"><b>Minigames</b> &nbsp; Ride the scooter into students to start a streak &nbsp;·&nbsp; <b>E</b> by the band on Hahn Plaza to play &nbsp;·&nbsp; <b>E</b> at the arcade cabinet by Tommy Trojan to guard him &nbsp;·&nbsp; Five students in one streak and DPS gives chase</p>
+  <p class="both"><b>Minigames</b> &nbsp; Ride the scooter into students to start a streak &nbsp;·&nbsp; <b>E</b> by the band on Hahn Plaza to play &nbsp;·&nbsp; <b>E</b> at the arcade cabinet by Tommy Trojan to guard him &nbsp;·&nbsp; <b>E</b> at Traveler’s statue on Hahn Plaza to ride him (<b>Shift</b> gallop, <b>Space</b> jump, <b>E</b> let him go) &nbsp;·&nbsp; Five students in one streak and DPS gives chase</p>
   <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
   <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
   <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around; the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>

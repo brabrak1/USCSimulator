@@ -9,6 +9,7 @@ import { loadConfig } from '../server/config.mjs';
 import { createIdentity } from '../server/identity.mjs';
 import { chooseInterest, createGrid } from '../server/interest.mjs';
 import { createMoveGuard } from '../server/movement.mjs';
+import { STATUE_SPOTS } from '../src/landmarks/statue-spots.js';
 import { parseClientMessage, cleanName, CLOSE, MODE, PROTOCOL_VERSION, encodeEntry, decodeEntry, encodeStudent, decodeStudent } from '../src/net/protocol.js';
 import { NET } from '../src/net/settings.js';
 import { visibleSignature, playerAppearance, checkPlayerAppearance, assignPlayerAppearance, PLAYER_APPEARANCE_VERSION } from '../src/net/player-appearance.js';
@@ -269,6 +270,16 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   for (let i = 1; i <= 8; i++) a.move({ y: Math.max(1, 11.5 - i * 1.5) });
   a.move({ m: MODE.droneVanish, y: 0 }); a.move({ m: MODE.walk });
   check('...and the landing back to a walker', game.debug.players.get(a.nid).state.m === MODE.walk);
+  a.move({ m: MODE.horse });
+  check('getting on Traveler far from his statue is refused', a.last('c')?.why === 'mount');
+  a.ack = a.last('c').id; a.move({ m: MODE.walk });
+  const h = player(game, 'Rider', STATUE_SPOTS.traveler.x - 3, STATUE_SPOTS.traveler.z + 1.5), hs = () => game.debug.players.get(h.nid).state;
+  h.move({ m: MODE.horse, x: STATUE_SPOTS.traveler.x, z: STATUE_SPOTS.traveler.z, y: STATUE_SPOTS.traveler.top });
+  check('...beside it, it is accepted', hs().m === MODE.horse && !h.all('c').length);
+  h.move({ y: 0 }); for (let i = 1; i <= 30; i++) h.move({ z: h.state.z - 20 / 15 });
+  check('galloping is accepted, and getting off again', !h.all('c').length && (h.move({ m: MODE.walk }), hs().m === MODE.walk));
+  for (let i = 1; i <= 30; i++) h.move({ z: h.state.z - 20 / 15 });
+  check('...but not galloping on foot', h.last('c')?.why === 'speed');
   a.move({ x: 1e4 });
   check('a place outside the map is refused', a.last('c')?.why === 'outside');
   // A sustained cheat ends in a kick

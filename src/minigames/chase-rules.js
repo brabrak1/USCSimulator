@@ -43,9 +43,9 @@ export function createChase(rules = CHASE) {
 export const officerSpeed = (speed, away) => Math.max(9, Math.min(28, Math.abs(speed) * 0.92 + (away > 16 ? 5 : 1.2)));
 
 // The citation: [[what for, dollars]]
-export function citation({ hits, time }) {
+export function citation({ hits, time, horse = false }) {
   return [
-    ['Riding in a walk zone', 75],
+    horse ? ['Unregistered horse', 175] : ['Riding in a walk zone', 75],
     [`Launching ${hits} ${hits === 1 ? 'student' : 'students'}`, hits * 40],
     ['Making officers jog', Math.round(time) * 2],
     ['Convenience fee', 14.95],

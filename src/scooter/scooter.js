@@ -30,7 +30,7 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
 
   // B. -> true when it is there (summoned or moved), false with a notice when there is no room
   function summon() {
-    if (walkControls.riding) { ui.notify('Already riding: <kbd>E</kbd> to get off'); return false; }
+    if (walkControls.riding) { ui.notify(mine() ? 'Already riding: <kbd>E</kbd> to get off' : 'Not in front of the horse'); return false; }
     const result = ride.summon(walkControls.position, walkControls.yaw, busy);
     if (!result.ok) { ui.notify('No open ground for the scooter here'); return false; }
     ensureModel();
@@ -51,22 +51,23 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
   // The server has no scooter for this player (a correction): it is taken away, not summoned again
   function remove() { return !walkControls.riding && ride.remove(); }
 
+  const mine = () => walkControls.ride === ride; // riding this (and not Traveler, minigames/traveler/)
   const canMount = () => !walkControls.riding && ride.canMount(walkControls.position);
 
   // E in walk mode: off if riding, on if within reach. -> true if it did either (then E asks no student)
   function interact() {
-    if (walkControls.riding) { walkControls.dismount(); return true; }
+    if (mine()) { walkControls.dismount(); return true; }
     if (canMount()) return walkControls.mount(ride);
     return false;
   }
 
   // R while riding. -> the new mode, or null when not riding
-  function cycleMode() { return walkControls.riding ? ride.cycleMode() : null; }
+  function cycleMode() { return mine() ? ride.cycleMode() : null; }
 
   // Every frame of exploring (after walkControls.update). walking: in walk mode; paused: help is open;
   // banner: the "Press B" message is due (main.js times it)
   function update(dt, { walking = false, paused = false, banner = false } = {}) {
-    const riding = walkControls.riding;
+    const riding = mine();
     if (!riding && ride.placed) ride.step(paused ? 0 : dt); // rolling on after a jump, or standing (gravity)
     if (model) model.group.visible = ride.placed;
     if (model && ride.placed) {
@@ -92,7 +93,7 @@ export function createScooter({ scene, lighting, hud, walkControls, busy = () =>
   return {
     summon, place, remove, interact, cycleMode, update, canMount,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
-    get riding() { return walkControls.riding; },
+    get riding() { return mine(); },
     get placed() { return ride.placed; },
     get offering() { return canMount(); }, // the "Ride scooter" prompt is up: E is the scooter's, not a student's
     ride, ui,

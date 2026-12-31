@@ -23,9 +23,10 @@ const SHOUTS = [
   'THIS is why tuition went up', 'Is this for credit?', 'I was on my phone!!', 'my AirPods!!', 'Call my TA!', 'I can see the Coliseum!', '10/10 would graduate',
   'Do you even have a license?', 'I am PRE-LAW', 'Weeeeeee', 'My startup!!', 'Finally, some fresh air', 'I regret walking to class', 'YOU GO TO UCLA??',
 ];
+const HOOVES = ['IS THAT A HORSE??', 'TRAVELER NO', 'I touched that statue for LUCK', 'he is a STATUE', 'the statue. the STATUE.', 'I am allergic!!', 'Fight Onnnnnn', 'my GPA!!', 'he looked me in the EYES', 'worth the tuition', 'since WHEN', 'neigh means NEIGH'];
 const AGAIN = ['AGAIN??', 'I JUST got up', 'why me', 'ok this is personal', 'I live here now'];
 
-export function createBowling({ scene, students, scooter, ui, sfx, world, onHit = () => {} }) {
+export function createBowling({ scene, students, ui, sfx, world, onHit = () => {} }) {
   const streak = createStreak();
   const flying = new Map(); // student -> their flight
   const q = new THREE.Quaternion(), turn = new THREE.Quaternion(), hips = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0);
@@ -69,21 +70,22 @@ export function createBowling({ scene, students, scooter, ui, sfx, world, onHit 
   }
 
   // ---------- hits ----------
-  // The scooter has just moved a little way (walk-controls.js): anyone in reach takes off. player: { x, y, z }
-  function strike(player) {
-    const speed = scooter.ride.speed, population = students.population;
+  // The player's mount has just moved a little way (walk-controls.js): anyone in reach takes off. player: { x, y, z }
+  // on: what it is that is moving, the scooter's ride or Traveler's (which reaches farther, from his chest)
+  function strike(body, on) {
+    const speed = on.speed, reach = on.strike ?? REACH, ahead = on.ahead ?? 0, player = { x: body.x + Math.sin(on.heading) * ahead, y: body.y, z: body.z + Math.cos(on.heading) * ahead }, population = students.population;
     if (Math.abs(speed) < FAST || !population) return;
-    const way = scooter.ride.heading + (speed < 0 ? Math.PI : 0), dirX = Math.sin(way), dirZ = Math.cos(way);
+    const way = on.heading + (speed < 0 ? Math.PI : 0), dirX = Math.sin(way), dirZ = Math.cos(way);
     for (const student of population.students) {
       const { agent } = student, flight = flying.get(student);
       if (flight ? flight.phase === 'air' : agent.hidden) continue;
       const at = flight ? flight.at : agent.body, dx = at.x - player.x, dz = at.z - player.z;
-      if (Math.abs(dx) > REACH || Math.abs(dz) > REACH || Math.hypot(dx, dz) > REACH || Math.abs((flight ? at.y - 0.5 : at.y) - player.y) > 1.3) continue;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.hypot(dx, dz) > reach || Math.abs((flight ? at.y - 0.5 : at.y) - player.y) > 1.3) continue;
       if (!student.figure?.attached) continue; // not drawn as a person yet: an ordinary bump
-      launch(student, flight, dirX, dirZ, Math.min(28, Math.abs(speed)), dx * dirZ - dz * dirX);
+      launch(student, flight, dirX, dirZ, Math.min(28, Math.abs(speed)), dx * dirZ - dz * dirX, on.horse);
     }
   }
-  function launch(student, before, dirX, dirZ, speed, side) {
+  function launch(student, before, dirX, dirZ, speed, side, horse = false) {
     const { agent } = student, b = agent.body;
     const f = before ?? { student, at: new THREE.Vector3(b.x, b.y + HIP, b.z), v: new THREE.Vector3(), facing: new THREE.Quaternion(), pose: {} };
     const away = Math.sign(side || Math.random() - 0.5) * (1 + Math.random() * 2.5) * (0.5 + speed / 20);
@@ -99,7 +101,7 @@ export function createBowling({ scene, students, scooter, ui, sfx, world, onHit 
     const hit = streak.hit({ again: !!before }), tier = TIERS[hit.tier];
     sfx.bonk(hit.hits);
     scatter(f.at, f.v.x, f.v.z);
-    ui.shout(pick(before ? AGAIN : SHOUTS), hit.points, f.at);
+    ui.shout(pick(before ? AGAIN : horse ? HOOVES : SHOUTS), hit.points, f.at);
     ui.streak(streak, tier, TIERS[hit.tier + 1]);
     if (hit.up && hit.tier > 0) { ui.banner(tier.name, tier.line, tier.color); sfx.fanfare(hit.tier); }
     onHit(hit);

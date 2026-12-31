@@ -31,7 +31,7 @@
 //   u       { t, ts, p: [entry], k: [scooter] }       movement of players in range (only what changed)
 //   ap      { t, n, ap, rev, why }    an appearance changed (also sent to its owner)
 //   c       { t, id, x, y, z, h, m, sc, why }         correction: the server refused my movement (or part of a resume);
-//              take exactly this state at once and carry on from it. m is only walk, ride or drone (never a take-off,
+//              take exactly this state at once and carry on from it. m is only walk, ride, horse or drone (never a take-off,
 //              landing or growing back); sc: my scooter [x, y, z, heading] (keep its height), or 0: I have none
 //   pong    { t, c, s }               s: server time (ms)
 //   count   { t, online, capacity }
@@ -48,12 +48,12 @@ import { NET } from './settings.js';
 export const PROTOCOL_VERSION = NET.protocol;
 
 // What a player is doing (st.m)
-export const MODE = { walk: 0, ride: 1, droneUp: 2, drone: 3, droneDown: 4, droneVanish: 5 };
-export const MODE_NAMES = ['walk', 'ride', 'drone-up', 'drone', 'drone-down', 'drone-vanish'];
+export const MODE = { walk: 0, ride: 1, droneUp: 2, drone: 3, droneDown: 4, droneVanish: 5, horse: 6 }; // horse: on Traveler (src/minigames/traveler/)
+export const MODE_NAMES = ['walk', 'ride', 'drone-up', 'drone', 'drone-down', 'drone-vanish', 'horse'];
 export const isDroneMode = (m) => m === MODE.droneUp || m === MODE.drone || m === MODE.droneDown;
 // The modes a player may go to from each mode (the game's own order: Tab turns a walker or rider into a
-// drone, which rises, flies, lands, and grows back into a walker; E gets on and off the scooter)
-const NEXT = [[0, 1, 2], [1, 0, 2], [2, 3], [3, 4], [4, 5, 0], [5, 0, 1, 2]];
+// drone, which rises, flies, lands, and grows back into a walker; E gets on and off the scooter, and on and off Traveler)
+const NEXT = [[0, 1, 2, 6], [1, 0, 2], [2, 3], [3, 4], [4, 5, 0], [5, 0, 1, 2], [6, 0, 2]];
 export const canTransition = (from, to) => !!NEXT[from]?.includes(to);
 
 // WebSocket close codes the browser acts on

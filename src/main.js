@@ -334,6 +334,7 @@ function localState() {
     at = walkControls.position;
     out.h = character.group.rotation.y;
     if (drone.active) out.m = MODE.droneVanish; // growing back after a landing
+    else if (walkControls.ride?.horse) { out.m = MODE.horse; out.h = walkControls.ride.heading; out.l = walkControls.ride.lean; out.g = at.grounded; out.vy = at.vy; }
     else if (walkControls.riding) { out.m = MODE.ride; out.h = ride.heading; out.l = ride.lean; }
     else { out.g = at.grounded; out.vy = at.vy; }
   }
@@ -362,14 +363,14 @@ function applyCorrection(c) {
         enterWalk(c.x, c.z, view.yaw, { from: c.y + 0.05, pitch: view.pitch });
       }
     }
-    if (walkControls.riding && c.m !== MODE.ride) walkControls.dismount();
+    if (walkControls.riding && c.m !== (walkControls.ride.horse ? MODE.horse : MODE.ride)) walkControls.dismount();
     // Riding: the scooter (and its rider) on the server's floor. Corrected to riding while not on it: walking
     // there instead, which the server believes (riding to walking is in the game's order)
-    if (walkControls.riding) scooter.ride.place(c.x, c.z, c.h, c.y);
+    if (walkControls.riding) walkControls.ride.place(c.x, c.z, c.h, c.y); // (or Traveler, the same way)
     else walkControls.mover.teleport(c.x, c.z, c.y + 0.05);
   }
   // The scooter as the server has it, on the server's floor; none: taken away (B summons it again)
-  if (!walkControls.riding) {
+  if (!scooter.riding) {
     if (Array.isArray(c.sc)) scooter.place(c.sc[0], c.sc[1], c.sc[2], c.sc[3]);
     else if (c.sc === 0) scooter.remove();
   }
@@ -489,6 +490,7 @@ function updateHint() {
   else if (touch?.active) hud.setHint(touch.hint()); // touch controls: how the thumbs work, until they have been used
   else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  H for help');
   else if (mode === 'drone') hud.setHint('');
+  else if (!locked && walkControls.ride?.horse) hud.setHint('Click to look around  ·  W / S go and stop  ·  A / D steer  ·  H for help');
   else if (!locked && walkControls.riding) hud.setHint('Click to look around  ·  W / S speed and brake  ·  A / D steer  ·  H for help');
   else if (!locked) hud.setHint('Click to look around  ·  W A S D to move  ·  Space to jump  ·  Tab for the drone  ·  H for help');
   else hud.setHint('');
@@ -648,7 +650,7 @@ renderer.setAnimationLoop(() => {
   // Online, the starting map shows where everyone else is (from the server, while it is open)
   if (multiplayer) watchMapPlayers(playingOnline && (state === 'choosing' || state === 'deploying') && startMap.open);
   // Touch controls: up only in play with nothing over it, with the buttons of the moment
-  touch.update({ show: state === 'exploring' && !hud.helpOpen && !minigames.busy, mode: mode === 'drone' ? 'drone' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
+  touch.update({ show: state === 'exploring' && !hud.helpOpen && !minigames.busy, mode: mode === 'drone' ? 'drone' : walkControls.ride?.horse ? 'horse' : walkControls.riding ? 'ride' : 'walk', offer: mode === 'walk' && scooter.offering });
 
   if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
@@ -665,7 +667,7 @@ renderer.setAnimationLoop(() => {
     }
     settleToggle();
     exploredFor += dt;
-    const scooterView = scooter.update(dt, { walking: mode === 'walk' && !minigames.offering && !minigames.busy, paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce && !minigames.busy });
+    const scooterView = scooter.update(dt, { walking: mode === 'walk' && !minigames.offering && !minigames.busy, paused: hud.helpOpen, banner: exploredFor < SCOOTER.announce && !minigames.busy && !walkControls.ride?.horse });
     if (walkControls.riding !== wasRiding) { // e.g. Space jumped off
       wasRiding = walkControls.riding;
       surroundings.minimap?.setZoom(wasRiding ? 'bike' : 'walk');

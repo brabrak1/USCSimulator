@@ -4,7 +4,7 @@
 // Rates are per real second, times in real seconds, distances in meters.
 // Plain data: nothing here draws or opens a connection.
 export const NET = {
-  protocol: 2, // raise when a message changes shape; older clients are told to reload
+  protocol: 3, // raise when a message changes shape; older clients are told to reload
   path: '/mp', // where the server listens for WebSocket connections (and /mp/status over HTTP)
   capacity: 100, // real players on the one public campus at once
   sendRate: 15, // player state messages a second from each browser, only while something changed
@@ -39,16 +39,17 @@ export const NET = {
   },
 
   // Plausible movement, checked by the server (server/movement.mjs). Speeds in m/s, with headroom over the
-  // game's own limits (walk 3, run 8, scooter 30, drone 24 level and 9 climbing) for network timing.
+  // game's own limits (walk 3, run 8, scooter 30, Traveler 20, drone 24 level and 9 climbing) for network timing.
   movement: {
-    walk: 11, ride: 34, drone: 28,
-    climb: 10, // upward on foot or scooter (a jump starts at about 7 m/s)
+    walk: 11, ride: 34, drone: 28, horse: 25,
+    climb: 10, // upward on foot, scooter or horse (a jump starts at about 7 m/s, Traveler's at 9)
     fall: 45, // downward on foot or scooter (falling from a terrace)
     droneVertical: 13, // drone climbing and descending
     landingVertical: 60, // a landing glide drops up to 120 m in a few seconds
     slack: 2.5, // meters of allowance on top of speed × time
     burst: 1.2, // seconds of unused allowance that can be spent at once (packets bunched by the network)
     scooterReach: 3, // meters from the scooter at which getting on is believed (the game uses 1.8)
+    statueReach: 6, // meters from Traveler's statue at which getting on him is believed (the game uses 4.2)
     summonReach: 9.5, // meters from the player a scooter may be summoned (the game tries up to 8)
     minY: -25, maxY: 200, // feet or drone heights accepted (the Coliseum field is 12.6 m below the street)
   },
