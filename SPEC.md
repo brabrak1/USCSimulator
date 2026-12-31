@@ -363,7 +363,7 @@ A 2023-24 USGS LiDAR survey has been processed into per-building roof levels and
 - **One loading flow** (`src/loading.js`): ground, buildings, fountains, and statues load together; trees and planting follow the buildings. Ground and buildings are required (failure shows an error with Retry, after removing anything half-loaded); everything else is optional and skipped with a console message if it fails. Every tour view is drawn once behind the loading screen before anything is shown.
 - **States** (`src/main.js`): loading, intro, transition, exploring, error. One render loop; exactly one thing steers the camera in each state.
 - **Loading screen and menu** are plain HTML and CSS in `index.html`, so they appear before the app's code arrives; `src/ui/intro.js` drives them. The progress line follows real, weighted loading stages. Menu: EXPLORE CAMPUS, CONTROLS, and a Pause for the camera.
-- **Camera tour** (`src/tour.js`, shots in `src/tour-shots.js`): five slow moves with a short fade between places. Tree detail is chosen once per shot. With "reduce motion" set, one still view is shown.
+- **Camera tour** (`src/tour.js`, shots in `src/tour-shots.js`): eleven slow moves with a short fade between places. Tree detail is chosen once per shot. With "reduce motion" set, one still view is shown.
 - **Development tools are opt-in:** `?stats` shows the fps readout, `?debug` exposes `window.__debug` (including `checkTour()`), `?aerial` lays the aerial photo over the ground. The help panel no longer opens by itself; press H.
 
 ### Phase 8d: Five buildings from added reference images

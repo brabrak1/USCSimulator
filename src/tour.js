@@ -4,7 +4,20 @@
 // through buildings.
 import * as THREE from 'three';
 
-const FADE = 0.8; // seconds for each half of the fade between shots
+const FADE = 0.4; // seconds for each half of the fade between shots
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+// Resolves once four frames in a row have come quickly, or after half a second on a slow computer
+async function smooth() {
+  const start = performance.now();
+  let last = start, quick = 0;
+  while (quick < 4 && last - start < 500) {
+    await nextFrame();
+    const now = performance.now();
+    quick = now - last < 34 ? quick + 1 : 0;
+    last = now;
+  }
+}
 
 // hooks: { fadeOut(seconds) -> Promise, fadeIn(seconds), setCaption(text), prepareShot(shot) }
 export function createTour(camera, shots, hooks, { still = false } = {}) {
@@ -34,6 +47,9 @@ export function createTour(camera, shots, hooks, { still = false } = {}) {
     await hooks.fadeOut(FADE);
     if (!running) return; // the visitor left during the fade
     show((index + 1) % shots.length);
+    // The first frames of a new place can be slow: they are drawn in the dark, so the fade in never stutters
+    await smooth();
+    if (!running) return;
     hooks.fadeIn(FADE);
     switching = false;
   }
@@ -43,11 +59,11 @@ export function createTour(camera, shots, hooks, { still = false } = {}) {
     stop() { running = false; },
     // Call every frame with the seconds since the last frame
     update(dt) {
-      if (!running || paused || still || switching) return;
+      if (!running || paused || still) return;
       const shot = shots[index];
       time += dt;
       pose(shot, Math.min(time / shot.seconds, 1));
-      if (time >= shot.seconds - FADE) next(); // start fading just before the move ends
+      if (!switching && time >= shot.seconds - FADE) next(); // the camera keeps gliding through the fade
     },
     set paused(value) { paused = value; },
     get paused() { return paused; },

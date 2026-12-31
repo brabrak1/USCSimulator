@@ -64,7 +64,7 @@ check('Enter on Credits opens the page, as a dialog', await panelOpen(P) && (awa
 check('it says "Built and developed by Brady K \'30"', (await D(() => document.querySelector('.intro-credits-author').textContent)) === "Built and developed by Brady K '30");
 check('focus moves into it (the first section)', /^SUMMARY:Map and survey data/.test(await focused(P)) || (await focused(P)).startsWith(':Map') || (await focused(P)).includes('Map and survey data'), await focused(P));
 const sections = await D(() => [...document.querySelectorAll('.credit-section')].map((s) => [s.querySelector('.credit-title').textContent, s.querySelector('.credit-kind').textContent, s.open]));
-check('sections, each saying whether it is in the game or reference only, all closed at first', sections.length === 7 && sections.every((s) => !s[2]) && sections.filter((s) => s[1] === 'Reference only').length === 3 && sections.filter((s) => s[1] === 'In the game').length === 2, JSON.stringify(sections));
+check('sections, each saying whether it is in the game or reference only, all closed at first', sections.length === 8 && sections.every((s) => !s[2]) && sections.filter((s) => s[1] === 'Reference only').length === 3 && sections.filter((s) => s[1] === 'In the game').length === 3, JSON.stringify(sections));
 // Sections open from the keyboard
 await page.keyboard.press('Enter'); await wait(80);
 check('Enter opens a section', await D(() => document.querySelector('.credit-section[data-id="data"]').open));
@@ -76,9 +76,9 @@ check('Space closes it again', !(await D(() => document.querySelector('.credit-s
 // Open everything, through the keyboard: Tab to each section, Enter
 // Tab from heading to heading (a closed section's contents are skipped), then Enter on each from the last back up
 const headings = [];
-for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); headings.push(await focused(P)); }
-check('Tab goes from section to section while they are closed', headings.every((h) => h.startsWith('SUMMARY:')) && new Set(headings).size === 6, JSON.stringify(headings));
-for (let i = 0; i < 7; i++) { await page.keyboard.press('Enter'); await wait(30); await page.keyboard.press('Shift+Tab'); }
+for (let i = 0; i < 7; i++) { await page.keyboard.press('Tab'); headings.push(await focused(P)); }
+check('Tab goes from section to section while they are closed', headings.every((h) => h.startsWith('SUMMARY:')) && new Set(headings).size === 7, JSON.stringify(headings));
+for (let i = 0; i < 8; i++) { await page.keyboard.press('Enter'); await wait(30); await page.keyboard.press('Shift+Tab'); }
 const allOpen = await D(() => [...document.querySelectorAll('.credit-section')].map((s) => s.open));
 check('every section opens from the keyboard', allOpen.every(Boolean), JSON.stringify(allOpen));
 check('the statue models and the clock tower package: creator and license marked as not recorded', await D(() => { const t = [...document.querySelectorAll('.credit-section[data-id="assets"] .credit-entry')]; return t.length === 2 && t.every((e) => e.classList.contains('unknown') && /Provenance not recorded/.test(e.textContent)); }));

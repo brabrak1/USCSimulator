@@ -7,11 +7,12 @@ import { CREDITS } from '../credits.js';
 import { renderCredits } from './credits-panel.js';
 
 // online: offer the shared campus (a display name, and "Play offline" beside it)
-export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () => {}, online = false }) {
+export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () => {}, onSound = () => {}, online = false }) {
   const root = document.getElementById('intro');
   const find = (selector) => root.querySelector(selector);
   const bar = find('.intro-progress'), fill = bar.firstElementChild, status = find('.intro-status');
   const explore = find('.intro-explore'), openControls = find('.intro-open-controls'), retry = find('.intro-retry');
+  const soundButton = find('.intro-sound');
   const pause = find('.intro-pause'), caption = find('.intro-caption'), fade = find('.intro-fade');
   const controls = find('.intro-controls'), closeControls = find('.intro-close-controls');
   const credits = find('.intro-credits-panel'), openCredits = find('.intro-open-credits'), closeCredits = find('.intro-close-credits'), creditsBody = find('.intro-credits-body');
@@ -28,7 +29,7 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
   // Only the buttons of the current screen can be reached with the keyboard
   function setState(state) {
     root.dataset.state = state;
-    for (const [button, where] of [[explore, 'menu'], [openControls, 'menu'], [openCredits, 'menu'], [pause, 'menu'], [retry, 'error'], [nameInput, 'menu'], [offline, 'menu'], [netRetry, 'neterror'], [netOffline, 'neterror']]) {
+    for (const [button, where] of [[explore, 'menu'], [openControls, 'menu'], [openCredits, 'menu'], [pause, 'menu'], [soundButton, 'menu'], [retry, 'error'], [nameInput, 'menu'], [offline, 'menu'], [netRetry, 'neterror'], [netOffline, 'neterror']]) {
       button.tabIndex = state === where ? 0 : -1;
     }
   }
@@ -81,6 +82,13 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
   netOffline.addEventListener('click', () => onOffline());
   nameInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); onExplore(); } });
   retry.addEventListener('click', () => onRetry());
+  let soundOn = true;
+  function setSound(yes) {
+    soundOn = yes;
+    soundButton.textContent = yes ? 'Sound on' : 'Sound off';
+    soundButton.setAttribute('aria-pressed', String(yes));
+  }
+  soundButton.addEventListener('click', () => { setSound(!soundOn); onSound(soundOn); });
   pause.addEventListener('click', () => {
     paused = !paused;
     pause.textContent = paused ? 'Resume' : 'Pause';
@@ -109,6 +117,7 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
       setState('menu');
       explore.focus({ preventScroll: true });
     },
+    setSound, // shows whether sound is on
     setCaption(text) { caption.textContent = text; },
     // The shared campus: the name typed, how many are there, joining, and what went wrong
     get name() { return nameInput.value.trim(); },
@@ -124,11 +133,14 @@ export function createIntro({ onExplore, onRetry, onPauseChange, onOffline = () 
     fadeOut(seconds) {
       fade.style.transitionDuration = `${seconds}s`;
       fade.style.opacity = '1';
+      caption.style.transitionDuration = `${seconds}s`;
+      caption.style.opacity = '0'; // the place's name changes in the dark too
       return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
     },
     fadeIn(seconds) {
       fade.style.transitionDuration = `${seconds}s`;
       fade.style.opacity = '0';
+      caption.style.opacity = '';
     },
     setFade(amount) { fade.style.transitionDuration = '0s'; fade.style.opacity = String(amount); },
     // On to the starting map: the menu fades out as the view darkens. Resolves when dark.

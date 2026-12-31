@@ -1,12 +1,14 @@
 // The sounds of the campus: a soft breeze for as long as you explore, and footsteps (yours, the students' and
 // other players') on grass or paving, with a thud on landing from a jump or a fall. Brought over from Destroy UCLA.
-// The files in public/sounds are made from code by that project's scripts/game-sounds.py: no recordings.
+// The files in public/sounds are made from code by that project's scripts/game-sounds.py, except welcome-song.m4a:
+// a recording (credits.js), looped on the opening screen until Explore campus is pressed.
 import { createMotors } from './motors.js'; // the scooter's whirr and the drone's hum
 
 const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft thumps (scripts/make-step-sounds.py)
 // gain; near: meters within which it is at full level
 const MIX = { step: { gain: 0.3, near: 3 }, land: { gain: 0.4, near: 5 } };
 const AIR = 0.15; // the breeze's level: well under the footsteps
+const SONG = 0.5; // the welcome song's level
 const PAD = 1; // seconds of the breeze repeated at each end of its file, so the loop's join is never at the edge
 const VOICES = 26; // most footsteps heard at once
 const EAR = 1.6; // meters from the feet to the ears
@@ -19,6 +21,7 @@ export function createSound({ surface }) {
   const buffers = new Map(), last = new Map(), feet = new WeakMap(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
   let motors = null; // made once the audio runs
   let ctx = null, out = null, master = null, air = null, on = false, muted = savedMute(), voices = 0, steps = 0;
+  let song = null, songOn = true, songOver = false, songStop = 0; // { element, url, amp }
 
   // Files are fetched and decoded right away; the audio itself starts with the first click or key, as browsers ask
   const decoder = globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 48000) : null;
@@ -31,17 +34,67 @@ export function createSound({ surface }) {
   }
   if (decoder) {
     load('air-quad');
+    loadSong();
     for (const [name, takes] of Object.entries(COUNT)) for (let i = 1; i <= takes; i++) load(`${name}-${i}`);
     for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, wake, true);
-    document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
-    if (navigator.userActivation?.hasBeenActive) wake(); // clicked already
+    document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); if (document.hidden) song?.element.pause(); else sing(); });
+    wake(); // plays at once where the browser allows it (or was clicked already); else the first click or key wakes it
   }
   function wake() {
-    if (ctx) { if (ctx.state !== 'running' && !document.hidden) ctx.resume(); return; }
+    if (ctx) { if (ctx.state !== 'running' && !document.hidden) ctx.resume(); sing(); return; }
     ctx = new AudioContext();
     out = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.18 });
     master = new GainNode(ctx, { gain: muted ? 0 : 1 });
     out.connect(master).connect(ctx.destination);
+    sing();
+  }
+
+  // The welcome song. Played by an audio element, as decoding all of it would take some 90 MB; fetched whole first,
+  // as Safari only streams from servers that answer range requests.
+  async function loadSong() {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}sounds/welcome-song.m4a`, { priority: 'low' });
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      const url = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: 'audio/mp4' }));
+      if (songOver) { URL.revokeObjectURL(url); return; }
+      const element = new Audio(url);
+      element.loop = true;
+      song = { element, url, amp: null };
+      sing();
+    } catch (error) { console.warn(`No welcome song: ${error.message}`); }
+  }
+  function sing() {
+    if (!song || songOver || !songOn || !ctx || document.hidden) return;
+    if (!song.amp) {
+      song.amp = new GainNode(ctx, { gain: 0 });
+      ctx.createMediaElementSource(song.element).connect(song.amp).connect(master);
+    }
+    clearTimeout(songStop);
+    fadeSong(SONG, 0.6); // comes in gently, so a first click that is Explore campus is not a burst of music
+    if (song.element.paused) song.element.play().catch(() => {}); // not allowed yet: the next click or key tries again
+  }
+  function fadeSong(level, seconds) {
+    const t = ctx.currentTime, gain = song.amp.gain, was = gain.value;
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(was, t);
+    gain.setTargetAtTime(level, t, seconds);
+  }
+  // Explore campus fades it out; back on the opening screen (the shared campus could not be joined) it comes back in
+  function playSong(yes) {
+    songOn = yes;
+    if (yes) { sing(); return; }
+    if (!song?.amp) return;
+    fadeSong(0, 0.4);
+    clearTimeout(songStop);
+    songStop = setTimeout(() => song?.element.pause(), 2500);
+  }
+  // On campus: it is not needed again
+  function endSong() {
+    songOver = true;
+    clearTimeout(songStop);
+    if (!song) return;
+    song.element.pause(); song.element.removeAttribute('src'); song.element.load();
+    URL.revokeObjectURL(song.url); song.amp?.disconnect(); song = null;
   }
 
   // One take of a sound, never the same twice running
@@ -129,7 +182,9 @@ export function createSound({ surface }) {
     },
     // This body is not on foot (riding, flying): whatever its feet were doing is forgotten
     lift(body) { feet.delete(body); },
-    // All sound off or on (the Settings part of the help panel: ui/hud.js)
+    playSong, // the welcome song: false fades it out, true brings it back
+    endSong, // the player is on campus: it is let go for good
+    // All sound off or on (the opening screen, and the Settings part of the help panel: ui/hud.js)
     get muted() { return muted; },
     mute(yes) {
       muted = yes;
@@ -141,7 +196,7 @@ export function createSound({ surface }) {
       master.gain.linearRampToValueAtTime(yes ? 0 : 1, t + 0.05); // a quick fade, no click
     },
     // For checks
-    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, air: !!air, voices, steps, motors: motors?.state ?? [] }; },
+    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, air: !!air, song: !!song && !song.element.paused, voices, steps, motors: motors?.state ?? [] }; },
     get context() { return ctx; },
     get out() { return master; },
   };

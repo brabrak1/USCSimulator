@@ -54,7 +54,7 @@ export const CREDIT_SECTIONS = [
   },
   {
     id: 'assets', title: '3D models and outside code in the game', kind: 'shown',
-    about: 'Everything else you see (buildings, landmarks, trees, students, the scooter, the drone, every surface) is made in this project\'s own code. No photographs, textures, sounds or fonts from elsewhere are used: text is in your device\'s own fonts.',
+    about: 'Everything else you see (buildings, landmarks, trees, students, the scooter, the drone, every surface) is made in this project\'s own code. Apart from the opening song (below), no photographs, textures, sounds or fonts from elsewhere are used: text is in your device\'s own fonts.',
     entries: [
       {
         name: 'Statue figures', by: 'Creator not recorded', unknown: true,
@@ -65,6 +65,17 @@ export const CREDIT_SECTIONS = [
         name: 'USC Village clock tower and Coliseum crowd', by: 'Author not recorded', unknown: true,
         license: 'Not stated in the package',
         used: 'Supplied as the "Village Tower Package" (trailer version 4): the clock tower\'s detailed model installed unchanged, and the Coliseum\'s first spectators and warm-up players (since redrawn; where people sit and the warm-up lanes are kept). The tower\'s proportions were estimated from photographs; the package names no photographer.',
+      },
+    ],
+  },
+  {
+    id: 'music', title: 'Music', kind: 'shown',
+    about: 'Played on the opening screen.',
+    entries: [
+      {
+        name: 'It Never Rains in Southern California', by: 'Albert Hammond',
+        license: 'Commercial recording; no license recorded',
+        used: 'Looped on the opening screen until you press Explore campus.',
       },
     ],
   },

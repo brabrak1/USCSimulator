@@ -96,7 +96,7 @@ const walkControls = createWalkControls(camera, canvas, character);
 let mode = 'walk'; // 'walk' (on foot or riding the scooter) or 'drone'
 
 const hud = createHud({
-  onSound: (yes) => sound.mute(!yes), // the Sound switch in the help panel
+  onSound: (yes) => { sound.mute(!yes); intro.setSound(yes); }, // the Sound switch in the help panel
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
@@ -192,7 +192,8 @@ function prepareStart(loaded) {
 // ---------- intro ----------
 const intro = createIntro({
   onExplore: () => startExploring(multiplayerWanted), onOffline: () => startExploring(false), onRetry: load,
-  onPauseChange: (paused) => (tour.paused = paused), online: multiplayerWanted,
+  onPauseChange: (paused) => (tour.paused = paused),
+  onSound: (yes) => { sound.mute(!yes); hud.setSound(yes); }, online: multiplayerWanted,
 });
 const shadowReachFor = (height) => THREE.MathUtils.clamp(height * 4, 450, 6000);
 const tour = createTour(camera, TOUR_SHOTS, {
@@ -364,6 +365,7 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
 // The breeze, and everyone's footsteps. On grass: real lawn, with the feet on the ground rather than on something over it
 const sound = createSound({ surface: ({ x, y, z }) => (Math.abs(y) < 0.35 && campus?.grass?.onLawn(x, z) ? 'grass' : 'path') });
 hud.setSound(!sound.muted); // as it was left last time
+intro.setSound(!sound.muted);
 function updateSound(dt) {
   const flying = mode === 'drone', playing = state === 'exploring' && (!hud.helpOpen || playingOnline); // offline, help stops the world
   sound.update(playing, flying ? drone.position : walkControls.position, flying ? drone.yaw : walkControls.yaw);
@@ -481,6 +483,7 @@ document.addEventListener('pointerlockchange', () => {
 // online: join the shared campus first (the tour goes on behind "Connecting…"); else play alone, as before multiplayer.
 async function startExploring(online = false) {
   if (state !== 'intro') return;
+  sound.playSong(false); // fades out from the click
   if (online && multiplayer) {
     state = 'connecting';
     intro.showConnecting('Connecting to the shared campus');
@@ -488,6 +491,7 @@ async function startExploring(online = false) {
       await multiplayer.join(intro.name);
     } catch (error) {
       state = 'intro';
+      sound.playSong(true);
       intro.showNetError(`${error.message || 'The shared campus could not be reached.'}${error.code === 'unreachable' ? DEV_HINT : ''}`, { canRetry: error.code !== 'outdated' });
       return;
     }
@@ -535,6 +539,7 @@ const deployment = createDeployment({
     lastFrame = performance.now(); // no time jump on the first exploring frame
     exploredFor = 0; // the "Press B" message's time starts now, with the player on the ground and in control
     state = 'exploring';
+    sound.endSong();
     clock.resume('screen'); // campus time starts now
     updateHint();
     canvas.tabIndex = -1;

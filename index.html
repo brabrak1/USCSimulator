@@ -29,7 +29,7 @@
       .intro-vignette { inset: 0; opacity: 0; transition: opacity 1.4s ease; pointer-events: none;
         background: radial-gradient(ellipse at 50% 46%, rgba(30,6,8,.50) 0%, rgba(30,6,8,.30) 38%, rgba(22,4,6,.62) 100%); }
       /* Brief fade used when the camera jumps to the next place */
-      .intro-fade { inset: 0; background: #1E0507; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+      .intro-fade { inset: 0; background: #1E0507; opacity: 0; transition: opacity .4s ease-in-out; pointer-events: none; }
       #intro[data-state="menu"] .intro-backdrop, #intro[data-state="leaving"] .intro-backdrop,
       #intro[data-state="connecting"] .intro-backdrop, #intro[data-state="neterror"] .intro-backdrop { opacity: 0; pointer-events: none; }
       #intro[data-state="menu"] .intro-vignette, #intro[data-state="connecting"] .intro-vignette, #intro[data-state="neterror"] .intro-vignette { opacity: 1; }
@@ -177,6 +177,7 @@
             <div class="row">
               <button type="button" class="quiet intro-open-controls" tabindex="-1" aria-haspopup="dialog">Controls</button>
               <button type="button" class="quiet intro-open-credits" tabindex="-1" aria-haspopup="dialog">Credits</button>
+              <button type="button" class="quiet intro-sound" tabindex="-1" aria-label="Sound" aria-pressed="true">Sound on</button>
               <button type="button" class="quiet intro-offline" tabindex="-1" hidden>Play offline</button>
             </div>
             <p class="intro-online" aria-live="polite"></p>
