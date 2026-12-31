@@ -12,3 +12,6 @@ survey/.venv/
 __pycache__/
 Additional Source Imagery/
 source-assets/
+
+# Private notes on how the minigames work
+/MINIGAMES.md
