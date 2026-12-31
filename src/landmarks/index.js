@@ -26,6 +26,9 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildSeeleyMudd } from './seeley-mudd.js';
+import { buildPhysicalEducation } from './physical-education.js';
+import { buildDavidson } from './davidson.js';
 import { buildDowneyStructure } from './downey-structure.js';
 import { buildSalvatoriLetters } from './salvatori-letters.js';
 import { buildDenney } from './denney.js';
@@ -109,6 +112,9 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/SGM': buildSeeleyMudd,
+  'usc/PED': buildPhysicalEducation,
+  'usc/DCC': buildDavidson,
   'usc/PSA': buildDowneyStructure,
   'usc/GFS': buildSalvatoriLetters,
   'usc/DRB': buildDenney,

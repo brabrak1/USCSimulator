@@ -28,7 +28,7 @@ export const USE_USC_BUILDINGS = true;
 // A height set in heights.json or building-overrides.geojson, and every
 // hand-built landmark, always wins over the survey. Never fill these lists
 // from the survey's own confidence labels.
-export const SURVEY_HEIGHTS = ['usc/HED'];
+export const SURVEY_HEIGHTS = ['usc/HED', 'usc/HRH'];
 export const SURVEY_ROOFS = [];
 export const REPLACE_OVERLAP = 0.25; // a building is replaced when this share of it lies under a higher-priority footprint
 export const SAME_BUILDING_OVERLAP = 0.7; // USC and OSM outlines count as the same building above this share, both ways

@@ -1,5 +1,6 @@
-// Leavey Library (USC code LVL). Built from the four photographs listed in
-// LANDMARKS.md, USC's footprint, and LiDAR heights. USC's footprint covers
+// Leavey Library (USC code LVL). Built from the photographs listed in
+// LANDMARKS.md and in reference/building-specs/usc-LVL.json, USC's footprint,
+// and LiDAR heights. USC's footprint covers
 // more than the library block, and the survey shows what each part is:
 //   * the four-story main block along the north side, under a low tiled
 //     gable roof (eaves 19.6 m, ridge 24.5 m) with a red plant room on the
@@ -14,8 +15,14 @@
 // at the porch and another at the terrace's east end (photographs: stone
 // cheek walls beside short flights; the panoramas of 2 December 2026).
 // The walls are brick striped with pale stone, as in the photographs.
-// The north and west walls are not in any photograph: they repeat the
-// south wall's windows, which is a guess.
+// The exit and service doors stand at USC's entrance points and are drawn only.
+// Guesses:
+//   * end walls: the strips' widths, the slots and the diamonds are scaled by
+//     eye, the diamonds' spacing is an estimate;
+//   * north wall: the ground windows' sill height, and everything on its
+//     eastern third, which no photograph shows and which repeats the rest;
+//   * the inside of the east alcove (footprint and entrance point only);
+//   * the size and pale frames of the two alcove doors.
 import { Builder, rectangle } from './kit.js';
 import { wall, row, stripes } from './kit-walls.js';
 import { boxSolid, solid } from './kit-solids.js';
@@ -32,10 +39,23 @@ const PIER = 0.9;
 // The front terrace (campus grid meters; LiDAR surface 2023-24)
 const TERRACE = { top: 0.8, x0: 204.0, x1: 218.2, z0: 130.5, z1: 184.5, notch: { x: 206.5, z: 148.0 } };
 const FLIGHT = { steps: 5, run: 0.5, cheek: 0.3 };
+const GROUND = -0.02; // walls start 2 cm down, so no sliver of wall shows under a door
+// The half-round stair bay on the north side (footprint outline; survey: 18.1 m).
+// Its last side, along x = 241, lies against the main wall.
+const STAIR = {
+  ring: [[241, 137.7], [242.6, 136.7], [244.6, 136.7], [246.3, 137.7], [247.3, 139.4], [247.3, 141.3], [246.3, 143], [244.6, 144], [242.7, 144], [241, 143.1]],
+  top: 18.1, pale: 15.8, slots: [5.1, 10.2, 15.3], slot: 2.4,
+};
+// The two end walls, in meters from their left corner: striped brick, a pale
+// strip of slot windows, the patterned center, another strip, striped brick
+const END = { strips: [[3.6, 4.8], [10.9, 12.1]], slots: [[1.2, 1.7], [5.6, 2.5], [10.7, 2.5], [15.8, 2.5]] };
+const DIAMOND = { size: 0.26, across: 0.85, up: 0.7, y0: 5.2, y1: 18.8, proud: 0.04 };
+const GABLE_DIAMOND = { y: 21.2, w: 2.9, h: 2.0, border: 0.25 };
+const EXIT = { y: 0, depth: 0.3, reveal: 'white', barLayer: 'white', frame: 0.1, frameLayer: 'white' }; // pale-framed glass doors
 
 // Brick wall with pale stone stripes: a broad band at each floor and thin courses between
 function striped(b, from, to, y0, y1, openings = []) {
-  wall(b, 'brick', from, to, y0, y1, openings);
+  wall(b, 'brick', from, to, y0 === 0 ? GROUND : y0, y1, openings);
   const thin = [], broad = [];
   for (let y = y0 + 0.6; y < y1 - 0.3; y += 1.05) thin.push(y);
   for (let y = BASE; y < y1 - 0.5; y += FLOOR) if (y >= y0) broad.push(y - 0.45);
@@ -45,8 +65,9 @@ function striped(b, from, to, y0, y1, openings = []) {
 }
 
 // Windows of one long wall: pairs on the two middle floors, a strip of small
-// lights under the eaves. skip: [s0, s1] stretch to leave clear.
-function libraryWindows(length, skip = [0, 0]) {
+// lights under the eaves. skip: [s0, s1] stretch to leave clear, except for
+// narrow single windows on all three floors at the places in `singles`.
+function libraryWindows(length, skip = [0, 0], singles = []) {
   const bays = Math.floor(length / 7.4);
   const pane = { depth: 0.3, reveal: 'stone', barLayer: 'limestone', barWidth: 0.09 };
   const all = [
@@ -54,7 +75,62 @@ function libraryWindows(length, skip = [0, 0]) {
     ...row(bays * 2, 0.8, length - 0.8, { ...pane, y: BASE + FLOOR + 1.3, w: 2.1, h: 2.5, bars: { across: 2, up: 1 } }),
     ...row(bays, 0.8, length - 0.8, { ...pane, y: BASE + FLOOR * 2 + 1.5, w: 5.2, h: 1.6, bars: { across: 5, up: 1 } }),
   ];
-  return all.filter((o) => o.at + o.w / 2 < skip[0] || o.at - o.w / 2 > skip[1]);
+  const narrow = [[BASE + 1.3, 2.5], [BASE + FLOOR + 1.3, 2.5], [BASE + FLOOR * 2 + 1.5, 1.6]]
+    .flatMap(([y, h]) => singles.map((at) => ({ depth: pane.depth, reveal: pane.reveal, at, y, w: 1.0, h })));
+  return [...all.filter((o) => o.at + o.w / 2 < skip[0] || o.at - o.w / 2 > skip[1]), ...narrow];
+}
+
+// An upright diamond on a wall that faces along z. out: 1 or -1, the way it faces
+function diamond(b, layer, x, y, z, w, h, out) {
+  b.quad(layer, [x, y - h / 2, z], [x + w / 2, y, z], [x, y + h / 2, z], [x - w / 2, y, z], [0, 0, out]);
+}
+
+// One end of the main block, up to the tip of its gable. from/to: its corners,
+// left to right from outside; exit: the middle of its door, meters from `from`.
+function endWall(b, from, to, exit) {
+  const out = Math.sign(to[0] - from[0]), length = Math.abs(to[0] - from[0]), z = from[1];
+  const p = (s) => [from[0] + out * s, z];
+  const [[a0, a1], [c0, c1]] = END.strips, middle = (a1 + c0) / 2;
+  striped(b, from, p(a0), 0, EAVE);
+  striped(b, p(c1), to, 0, EAVE);
+  for (const [s0, s1] of END.strips) {
+    wall(b, 'stone', p(s0), p(s1), GROUND, EAVE, END.slots.map(([y, h]) => ({ at: (s1 - s0) / 2, y, w: 0.8, h, depth: 0.3 })));
+  }
+  // The center: plain brick with only the broad bands, set with small pale diamonds
+  const door = { ...EXIT, at: exit - a1, w: 1.5, h: 2.4, bars: { across: 2 } };
+  const bands = [0, 1, 2].map((i) => BASE + FLOOR * i - 0.45);
+  wall(b, 'brick', p(a1), p(c0), GROUND, EAVE, [door]);
+  stripes(b, 'stone', p(a1), p(c0), bands, 0.9, [door]);
+  const D = DIAMOND, r = D.size / 2, half = (c0 - a1) / 2 - r;
+  for (let i = 0; D.y0 + i * D.up <= D.y1; i++) {
+    const y = D.y0 + i * D.up;
+    if (bands.some((low) => y + r > low && y - r < low + 0.9)) continue;
+    for (let k = -4; k <= 4; k++) {
+      const off = (k + (i % 2) / 2) * D.across;
+      if (Math.abs(off) < half) diamond(b, 'limestone', p(middle + off)[0], y, z + out * D.proud, D.size, D.size, out);
+    }
+  }
+  // The diamond window in the gable, its border the same width on every side
+  const g = GABLE_DIAMOND, x = p(length / 2)[0];
+  const inner = 1 - (g.border * Math.hypot(g.w, g.h) * 2) / (g.w * g.h);
+  diamond(b, 'limestone', x, g.y, z + out * 0.04, g.w, g.h, out);
+  diamond(b, 'glass', x, g.y, z + out * 0.06, g.w * inner, g.h * inner, out);
+}
+
+// The stair bay: striped brick with a pale top, and slot windows on the two
+// sides that meet the main wall
+function stairBay(b) {
+  const { ring, top, pale, slots, slot } = STAIR, above = slots.at(-1) + slot + 0.02;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const to = ring[i], from = ring[i + 1]; // the ring runs the other way round from wall()
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const openings = i === 0 || i === ring.length - 2 ? slots.map((y) => ({ at: length / 2, y, w: 0.6, h: slot, depth: 0.2 })) : [];
+    striped(b, from, to, 0, top, openings);
+    // In two parts, so that the pale top carries on over the highest slot
+    stripes(b, 'stone', from, to, [pale], above - pale, openings);
+    stripes(b, 'stone', from, to, [above], top - above, openings);
+  }
+  b.flat('gravel', ring, top);
 }
 
 function pier(b, x, z, top, size = PIER) {
@@ -69,34 +145,43 @@ export function buildLeavey({ layers, record, index }) {
 
   // ----- Main block -----
   const bayStretch = [BAY.z0 - m.z0 - 0.6, BAY.z1 - m.z0 + 0.6];
-  striped(b, [m.x0, m.z0], [m.x0, m.z1], 0, EAVE, libraryWindows(length, bayStretch)); // south
-  striped(b, [m.x1, m.z1], [m.x1, m.z0], 0, EAVE, libraryWindows(length, [length - bayStretch[1] - 1, length - bayStretch[0] + 1])); // north
-  const end = row(2, 2, m.x1 - m.x0 - 2, { y: BASE + 1.3, w: 2.1, h: 2.5, depth: 0.3, reveal: 'stone', bars: { across: 2, up: 1 }, barLayer: 'limestone' });
-  const ends = [...end, ...end.map((o) => ({ ...o, y: o.y + FLOOR })), ...end.map((o) => ({ ...o, y: o.y + FLOOR * 2 + 0.3, h: 1.6 }))];
-  striped(b, [m.x0, m.z1], [m.x1, m.z1], 0, EAVE, ends); // east gable end
-  striped(b, [m.x1, m.z0], [m.x0, m.z0], 0, EAVE, ends); // west gable end
+  striped(b, [m.x0, m.z0], [m.x0, m.z1], 0, EAVE, libraryWindows(length, bayStretch, [23.6, 36.6])); // south
+  // The north wall also has ground-floor windows, either side of the stair bay and a service door
+  const ground = [...Array.from({ length: 11 }, (_, k) => 38.6 - 3.45 * k), ...Array.from({ length: 6 }, (_, k) => 54.9 + 3.45 * k)]
+    .map((at) => ({ at, y: 1.3, w: 2.0, h: 2.2, depth: 0.3, reveal: 'stone', barLayer: 'white', bars: { across: 2, up: 2 } }));
+  const service = { ...EXIT, at: 51.4, w: 1.7, h: 2.6, bars: { across: 2, up: 1 } };
+  striped(b, [m.x1, m.z1], [m.x1, m.z0], 0, EAVE, [...libraryWindows(length, [length - bayStretch[1] - 1, length - bayStretch[0] + 1], [39.3, 49.8]), ...ground, service]); // north
+  endWall(b, [m.x0, m.z1], [m.x1, m.z1], 9.9); // east
+  endWall(b, [m.x1, m.z0], [m.x0, m.z0], 8.0); // west
   b.gableRoof(m.x0, m.x1, m.z0, m.z1, EAVE, RIDGE - EAVE, { ridge: 'z', overhang: 0.9, gable: 'brick' });
   b.box('tile', 231.0, 235.2, RIDGE - 2.6, 25.2, 131.0, 150.0); // the red plant room on the ridge
 
   // The gabled stone bay over the entrance, with LEAVEY LIBRARY under its gable
   const big = (y, h) => ({ at: (BAY.z1 - BAY.z0) / 2, y, w: 4.6, h, depth: 0.35, reveal: 'limestone', bars: { across: 3, up: 2 }, barLayer: 'limestone', barWidth: 0.12 });
-  wall(b, 'stone', [BAY.x0, BAY.z0], [BAY.x0, BAY.z1], 0, EAVE, [big(BASE + 1.2, 3.1), big(BASE + FLOOR + 1.2, 3.1)]);
+  wall(b, 'stone', [BAY.x0, BAY.z0], [BAY.x0, BAY.z1], 0, EAVE, [big(BASE + 1.2, 3.1), big(BASE + FLOOR + 1.2, 3.1), big(15.1, 2.7)]);
   wall(b, 'stone', [m.x0, BAY.z0], [BAY.x0, BAY.z0], 0, EAVE);
   wall(b, 'stone', [BAY.x0, BAY.z1], [m.x0, BAY.z1], 0, EAVE);
   b.gableRoof(BAY.x0, (m.x0 + m.x1) / 2, BAY.z0, BAY.z1, EAVE, 3.4, { ridge: 'x', overhang: 0.7, gable: 'stone' });
-  b.sign('LEAVEY', [BAY.x0, DOOR - 1.5], [BAY.x0, DOOR + 1.5], 17.6, 18.4, '#5A5248');
-  b.sign('LIBRARY', [BAY.x0, DOOR - 1.7], [BAY.x0, DOOR + 1.7], 16.6, 17.4, '#5A5248');
+  b.sign('LEAVEY', [BAY.x0, DOOR - 1.3], [BAY.x0, DOOR + 1.3], 19.2, 19.8, '#5A5248');
+  b.sign('LIBRARY', [BAY.x0, DOOR - 1.5], [BAY.x0, DOOR + 1.5], 18.4, 19.0, '#5A5248');
 
-  // The half-round stair bay on the north side (footprint outline; survey: 18.1 m)
-  b.prism('stone', [[241, 137.7], [242.6, 136.7], [244.6, 136.7], [246.3, 137.7], [247.3, 139.4], [247.3, 141.3], [246.3, 143], [244.6, 144], [242.7, 144], [241, 143.1]], 0, 18.1, { capLayer: 'gravel' });
+  stairBay(b);
 
   // ----- One-story base in front, with the entrance doors -----
   const doors = [{ at: DOOR - 130.1, y: 0, w: 3.4, h: 3.0, depth: 0.4, reveal: 'limestone', bars: { across: 2, up: 1 }, barLayer: 'darkFrame' }];
   striped(b, [217.5, 130.1], [217.5, m.z1], 0, BASE, doors);
-  striped(b, [217.5, m.z1], [m.x0, m.z1], 0, BASE);
   striped(b, [217.4, m.z0], [217.4, 130.1], 0, BASE);
-  striped(b, [m.x0, m.z0], [217.4, m.z0], 0, BASE);
-  b.flat('gravel', rectangle(217.4, m.x0, m.z0, m.z1), BASE);
+  // At each end a small alcove, open to the sky, lies between the base and the
+  // main block, with an exit door in its back wall (footprint; entrances 128 and 255)
+  const west = { x: 222.0, z: 112.4 }, east = { x: 222.4, z: 183.0 };
+  const exit = (at) => [{ ...EXIT, at, w: 1.1, h: 2.3 }];
+  striped(b, [west.x, m.z0], [217.4, m.z0], 0, BASE);
+  striped(b, [west.x, west.z], [west.x, m.z0], 0, BASE);
+  striped(b, [m.x0, west.z], [west.x, west.z], 0, BASE, exit(1.7));
+  striped(b, [217.5, m.z1], [east.x, m.z1], 0, BASE);
+  striped(b, [east.x, m.z1], [east.x, east.z], 0, BASE);
+  striped(b, [east.x, east.z], [m.x0, east.z], 0, BASE, exit(1.0));
+  b.flat('gravel', [[217.4, m.z0], [west.x, m.z0], [west.x, west.z], [m.x0, west.z], [m.x0, east.z], [east.x, east.z], [east.x, m.z1], [217.4, m.z1]], BASE);
   for (const z0 of [150.8, 161.7, 172.7]) b.box('stone', 215.6, 217.5, 0, BASE, z0, z0 + 8.5, { skip: 'right', topLayer: 'gravel' });
 
   // ----- The low tile-roofed wing at the south-west corner -----
@@ -116,14 +201,14 @@ export function buildLeavey({ layers, record, index }) {
   b.sign('LEAVEY LIBRARY', [p.x0, DOOR - 2.2], [p.x0, DOOR + 2.2], p.top - 0.58, p.top - 0.14, '#5A5248');
 
   // ----- The open frame along the front of the base -----
-  // Broad striped piers carry a level grid of dark beams with open sky
+  // Broad striped piers carry a level grid of pale beams with open sky
   // between them (it is not a roof). Stone planters with hedges fill the
   // gaps between the piers.
   const g = PERGOLA, back = 217.5, front = g.x - 1.5;
   const z0 = g.zs[1], z1 = g.zs[g.zs.length - 1];
   for (const z of g.zs) collision.push(pier(b, g.x, z, g.top, g.pier));
-  for (const x of [front, g.x, back - 0.3]) b.box('darkStone', x - 0.14, x + 0.14, g.top, g.top + 0.32, z0 - 1, z1 + 0.6, { bottom: true });
-  for (let z = z0 - 0.75; z <= z1 + 0.4; z += 1.5) b.box('darkStone', front - 0.3, back, g.top + 0.32, g.top + 0.5, z - 0.07, z + 0.07, { bottom: true });
+  for (const x of [front, g.x, back - 0.3]) b.box('castStone', x - 0.14, x + 0.14, g.top, g.top + 0.32, z0 - 1, z1 + 0.6, { bottom: true });
+  for (let z = z0 - 0.75; z <= z1 + 0.4; z += 1.5) b.box('castStone', front - 0.3, back, g.top + 0.32, g.top + 0.5, z - 0.07, z + 0.07, { bottom: true });
   for (let i = 1; i < g.zs.length - 1; i++) {
     const a = g.zs[i] + g.pier / 2 + 0.15, c = g.zs[i + 1] - g.pier / 2 - 0.15;
     b.box('castStone', g.x - 0.55, g.x + 0.55, 0, 0.45, a + 0.5, c - 0.5); // foot
