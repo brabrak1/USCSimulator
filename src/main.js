@@ -321,7 +321,7 @@ const scooter = createScooter({
 // ---------- inside buildings (src/interiors/) ----------
 // E at a building's door goes in (interiors/index.js lists them). The interior has walls and floors of its own, and hides the campus.
 const interiors = createInteriors({
-  scene, lighting, hud, character, clock, people: query.get('npc') !== '0' && query.get('npc') !== 'off',
+  scene, lighting, hud, character, clock, someoneAt: (x, z, radius) => !!(playingOnline && multiplayer?.someoneAt(x, z, radius)), people: query.get('npc') !== '0' && query.get('npc') !== 'off',
   outdoors: () => ({ collision: campus.collision, surfaces: campus.surfaces }),
   place(at, world) {
     walkControls.setWorld(world.collision, world.surfaces);
@@ -391,7 +391,7 @@ function applyCorrection(c) {
 }
 const multiplayer = multiplayerWanted ? createMultiplayer({
   query, env: import.meta.env, scene, camera, lighting, hud, clock, students, character,
-  localState, onCorrection: applyCorrection,
+  localState, onCorrection: applyCorrection, onWentIn: (m) => interiors.wentIn(m),
   blocked: (from, to) => !!campus?.collision && (interiors.inside?.world.collision ?? campus.collision).raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
 }) : null;
 
@@ -696,7 +696,8 @@ renderer.setAnimationLoop(() => {
     // shared clock runs on, so they do too). A drone sees them by the camera (and does not bump into them as a walker does).
     if (students.population && students.population.visible === !!interiors.inside) students.population.setVisible(!interiors.inside); // out of sight from indoors
     if (!hud.helpOpen || playingOnline) students.update(dt, walkControls.position, flying ? 'map' : 'walk', !!interiors.inside);
-    interiors.watch(dt, students.population, walkControls.position);
+    interiors.watch(dt, students.population, walkControls.position, !!students.remote);
+    multiplayer?.setIndoors(interiors.inside?.id ?? null);
     students.talk(dt, { walking: mode === 'walk' && !interiors.inside && !interiors.offering && !drone.active && !hud.helpOpen && !walkControls.riding && !minigames.busy, player: walkControls.position, yaw: walkControls.yaw, offer: !scooterView.prompt && !minigames.offering });
     minigames.update(dt, { walking: mode === 'walk' && !drone.active && !interiors.inside, paused: hud.helpOpen });
     if (minigames.busy !== hintBusy) { hintBusy = minigames.busy; updateHint(); } // the band's keys replace the walking ones

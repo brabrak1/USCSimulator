@@ -40,8 +40,6 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/2184","at":[-94.45,61.45,0,-2.06],"door":2,"to":[-85.47,38.55]},
     {"id":"usc/BuildingEntrance/2185","at":[-100.78,67.13,0,2.66],"door":2,"to":[-85.47,38.55]},
     {"id":"usc/BuildingEntrance/2186","at":[-110.88,61.81,0,2.66],"door":2,"to":[-85.47,38.55]},
-    {"id":"usc/BuildingEntrance/2187","at":[-84.71,-1.42,1.8,-2.06],"door":4,"to":[-69.8,8.71]},
-    {"id":"usc/BuildingEntrance/2189","at":[-77.17,-9.29,1.8,-2.03],"door":4,"to":[-69.8,8.71]},
   ],
   "usc/LRC": [
     {"id":"usc/BuildingEntrance/2407","at":[-247.51,-386.58,0,-1.27],"door":2,"to":[-239.24,-409.47]},
@@ -200,7 +198,6 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/151","at":[-99.33,-176.45,0,1.08],"door":0,"to":[-48.27,-157.29]},
     {"id":"usc/BuildingEntrance/963","at":[-68.58,-181.63,0,1.08],"door":0,"to":[-48.27,-157.29]},
     {"id":"usc/BuildingEntrance/3723","at":[-46.36,-136.92,0,2.65],"door":0,"to":[-48.27,-157.29]},
-    {"id":"usc/BuildingEntrance/3724","at":[-55.35,-144.05,0,-0.49],"door":0,"to":[-48.27,-157.29]},
     {"id":"usc/BuildingEntrance/3725","at":[-61.97,-147.55,0,-0.49],"door":0,"to":[-48.27,-157.29]},
     {"id":"usc/BuildingEntrance/3726","at":[-64.4,-148.84,0,2.65],"door":0,"to":[-48.27,-157.29]},
     {"id":"usc/BuildingEntrance/3729","at":[-36.93,-154.55,0,-0.49],"door":0,"to":[-48.27,-157.29]},
@@ -305,7 +302,6 @@ export const ENTRANCES = {
   ],
   "usc/HAR": [
     {"id":"usc/BuildingEntrance/89","at":[-164.62,170.81,0,-2.06],"door":1,"to":[-173.79,219.6]},
-    {"id":"usc/BuildingEntrance/90","at":[-193.39,161.81,0,2.65],"door":0,"to":[-203.95,203.69]},
     {"id":"usc/BuildingEntrance/91","at":[-204.83,175.85,0,1.08],"door":0,"to":[-203.95,203.69]},
     {"id":"usc/BuildingEntrance/92","at":[-209.27,187.25,0,1.08],"door":0,"to":[-203.95,203.69]},
     {"id":"usc/BuildingEntrance/310","at":[-226.14,192.28,0,-0.49],"door":0,"to":[-203.95,203.69]},
@@ -428,7 +424,6 @@ export const ENTRANCES = {
   ],
   "usc/SWC": [
     {"id":"usc/BuildingEntrance/235","at":[270.42,-225.98,0,1.08],"door":0,"to":[301.38,-195.64]},
-    {"id":"usc/BuildingEntrance/592","at":[268.13,-219.69,0,-0.49],"door":0,"to":[301.38,-195.64]},
   ],
   "usc/PED": [
     {"id":"usc/BuildingEntrance/913","at":[-61.58,-82.08,0,2.65],"door":0,"to":[-84.49,-44.71]},
@@ -653,7 +648,6 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/1683","at":[300.9,-129.62,0,1.08],"door":0,"to":[284.96,-97]},
     {"id":"usc/BuildingEntrance/1684","at":[307.66,-124.65,0,-2.06],"door":0,"to":[284.96,-97]},
     {"id":"usc/BuildingEntrance/1685","at":[306.45,-121.31,0,1.08],"door":0,"to":[284.96,-97]},
-    {"id":"usc/BuildingEntrance/1686","at":[304.33,-117.32,0,1.08],"door":0,"to":[284.96,-97]},
     {"id":"usc/BuildingEntrance/1687","at":[301.03,-111.13,0,1.08],"door":0,"to":[284.96,-97]},
     {"id":"usc/BuildingEntrance/1688","at":[302.3,-106.77,0,-0.49],"door":0,"to":[284.96,-97]},
     {"id":"usc/BuildingEntrance/1689","at":[283.94,-79.05,0,1.08],"door":0,"to":[284.96,-97]},

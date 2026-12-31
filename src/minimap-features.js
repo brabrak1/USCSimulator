@@ -16,9 +16,19 @@ function boxed(shape) {
 const areas = (features) => features.flatMap((f) => rings(f.geometry).map((polygon) => boxed({ parts: polygon.map((ring) => flat(ring.map(([lon, lat]) => project(lon, lat)))) })));
 const ways = (features) => features.flatMap((f) => lines(f.geometry).map((line) => boxed({ width: WAY_WIDTH[f.properties.highway] ?? 3, parts: [flat(line.map(([lon, lat]) => project(lon, lat)))] })));
 
+// One mark for the doors of a building that are side by side
+const MERGE = 7; // meters
+function spread(entrances) {
+  const kept = [];
+  for (const e of entrances) if (!kept.some((k) => k.id === e.id && Math.hypot(k.x - e.x, k.z - e.z) < MERGE)) kept.push(e);
+  return kept;
+}
+
+// entrances: [{ id, x, z }], where one can go in
 // mapFiles: { 'green.geojson': features, ... }; outlines: [{ id, rings: [[{x, z}]] }] from the loaded campus
-export function buildMinimapFeatures({ mapFiles, outlines }) {
+export function buildMinimapFeatures({ mapFiles, outlines, entrances = [] }) {
   return {
+    entrances: spread(entrances),
     lawns: areas(mapFiles['green.geojson'] ?? []),
     plazas: areas(mapFiles['plazas.geojson'] ?? []),
     water: areas(mapFiles['water.geojson'] ?? []),

@@ -12,20 +12,23 @@ import { createWalkSurfaces } from '../player/walk-surfaces.js';
 import { PLAYER } from '../config.js';
 import { createInteriorMaterials } from './textures.js';
 import { createIndoorPeople } from './people.js';
+import { createEntranceDoors } from './entrance-doors.js';
 import { BUILDINGS } from './index.js';
 
 const SEEN = 70; // meters: how far off students are watched going in at doors
-const STAYS = 30 * 60; // campus seconds a student who went in is remembered, should the player follow
+const STAYS = 75 * 60; // campus seconds a student who went in is remembered, should the player follow
 const FADE = 0.28; // seconds to black, and the same back
 
 // place(at, world): put the walker at { x, y, z, yaw } in { collision, surfaces }
-// clock: the campus clock, which the students indoors keep to; people: false for none
-export function createInteriors({ scene, lighting, hud, character, outdoors, place, clock, people = true }) {
+// someoneAt(x, z, radius): another player there; clock: the campus clock, which the students indoors keep to; people: false for none
+export function createInteriors({ scene, lighting, hud, character, outdoors, place, clock, people = true, someoneAt = null }) {
   let inside = null; // the interior the player is in
   let cameBy = null; // the door they came in by
   let offer = null; // what E would do here: { say, act }
   let fade = 0, act = null; // act: waiting for the fade to reach black
   let night = -1;
+
+  scene.add(createEntranceDoors()); // outside, where a building shows no door of its own
 
   const cover = document.createElement('div');
   cover.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4';
@@ -39,8 +42,17 @@ export function createInteriors({ scene, lighting, hud, character, outdoors, pla
   // Students seen going in at a door turn up inside. seen: student number -> where they were last outdoors
   let seen = new Map(), look = 0, whose = null;
   const wentIn = []; // { building, n, door, at, pace }, for a while
+  function remember(who) {
+    if (wentIn.some((w) => w.n === who.n && w.building === who.building && Math.abs(w.at - who.at) < 60)) return; // told twice (a reconnect)
+    while (wentIn.length && Math.abs(clock.seconds - wentIn[0].at) > STAYS) wentIn.shift();
+    wentIn.push(who);
+    who.building.made?.people?.follow(who); // built already, whether or not the player is inside; else when it is (open)
+  }
+  const doorNear = (x, z, reach) => doorsOf.reduce((best, d) => { const far = Math.hypot(d.door.x - x, d.door.z - z); return far < (best?.far ?? reach) ? { ...d, far } : best; }, null);
   const doorsOf = BUILDINGS.flatMap((building) => building.doors.map((door) => ({ building, door: door.at, to: door.to })));
-  function watch(dt, population, me) {
+  // online: the server says who went in instead (wentIn), the same for everyone
+  function watch(dt, population, me, online = false) {
+    if (online) { seen = new Map(); return; }
     const students = population?.students ?? [];
     if (whose !== population || !students.length) { whose = population; seen = new Map(); return; } // the students were replaced: nobody went in
     if ((look -= dt) > 0) return;
@@ -49,14 +61,17 @@ export function createInteriors({ scene, lighting, hud, character, outdoors, pla
     for (const { agent } of students) if (!agent.hidden && Math.hypot(agent.body.x - me.x, agent.body.z - me.z) < SEEN) now.set(agent.number, { x: agent.body.x, z: agent.body.z, pace: agent.pace });
     for (const [n, last] of seen) {
       if (now.has(n) || Math.hypot(last.x - me.x, last.z - me.z) > SEEN - 5) continue; // walked off
-      const at = doorsOf.reduce((best, d) => { const far = Math.hypot(d.door.x - last.x, d.door.z - last.z); return far < (best?.far ?? 3) ? { ...d, far } : best; }, null);
+      const at = doorNear(last.x, last.z, 3);
       if (!at) continue;
-      const who = { building: at.building, n, door: at.to, at: time, pace: last.pace };
-      wentIn.push(who);
-      at.building.made?.people?.follow(who); // built already, whether or not the player is inside; else when it is (open)
+      remember({ building: at.building, n, door: at.to, at: time, pace: last.pace });
     }
     while (wentIn.length && Math.abs(time - wentIn[0].at) > STAYS) wentIn.shift();
     seen = now;
+  }
+
+  // From the server: { p: [[student number, x, z, campus time, pace]] }, who went in where
+  function heard({ p = [] }) {
+    for (const [n, x, z, at, pace] of p) { const d = doorNear(x, z, 4); if (d && Math.abs(clock.seconds - at) < STAYS) remember({ building: d.building, n, door: d.to, at, pace }); }
   }
 
   function open(building) {
@@ -81,8 +96,8 @@ export function createInteriors({ scene, lighting, hud, character, outdoors, pla
     scene.add(root);
     const inner = { collision: createCollision(plan.outlines, { cell: 2 }), surfaces: createWalkSurfaces(plan.walk, plan.ceilings, { maxSlope: PLAYER.maxSlope }) };
     const crowdMeshes = []; // the plain figures and what they hold: their own to throw away (the detailed figures share theirs)
-    const crowd = people && plan.seats.length ? createIndoorPeople({ plan, world: inner, scene: root, onAdd: (figure) => lighting.addShadows(figure), prepareCrowd: (mesh) => { crowdMeshes.push(mesh); lighting.addShadows(mesh, { cast: false }); } }) : null;
-    building.made = { plan, root, crowdMeshes, blob, materials, world: inner, people: crowd };
+    const crowd = people && plan.seats.length ? createIndoorPeople({ someoneAt, plan, world: inner, scene: root, onAdd: (figure) => lighting.addShadows(figure), prepareCrowd: (mesh) => { crowdMeshes.push(mesh); lighting.addShadows(mesh, { cast: false }); } }) : null;
+    building.made = { id: building.of ?? building.id.split('/').slice(0, 2).join('/'), plan, root, crowdMeshes, blob, materials, world: inner, people: crowd };
     if (crowd) for (const who of wentIn) if (who.building === building) crowd.follow(who);
     return building.made;
   }
@@ -147,7 +162,7 @@ export function createInteriors({ scene, lighting, hud, character, outdoors, pla
         if (Math.abs(light - night) > 0.005) { night = light; inside.materials.view.color.setRGB(0.05 + 0.95 * light, 0.07 + 0.93 * light, 0.12 + 0.88 * light); }
       }
     },
-    watch,
+    watch, wentIn: heard,
     // The player walking into a student indoors (walk-controls.js setPeople), or null
     contact: (player, before, dt) => inside?.people?.contact(player, before, dt) ?? null,
     // E. -> true when it was for a door or an elevator

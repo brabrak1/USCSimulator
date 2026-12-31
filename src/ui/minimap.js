@@ -1,4 +1,4 @@
-// The corner map: nearby buildings, paths, roads, lawns, and plazas, with the
+// The corner map: nearby buildings and the entrances one can use, paths, roads, lawns, and plazas, with the
 // player's position and facing and a north mark. It has its own colors, so it
 // reads the same by day and by night.
 //
@@ -9,7 +9,7 @@
 //
 // Built to grow: setZoom() takes named zoom levels (a wider one is ready for
 // cycling), and setMarkers() places dots for other people or destinations.
-const COLORS = { ground: '#2A313B', lawn: '#4B7A47', plaza: '#756F62', water: '#4E8FC4', road: '#8E939B', path: '#CFC7B2', building: '#B4553F', edge: '#6B2D20' };
+const COLORS = { ground: '#2A313B', lawn: '#4B7A47', plaza: '#756F62', water: '#4E8FC4', road: '#8E939B', path: '#CFC7B2', building: '#B4553F', edge: '#6B2D20', door: '#FFFFFF', doorEdge: '#14161B' };
 export const ZOOMS = { walk: 150, bike: 320 }; // meters across the small map
 const SIZE = { small: 176, large: 344 }; // pixels; the large map shows twice as far at the same scale
 const SPARE = 2.2; // the drawn image is this many times wider than the window
@@ -98,6 +98,11 @@ export function createMinimap(features, parent = null) {
     fill(features.buildings, COLORS.building);
     ctx.strokeStyle = COLORS.edge; ctx.lineWidth = Math.max(1, canvas.width / (size() * SPARE));
     ctx.beginPath(); for (const f of features.buildings) if (seen(f)) for (const part of f.parts) { trace(part); ctx.closePath(); } ctx.stroke();
+    // Entrances one can go in by: a tiny white door each, the same size at every zoom
+    const u = canvas.width / (size() * SPARE);
+    ctx.fillStyle = COLORS.door; ctx.strokeStyle = COLORS.doorEdge; ctx.lineWidth = u;
+    ctx.beginPath(); for (const e of features.entrances ?? []) if (Math.abs(e.x - x) < reach && Math.abs(e.z - z) < reach) ctx.rect((e.x - x) * s + half - 1.75 * u, (e.z - z) * s + half - 2.5 * u, 3.5 * u, 5 * u);
+    ctx.stroke(); ctx.fill();
     drawnAt = { x, z };
     redraws++;
     placeMarkers();

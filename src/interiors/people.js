@@ -5,22 +5,23 @@
 //
 // Where each one is depends only on the campus clock, the building and the
 // seat, so every player indoors sees the same people without the server
-// sending anything, and nothing runs for a building nobody is in. (They are
-// not the campus's own students, who go in at the same doors and are out of
-// sight until they come out: npc/agent.js.) One thing is each player's own: a
-// student waits a moment rather than walk into the player.
+// placing them, and nothing runs for a building nobody is in. (They are not the
+// campus's own students, who go in at the same doors and are out of sight
+// until they come out: npc/agent.js. One of those who goes in while a player is
+// about takes a free seat, the same one for every player: follow.) A student
+// waits a moment rather than walk into a player.
 import { createVisuals } from '../npc/visuals.js';
 import { createStudentSteps } from '../character/student.js';
 import { studentId, studentLook } from '../npc/roster.js';
 import { hash01 } from '../npc/random.js';
-import { beside, createWays, runToEnd } from './ways.js';
+import { beside, createWays, runToEnd, TASTES } from './ways.js';
 import { NPC, PLAYER } from '../config.js';
 
 const HOUR = 3600, MIN = 60, DAY = 24 * HOUR;
 export const LEAD = 25 * MIN; // how long before an hour its people are ready: the longest walk in, and being early
 const MOST = 80; // people in a building at once
 const PACE = [1.7, 2.5]; // meters a second, indoors
-const SIDES = [0.2, 0.45, 0.7]; // meters to the right of the middle of a hallway people walk, where there is room
+const SIDE = [0.12, 1.3]; // meters to the right of the middle of a hallway people walk, each their own, where there is room
 const WORK = 5; // milliseconds a frame spent on finding out who comes and which way they go
 const WAIT = 12; // seconds at most a student waits for the player to move out of the way
 const SEEN = 13; // meters: people in other rooms are drawn only this near (through a doorway); a dining hall's rooms are open to each other
@@ -33,23 +34,13 @@ const useOf = (name) => (/^Dining/.test(name) ? USE.dining : name === 'Lobby' ||
 export const peopleDuring = (plan, ways, hour) => runToEnd(peopleSteps(plan, ways, hour));
 // The same, one person at a time
 export function* peopleSteps(plan, ways, hour) {
-  const of = Math.floor(((hour * HOUR) % DAY) / HOUR), out = [], rooms = new Map();
-  for (const seat of plan.seats) { if (!rooms.has(seat.room)) rooms.set(seat.room, []); rooms.get(seat.room).push(seat); }
-  for (const [name, seats] of rooms) {
-    const use = useOf(name), chance = (what) => hash01(`${plan.id}/${name}/${hour}/${what}`);
-    if (of < use.hours[0] || of >= use.hours[1] || chance('on') >= use.on) continue;
-    const [least, most] = use.meals?.some(([from, to]) => of >= from && of < to) ? use.crowd : use.full, share = least + (most - least) * chance('full');
-    seats.forEach((seat, i) => { const u = chance(i); if (u < share) out.push({ seat, order: u / share, of: `${plan.id}/${name}/${hour}/${i}` }); });
-  }
-  // Too many: every room thinned by the same amount
-  const keep = Math.min(1, MOST / Math.max(1, out.length)), people = [];
-  for (const p of out) {
-    if (p.order > keep) continue;
+  const people = [];
+  for (const p of seatsTaken(plan, hour)) {
     const r = (what) => hash01(`${p.of}/${what}`);
-    // In by one of the nearer doors, out by another perhaps
+    // In by one of the nearer doors, out by another perhaps, and not all the same way
     const near = ways.doors.map((_, i) => ({ i, far: ways.distance(p.seat, i) })).filter((d) => d.far !== null).sort((a, b) => a.far - b.far).slice(0, 2);
     if (!near.length) continue;
-    const pick = (what) => ways.toSeat(p.seat, near[r(what) < 0.7 ? 0 : near.length - 1].i), side = SIDES[Math.floor(r('side') * SIDES.length)];
+    const pick = (what) => ways.toSeat(p.seat, near[r(what) < 0.7 ? 0 : near.length - 1].i, Math.floor(r(`${what} way`) * TASTES)), side = SIDE[0] + (SIDE[1] - SIDE[0]) * r('side');
     const way = pick('in'), back = pick('out');
     ways.lane(way, side); ways.lane(back, -side); // everyone keeps right
     const meal = useOf(p.seat.room) === USE.dining, came = hour * HOUR + (r('early') * 25 - 5) * MIN; // people come to eat all through the hour
@@ -59,6 +50,20 @@ export function* peopleSteps(plan, ways, hour) {
     yield person;
   }
   return people;
+}
+// Which seats are taken in that hour: [{ seat, of }]
+function seatsTaken(plan, hour) {
+  const of = Math.floor(((hour * HOUR) % DAY) / HOUR), out = [], rooms = new Map();
+  for (const seat of plan.seats) { if (!rooms.has(seat.room)) rooms.set(seat.room, []); rooms.get(seat.room).push(seat); }
+  for (const [name, seats] of rooms) {
+    const use = useOf(name), chance = (what) => hash01(`${plan.id}/${name}/${hour}/${what}`);
+    if (of < use.hours[0] || of >= use.hours[1] || chance('on') >= use.on) continue;
+    const [least, most] = use.meals?.some(([from, to]) => of >= from && of < to) ? use.crowd : use.full, share = least + (most - least) * chance('full');
+    seats.forEach((seat, i) => { const u = chance(i); if (u < share) out.push({ seat, order: u / share, of: `${plan.id}/${name}/${hour}/${i}` }); });
+  }
+  // Too many: every room thinned by the same amount
+  const keep = Math.min(1, MOST / Math.max(1, out.length));
+  return out.filter((p) => p.order <= keep);
 }
 
 // Where that person is at a time: { at: 'seat' | 'way' | 'gone', points, along } (along: meters from the first point)
@@ -78,8 +83,9 @@ export function spotAlong(points, along, lane = null) {
   return null;
 }
 
+// someoneAt(x, z, radius): is another player there (optional)
 // scene: a group that is drawn only while the player is inside (null: nobody is drawn, for checks); onAdd, prepareCrowd: lighting (as campus-students.js)
-export function createIndoorPeople({ plan, world, scene, onAdd, prepareCrowd }) {
+export function createIndoorPeople({ plan, world, scene, onAdd, prepareCrowd, someoneAt = null }) {
   const ways = createWays(plan, world), prepare = ways.prepare(); let ready = false;
   const settings = { ...NPC, detail: { walk: { near: 12, mid: 26, far: 90, out: [2, 3, 5], prepare: 30, maxNear: 16, maxFigures: 45 } }, figureCache: 70 };
   const visuals = scene && createVisuals({ scene, onAdd, prepareCrowd, makeSteps: createStudentSteps, settings, capacity: MOST * 2 });
@@ -95,7 +101,7 @@ export function createIndoorPeople({ plan, world, scene, onAdd, prepareCrowd }) 
       const h = asked.shift(), people = hours.get(h), steps = peopleSteps(plan, ways, h);
       for (let r = steps.next(); !r.done; r = steps.next()) {
         if (hours.get(h) !== people) break; // over before it was found out
-        if (r.value && !visitors.some((v) => v.seat === r.value.seat && v.leave > r.value.arrive)) { const one = make(r.value); people.push(one); list.push(one); }
+        if (r.value) { const one = make(r.value); people.push(one); list.push(one); }
         yield;
       }
     }
@@ -104,13 +110,19 @@ export function createIndoorPeople({ plan, world, scene, onAdd, prepareCrowd }) 
   // A student from outside takes a free seat, in a room that is in use or the lobby, until the end of the hour's classes
   function seat({ n, door, at, pace = PACE[0] }, time, rate) {
     const outs = plan.spots.filter((s) => s.out), i = outs.reduce((best, s, k) => (Math.hypot(s.at.x - door.x, s.at.z - door.z) < Math.hypot(outs[best].at.x - door.x, outs[best].at.z - door.z) ? k : best), 0);
-    const taken = new Set(list.map((s) => s.seat)), used = new Set(list.map((s) => s.seat.room)), r = (what) => hash01(`${plan.id}/visitor/${n}/${Math.floor(at)}/${what}`);
-    const free = plan.seats.filter((s) => !taken.has(s) && ways.distance(s, i) !== null && (used.has(s.room) || useOf(s.room) === USE.lobby || useOf(s.room) === USE.dining));
-    const chosen = free[Math.floor(r('seat') * free.length)], way = chosen && ways.toSeat(chosen, i);
-    if (!way) return;
-    const speed = Math.min(PACE[1], Math.max(PACE[0], pace)), arrive = at + (way.length / speed) * rate, hour = Math.floor((arrive + 20 * MIN) / HOUR), leave = hour * HOUR + (48 + r('late') * 5) * MIN;
+    // Which seat depends only on who, when and the hour's own people (not on what this player has seen), so that it is the
+    // same for every player; only a seat that an earlier one took is left out
+    const r = (what) => hash01(`${plan.id}/visitor/${n}/${Math.floor(at)}/${what}`), hour = Math.floor((at + 22 * MIN) / HOUR), leave = hour * HOUR + (48 + r('late') * 5) * MIN;
     if (time > leave) return;
-    const one = make({ seat: chosen, way, back: way, side: SIDES[Math.floor(r('side') * SIDES.length)], pace: speed, n, arrive, leave, activity: ['study', 'sit', 'sit-phone', 'study'][Math.floor(r('doing') * 4)] });
+    const now = seatsTaken(plan, hour).map((p) => p.seat), taken = new Set([...now, ...seatsTaken(plan, hour - 1).map((p) => p.seat)]), used = new Set(now.map((s) => s.room));
+    const open = plan.seats.filter((s) => !taken.has(s) && ways.distance(s, i) !== null), rather = open.filter((s) => used.has(s.room) || useOf(s.room) === USE.lobby || useOf(s.room) === USE.dining), free = rather.length ? rather : open;
+    let chosen = null;
+    for (let k = 0; k < 12 && !chosen && free.length; k++) { const s = free[Math.floor(r(`seat ${k}`) * free.length)]; if (!visitors.some((v) => v.seat === s && v.leave > at)) chosen = s; }
+    const way = chosen && ways.toSeat(chosen, i, Math.floor(r('way') * TASTES)), back = chosen && ways.toSeat(chosen, i, Math.floor(r('way back') * TASTES));
+    if (!way) return;
+    const speed = Math.min(PACE[1], Math.max(PACE[0], pace)), arrive = at + (way.length / speed) * rate;
+    if (arrive > leave) return;
+    const one = make({ seat: chosen, way, back, side: SIDE[0] + (SIDE[1] - SIDE[0]) * r('side'), pace: speed, n, arrive, leave, activity: ['study', 'sit', 'sit-phone', 'study'][Math.floor(r('doing') * 4)] });
     visitors.push(one); list.push(one);
   }
 
@@ -152,9 +164,9 @@ export function createIndoorPeople({ plan, world, scene, onAdd, prepareCrowd }) 
           agent.here = { type: 'seat', seat: { y: s.seat.y + s.seat.height } }; s.held = Math.max(0, s.held - dt);
         } else {
           const at = spotAlong(is.points, is.along, ways.lane(is.back ? s.back : s.way, is.back ? -s.side : s.side)), dir = is.back ? -1 : 1, fx = at.dx * dir, fz = at.dz * dir;
-          // The player is in the way: wait a little (then carry on, and the player is moved aside: contact)
+          // A player is in the way: wait a little (then carry on, and the player is moved aside: contact)
           const ox = player.x - b.x, oz = player.z - b.z;
-          if (!s.fresh && s.held < WAIT && Math.abs(player.y - b.y) < 1.2 && Math.hypot(ox, oz) < 1 && ox * fx + oz * fz > 0.1) { s.held += dt; b.moved = 0; agent.state = 'standing'; agent.here = null; continue; }
+          if (!s.fresh && s.held < WAIT && ((Math.abs(player.y - b.y) < 1.2 && Math.hypot(ox, oz) < 1 && ox * fx + oz * fz > 0.1) || someoneAt?.(b.x + fx * 0.6, b.z + fz * 0.6, 0.5))) { s.held += dt; b.moved = 0; agent.state = 'standing'; agent.here = null; continue; }
           b.x = at.x; b.z = at.z; b.y = world.surfaces.heightAt(at.x, at.z, at.y + 0.6, 0.3);
           const want = Math.atan2(fx, fz), turn = Math.atan2(Math.sin(want - agent.heading), Math.cos(want - agent.heading));
           agent.heading = s.fresh ? want : agent.heading + turn * Math.min(1, dt * 9);

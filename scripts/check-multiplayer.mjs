@@ -4,6 +4,8 @@
 // interpolation, the guest store, the shared clock). One real WebSocket round
 // trip at the end checks the server process itself (origins, status page).
 // Run with: node scripts/check-multiplayer.mjs   (part of npm run check)
+import { LINKS, INDOORS } from '../src/interiors/links.js';
+import { throughDoor } from '../src/interiors/doorways.js';
 import { createGame } from '../server/game.mjs';
 import { loadConfig } from '../server/config.mjs';
 import { createIdentity } from '../server/identity.mjs';
@@ -643,6 +645,37 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   v2.send({ t: 'map', on: 1, n: a.nid });
   check('map: a map message naming another player is refused', v2.last('err')?.code === 'forbidden' && strikes() > 0);
   void b;
+}
+
+// ---------- inside buildings (src/interiors/) ----------
+{
+  // Every door and elevator is believed even from someone whose allowance has run out (they ran up to it on a slow
+  // connection), both ways; the same move anywhere else is not
+  const guard = createMoveGuard(NET.movement), refused = [];
+  const go = (a, b, up = 0) => { const memory = Object.assign(guard.start({ x: a[0], y: 0, z: a[1], m: MODE.walk }, 0), { h: 0.5, u: 0.5, d: 0.5 }); return guard.check(memory, { x: b[0], y: up, z: b[1], m: MODE.walk }, null, 0.05); };
+  for (const [ax, az, bx, bz] of LINKS) if (go([ax, az], [bx, bz]) || go([bx, bz], [ax, az]) || go([ax, az], [bx, bz], 3.6)) refused.push(`${ax},${az}`);
+  check('doors: every door and elevator can be used on a bad connection', LINKS.length > 1000 && !refused.length, refused.slice(0, 5).join(' '));
+  const far = LINKS.find(([ax, az, bx, bz]) => Math.hypot(ax - bx, az - bz) > 30);
+  check('doors: a jump that no door explains is still refused', go([far[0], far[1]], [far[2] + 20, far[3] + 20]) === 'speed' && go([20, 8], [60, 8]) === 'speed');
+  // Someone in a room when the server starts afresh stays there
+  const [ring] = INDOORS, x = ring.reduce((n, p) => n + p[0], 0) / 4, z = ring.reduce((n, p) => n + p[1], 0) / 4, game = campus();
+  const r = connect(game), back = r.hello({ resume: { x, y: 0, z, h: 0, m: 0, g: 1, vy: 0, l: 0 } });
+  check('doors: after a server restart a player indoors stays in the room', back.resumed && Math.hypot(back.state.x - x, back.state.z - z) < 0.1 && !r.last('c'), JSON.stringify(back.state));
+  // Who went in is told to whoever is inside, once each, and to nobody else
+  const went = [];
+  game.setStudents({ count: 0, step() {}, release() {}, info: () => null, forViewer: () => ({ removed: [], updates: [], added: 0 }), wentIn: (b, after) => ({ list: went.filter((e) => e.b === b && e.seq > after).map((e) => e.who), last: went.length }) });
+  const o = player(game, 'Outside', 20, 8);
+  went.push({ seq: 1, b: 'usc/THH', who: [5, 1, 2, 3, 1.4] });
+  r.send({ t: 'in', b: 'usc/THH' });
+  check('indoors: who went in lately is told at once', JSON.stringify(r.last('who')?.p) === '[[5,1,2,3,1.4]]');
+  r.clear(); went.push({ seq: 2, b: 'usc/THH', who: [6, 1, 2, 4, 1.4] }, { seq: 3, b: 'usc/VPD', who: [7, 1, 2, 4, 1.4] }); tick(game, 3);
+  check('indoors: ...then each newcomer once, of that building only', r.all('who').length === 1 && r.last('who').p[0][0] === 6);
+  r.clear(); r.send({ t: 'in', b: null }); went.push({ seq: 4, b: 'usc/THH', who: [8, 1, 2, 4, 1.4] }); tick(game, 3);
+  check('indoors: nobody outside is told', !r.last('who') && !o.last('who'));
+  check('indoors: the building is checked', parseClientMessage('{"t":"in","b":5}').error === 'invalid' && parseClientMessage('{"t":"in","b":"<b>"}').error === 'invalid' && parseClientMessage('{"t":"in","b":null}').ok);
+  // Others see a door as a jump, not a glide through the wall
+  const [ax, az, bx, bz] = LINKS.find(([ax, az, bx, bz]) => { const d = Math.hypot(ax - bx, az - bz); return d > 3 && d < 8; }), track = createTrack({ ...NET.view, through: throughDoor });
+  check('doors: links are found both ways', throughDoor({ x: ax, z: az }, { x: bx, z: bz }) && throughDoor({ x: bx, z: bz }, { x: ax, z: az }) && !throughDoor({ x: 20, z: 8 }, { x: 25, z: 8 }) && !!track);
 }
 
 // ---------- the browser's pieces ----------

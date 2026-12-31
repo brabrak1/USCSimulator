@@ -5,7 +5,7 @@
 // navigation), so players and students go in and out at the same places.
 // Run after the buildings or the walking network change:
 //   node scripts/build-interiors.mjs
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { loadWorld } from './nav/world.mjs';
 import { readNavigationData } from '../server/campus-data.mjs';
 
@@ -107,7 +107,9 @@ function reachable([x0, z0]) {
 }
 // The doors a player may use: the verified ones, and any other public door USC surveyed that can be walked to. (Many of
 // those are not verified only because no mapped path leads to them; students keep to the verified ones.)
-const usable = (id) => nav.accessPoints.filter((a) => a.building === id && a.arrive && LEVELS.includes(a.level) && (a.status === 'verified' || (a.status !== 'excluded' && (reachable(a.arrive) || (shut.push(a.id), false)))));
+// (OPEN: surveyed where our building has no wall within 5 m to put a door in: scripts/build-entrance-doors.mjs)
+const OPEN = JSON.parse(await readFile(new URL('./entrances-with-doors.json', import.meta.url), 'utf8')).open;
+const usable = (id) => nav.accessPoints.filter((a) => a.building === id && a.arrive && !OPEN.includes(a.id) && LEVELS.includes(a.level) && (a.status === 'verified' || (a.status !== 'excluded' && (reachable(a.arrive) || (shut.push(a.id), false)))));
 const shut = [];
 
 // Every other entrance of a building with an interior, and which of the interior's own doors it leads to
@@ -132,3 +134,19 @@ ${Object.entries(entrances).map(([id, list]) => `  ${JSON.stringify(id)}: [\n${l
 };
 `);
 console.log(`${many} more entrances; ${shut.length} left shut, as they cannot be walked to: ${shut.map((id) => id.split('/').pop()).join(' ')}`);
+
+// Every door and elevator as a pair of spots, and the ground that is indoors (doorways.js)
+const list = Object.values(entrances).flat(), links = list.map((e) => [e.at[0], e.at[1], ...e.to]), indoors = [], cm = (v) => Math.round(v * 100) / 100;
+for (const building of OWN_DOORS) {
+  const plan = building.build();
+  for (const { at, to } of building.doors) links.push([at.x, at.z, to.x, to.z]);
+  for (const { at, to, out } of plan.spots) { const end = to ?? out; links.push([at.x, at.z, end.x, end.z]); }
+  indoors.push(...plan.corners);
+}
+const lines = [...new Set(links.map((l) => `  [${l.map(cm).join(', ')}],`))];
+await writeFile(new URL('../src/interiors/links.js', import.meta.url), `// Made by scripts/build-interiors.mjs. LINKS: every way through a door or by elevator, [x, z, x, z]; INDOORS: the corners
+// of each rectangle of every interior, [[x, z] x 4]. Scene meters.
+export const LINKS = [\n${lines.join('\n')}\n];
+export const INDOORS = [\n${indoors.map((ring) => `  ${JSON.stringify(ring.map((p) => p.map(cm)))},`).join('\n')}\n];
+`);
+console.log(`${lines.length} ways in, out, up and down`);

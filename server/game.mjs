@@ -30,6 +30,7 @@ import { createMoveGuard } from './movement.mjs';
 import { createIdentity, randomSeed } from './identity.mjs';
 import { createVisitors } from './visitors.mjs';
 import { BOUNDS } from '../src/projection.js';
+import { indoorsAt } from '../src/interiors/doorways.js';
 
 // The mode a correction puts a player in: a drone taking off or landing is flying, a person growing back is walking
 const settledMode = (m) => (m === MODE.droneUp || m === MODE.droneDown ? MODE.drone : m === MODE.droneVanish ? MODE.walk : m);
@@ -136,6 +137,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       case 'newap': return newAppearance(player);
       case 'ask': return askStudent(player, msg);
       case 'map': return watchMap(player, msg.on);
+      case 'in': player.indoors = msg.b; player.heardIn = 0; return tellWentIn(player);
       case 'ping': return send(link, { t: 'pong', c: msg.c, s: wallNow() });
       case 'bye': close(link, 1000, 'bye'); return;
       case 'hello': strike(link, 'invalid', 'Already introduced.'); return;
@@ -191,7 +193,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
         name: null, ap: assigned.ap, signature: assigned.signature, rev: session?.rev ?? 1, why: assigned.why,
         spawned: false, state: null, seq: 0, stateAt: at, memory: null,
         scooter: null, kseq: 0, scooterAt: at,
-        correction: 0, correctedAt: 0, lastQ: -1, lastAp: -Infinity, lastSpawn: -Infinity, lastAsk: -Infinity, students: new Map(),
+        correction: 0, correctedAt: 0, lastQ: -1, lastAp: -Infinity, lastSpawn: -Infinity, lastAsk: -Infinity, students: new Map(), indoors: null, heardIn: 0,
         view: new Map(), // nid -> { seq, kseq }: what this player's browser last got about each player in range
         known: new Map(), // nid -> appearance revision this browser has been sent
       };
@@ -206,6 +208,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.visitor = visitors.hash(msg.id); // never the id itself
     log(`p${player.nid} ${existing ? 'rejoined' : session ? 'reconnected' : 'joined'} (${totals()})`);
     player.watching = false; player.mapSent = null; // a new connection asks again for the starting map's players (map)
+    player.indoors = null; // (a browser indoors says so again)
     player.students.clear(); // a new connection knows no students yet: everyone near is sent afresh
     player.name = cleanName(msg.name, config.limits.nameLength) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
     player.lastQ = -1;
@@ -260,6 +263,9 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       why = reported.m === MODE.drone ? null : 'resume';
     } else {
       let spot = findSpot(reported.x, reported.z, player, reported.y + 0.5);
+      // Inside a building one can go into: their place is a room, not the solid block the campus map has there
+      const off = !spot.ok || Math.hypot(spot.x - reported.x, spot.z - reported.z) > 0.5 || Math.abs(spot.y - reported.y) > 0.6;
+      if (off && reported.m === MODE.walk && guard.inside(reported) && indoorsAt(reported.x, reported.z)) spot = { ok: true, x: reported.x, y: reported.y, z: reported.z };
       if (!spot.ok) spot = findSpot(SAFE_SPOT.x, SAFE_SPOT.z, player);
       if (!spot.ok) spot = { x: SAFE_SPOT.x, y: 0, z: SAFE_SPOT.z };
       const moved = Math.hypot(spot.x - reported.x, spot.z - reported.z) > 0.5 || Math.abs(spot.y - reported.y) > 0.6;
@@ -309,6 +315,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   // Back to the starting map (a reload): out of the world, scooter gone
   function despawn(player) {
     students?.release(player.nid);
+    player.indoors = null;
     player.students.clear(); // the browser is back at the starting map: students are sent afresh when it is put down
     player.spawned = false; player.state = null; player.memory = null; player.scooter = null; player.kseq++;
     grid.remove(player.nid);
@@ -414,6 +421,14 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     }
   }
 
+  // The students who went into the building a player is in, so that everyone in it sees the same ones arrive
+  function tellWentIn(player) {
+    if (!students?.wentIn || !player.indoors) return;
+    const { list, last } = students.wentIn(player.indoors, player.heardIn);
+    player.heardIn = last;
+    if (list.length) send(player.link, { t: 'who', b: player.indoors, p: list });
+  }
+
   function askStudent(player, msg) {
     const at = now();
     if (!students || !player.spawned || isDroneMode(player.state.m)) { send(player.link, { t: 'said', s: msg.s, ok: false, why: 'unavailable' }); return; }
@@ -503,6 +518,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
         const near = students.forViewer(viewer.students, viewer.state.x, viewer.state.z, isDroneMode(viewer.state.m), tick);
         if (near.removed.length) send(viewer.link, { t: 'nr', s: near.removed });
         // Only movement may be skipped for a slow browser: a student it has not been told about yet is never dropped
+        if (viewer.indoors) tellWentIn(viewer);
         if (near.updates.length) send(viewer.link, `{"t":"nu","ts":${ts},"p":[${near.updates.join(',')}]}`, near.added === 0);
       }
     }

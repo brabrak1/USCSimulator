@@ -9,7 +9,8 @@
 const lerp = (a, b, k) => a + (b - a) * k;
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-// settings: { delayMin, delayMax, snap, extrapolate } (NET.view)
+// settings: { delayMin, delayMax, snap, extrapolate } (NET.view); through(a, b): true when that
+// move was a door or an elevator (a jump too)
 export function createTrack(settings, size = 24) {
   const samples = []; // { t (server seconds), x, y, z, h, m, g, vy, l }, oldest first
   let interval = 1 / 15, delay = settings.delayMin * 1.5;
@@ -44,7 +45,7 @@ export function createTrack(settings, size = 24) {
         }
         return out;
       }
-      const far = Math.hypot(b.x - a.x, b.z - a.z, b.y - a.y) > settings.snap;
+      const apart = Math.hypot(b.x - a.x, b.z - a.z, b.y - a.y), far = apart > settings.snap || (apart > 1.2 && !!settings.through?.(a, b));
       const k = (t - a.t) / (b.t - a.t);
       if (far) { copy(out, a); return out; } // a jump: hold, then appear at b
       out.x = lerp(a.x, b.x, k); out.y = lerp(a.y, b.y, k); out.z = lerp(a.z, b.z, k);

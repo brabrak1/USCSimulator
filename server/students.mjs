@@ -19,6 +19,7 @@ import { encodeStudent } from '../src/net/protocol.js';
 import { createGrid } from './interest.mjs';
 
 const TALKABLE = new Set(['walking', 'standing', 'seated', 'blocked', 'resting']);
+const round = (v) => Math.round(v * 100) / 100;
 const ASK_SLACK = 1.5; // meters beyond the game's reach still accepted (the asker's place is a little behind)
 
 // count: how many students; campusNow(): campus seconds (the shared clock); rate: campus seconds per real second
@@ -48,6 +49,9 @@ export async function createServerStudents({ count, campusNow, rate, log = () =>
   const grid = createGrid(50);
   const texts = new Map(); // number -> this broadcast's entry as JSON (made once, for every browser that hears it)
   const talks = new Map(); // player id -> { agent, until }: a student listening to a player
+  const REMEMBER = 75 * 60; // campus seconds a student who went in is told about
+  let entered = [], entries = 0; // who went in where: { seq, b, who: [number, x, z, campus time, pace] }
+  const outdoors = new Set(); // who was outdoors at the last broadcast
   let stepMs = 0, steps = 0;
 
   // One broadcast: the students move on. players: [{ id, x, y, z }] on campus (on foot or riding)
@@ -63,8 +67,12 @@ export async function createServerStudents({ count, campusNow, rate, log = () =>
     texts.clear();
     for (const s of population.students) {
       const a = s.agent;
-      if (a.hidden || a.state === 'gone') grid.remove(a.number); else grid.set(a.number, a.body.x, a.body.z);
+      if (a.hidden || a.state === 'gone') {
+        grid.remove(a.number);
+        if (outdoors.delete(a.number) && a.state === 'inside' && a.here?.type === 'building') entered.push({ seq: ++entries, b: a.here.id, who: [a.number, round(a.body.x), round(a.body.z), Math.round(time), round(a.pace)] });
+      } else { grid.set(a.number, a.body.x, a.body.z); outdoors.add(a.number); }
     }
+    if (entered.length && Math.abs(time - entered[0].who[3]) > REMEMBER) entered = entered.filter((e) => Math.abs(time - e.who[3]) <= REMEMBER);
     stepMs += performance.now() - t; steps++;
   }
 
@@ -112,6 +120,9 @@ export async function createServerStudents({ count, campusNow, rate, log = () =>
     return { updates, removed, added };
   }
 
+  // Who went into building b lately, after entry number `after`. -> { list: [[number, x, z, campus time, pace]], last }
+  const wentIn = (b, after = 0) => ({ list: after >= entries ? [] : entered.filter((e) => e.seq > after && e.b === b).map((e) => e.who), last: entries });
+
   // A player asks student n where they are going. player: { id, x, y, z } (the server's place for them)
   // -> { ok: true, text, kind } or { ok: false, why }
   function ask(player, n) {
@@ -131,7 +142,7 @@ export async function createServerStudents({ count, campusNow, rate, log = () =>
   }
 
   return {
-    step, forViewer, ask, release,
+    step, forViewer, wentIn, ask, release,
     get count() { return population.students.length; },
     get population() { return population; },
     // For the metrics page and the checks

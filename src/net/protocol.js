@@ -177,6 +177,9 @@ export function parseClientMessage(text, maxBytes = NET.limits.maxMessageBytes) 
     case 'map':
       if (m.on !== 0 && m.on !== 1 && m.on !== true && m.on !== false) return { ok: false, error: 'invalid' };
       return { ok: true, msg: { ...out, t: 'map', on: m.on === 1 || m.on === true } };
+    case 'in': // the building the player is in (its record id), or null
+      if (m.b !== null && !(typeof m.b === 'string' && /^[\w/ .-]{1,40}$/.test(m.b))) return { ok: false, error: 'invalid' };
+      return { ok: true, msg: { ...out, t: 'in', b: m.b } };
     case 'bye': return { ok: true, msg: { ...out, t: 'bye' } };
     default: return { ok: false, error: 'unknown-type' };
   }

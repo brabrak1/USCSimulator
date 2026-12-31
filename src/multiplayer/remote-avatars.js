@@ -28,6 +28,7 @@ import { HORSE } from '../minigames/traveler/ride.js';
 import { STATUE_SPOTS } from '../landmarks/statue-spots.js';
 import { MODE, isDroneMode, decodeEntry, decodeScooter } from '../net/protocol.js';
 import { NET } from '../net/settings.js';
+import { throughDoor } from '../interiors/doorways.js';
 import { SCOOTER } from '../config.js';
 
 const RISE = 0.7, VANISH = 0.5; // seconds of turning into the drone and back (as drone/drone.js)
@@ -86,7 +87,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
       let p = players.get(info.n);
       if (!p) {
         p = {
-          nid: info.n, name: info.name, rev: record.rev, track: createTrack(settings),
+          nid: info.n, name: info.name, rev: record.rev, track: createTrack({ ...settings, through: throughDoor }),
           pose: { x: 0, y: 0, z: 0, h: 0, m: 0, g: true, vy: 0, l: 0 },
           figure: null, building: null, scooter: null, scooterShown: { x: 0, y: 0, z: 0, h: 0 }, scooterModel: null, scooterStill: 0,
           drone: null, mode: -1, modeTime: 0, last: null, wasGrounded: true, lastVy: 0, motion: { moved: 0, grounded: true, vy: 0, landed: false, landingSpeed: 0 },
@@ -277,7 +278,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     // Movement since last frame (for legs and wheels); a jump is not a stride
     const last = p.last ?? (p.last = { x: s.x, y: s.y, z: s.z });
     let moved = Math.hypot(s.x - last.x, s.z - last.z);
-    const jumped = moved > settings.snap;
+    const jumped = moved > settings.snap || (moved > 1.2 && throughDoor(last, s));
     if (jumped) moved = 0;
     const vx = dt > 0 && !jumped ? (s.x - last.x) / dt : 0, vz = dt > 0 && !jumped ? (s.z - last.z) / dt : 0;
     p.speed = Math.hypot(vx, vz); p.climb = dt > 0 && !jumped ? (s.y - last.y) / dt : 0; // for the sound of their scooter or drone

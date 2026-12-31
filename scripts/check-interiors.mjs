@@ -24,8 +24,9 @@ const { WALK_SPEED, RUN_SPEED, PLAYER } = await import('../src/config.js');
 const { BUILDINGS } = await import('../src/interiors/index.js');
 const { createWays, runToEnd } = await import('../src/interiors/ways.js');
 const { accessPoints } = JSON.parse(await readFile(new URL('../public/data/nav.json', import.meta.url)));
-const { createIndoorPeople, peopleDuring } = await import('../src/interiors/people.js');
+const { createIndoorPeople, peopleDuring, spotAlong } = await import('../src/interiors/people.js');
 
+const OPEN = JSON.parse(await readFile(new URL('./entrances-with-doors.json', import.meta.url), 'utf8')).open; // no wall there to put a door in
 const only = process.argv.slice(2).filter((a) => a.startsWith('usc/')), totals = { rooms: 0, seats: 0, triangles: 0 };
 const clockText = (t) => `${Math.floor(t / 3600) % 24}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 let looked = 0;
@@ -81,7 +82,7 @@ for (const [index, building] of BUILDINGS.entries()) {
   }
   for (const door of building.doors) check('a way out leads back to each door', plan.spots.some((s) => s.out && Math.hypot(s.out.x - door.at.x, s.out.z - door.at.z) < door.radius) || (door.out && plan.spots.some((s) => s.out && Math.hypot(s.at.x - door.to.x, s.at.z - door.to.z) < 1.5)));
   // Every verified entrance of the building goes in (entrances.js; after a change to the walking network: scripts/build-interiors.mjs)
-  const shut = accessPoints.filter((ap) => ap.building === (building.of ?? building.id) && ap.status === 'verified' && ap.arrive && !BUILDINGS.some((other) => (other.of ?? other.id) === (building.of ?? building.id) && other.doors.some((d) => Math.hypot(d.at.x - ap.arrive[0], d.at.z - ap.arrive[1]) < d.radius)));
+  const shut = accessPoints.filter((ap) => ap.building === (building.of ?? building.id) && ap.status === 'verified' && ap.arrive && !OPEN.includes(ap.id) && !BUILDINGS.some((other) => (other.of ?? other.id) === (building.of ?? building.id) && other.doors.some((d) => Math.hypot(d.at.x - ap.arrive[0], d.at.z - ap.arrive[1]) < d.radius)));
   check('every verified entrance goes in', !shut.length, shut.map((ap) => ap.id).join(' '));
   // It stands inside its own building (New North's wing is drawn by hand, a little off its surveyed outline)
   const record = outdoors.records.find((r) => r.id === (building.of ?? building.id)), corners = plan.layout.rooms.flatMap(({ rect: [x0, x1, z0, z1] }) => [[x0, z0], [x0, z1], [x1, z0], [x1, z1]].map(([x, z]) => plan.toScene(x, z)));
@@ -121,6 +122,12 @@ for (const [index, building] of BUILDINGS.entries()) {
     }
     for (const what of ['vanishes away from a door', 'appears away from a door', 'jumps', 'walks through something', 'shares a seat']) check(`no student ${what}`, !wrong[what], wrong[what]);
     check('students sit and walk about', sat > 0 && walked > 0, `${sat} ${walked}`); check('students from outside come in', followed > 0);
+    // Two players see the same students from outside in the same seats, though one came in later
+    const seatsSeen = [33.8, 33.95].map((hour) => { const mine = createIndoorPeople({ plan, world, scene: null }); for (let n = 1; n <= 8; n++) mine.follow({ n, door: doors[n % doors.length].at, at: 33.7 * 3600 + n * 20, pace: 1.7 }); for (let i = 0; i < 400; i++) mine.update(0.001, { x: doors[0].at.x, y: 60, z: doors[0].at.z }, hour * 3600, rate); return mine.list.filter((s) => s.n <= 8).map((s) => `${s.n}:${plan.seats.indexOf(s.seat)}`).join(' '); });
+    check('students from outside sit in the same seats for every player', seatsSeen[0] && seatsSeen[0] === seatsSeen[1], seatsSeen.join(' / '));
+    // Not all the same way: of those who walk 8 m or more, hardly two keep to one line
+    const trails = peopleDuring(plan, ways, 24 + 11).filter((p) => p.way.length > 8).map((p) => { const lane = ways.lane(p.way, p.side); return [0.3, 0.45, 0.6].map((u) => { const at = spotAlong(p.way.points, p.way.length * u, lane); return `${at.x.toFixed(1)},${at.z.toFixed(1)}`; }).join(' '); });
+    check('they do not all walk the same line', new Set(trails).size >= trails.length * 0.85, `${new Set(trails).size} of ${trails.length}`);
     check('nobody is left at night', peopleDuring(plan, ways, 24 + 3).length === 0);
   }
   const triangles = [...plan.builder.parts.values()].reduce((n, p) => n + p.index.length / 3, 0);

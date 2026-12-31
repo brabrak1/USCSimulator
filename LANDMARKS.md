@@ -4835,7 +4835,7 @@ Press E at a door. `src/interiors/index.js` lists the buildings; `npm run check-
   plan was found. The outer walls follow USC's outlines; the look (roof, lamps, banners, windows, tables, counters, colors) is from
   photographs and videos. Guesses: every distance inside, how many tables there are (260, 221 and 150 seats), which food is
   where, ceiling heights, and what is behind the counters. That Everybody's Kitchen is New North's low rear wing is a guess too.
-  The outside models show no doors where these halls are entered. Each is a second interior of its building (`of` in `index.js`).
+  The doors outside where these halls are entered are guesses. Each is a second interior of its building (`of` in `index.js`).
 - **Classroom buildings** (40, `src/interiors/generic.js`): one generic layout, a lobby and a hallway of classrooms, fitted
   into each building's outline at its verified doors. The layouts, room numbers and colors are guesses.
 - **Labs, offices, clinics and music buildings** (40, the same file): the same layout, its first two rooms classrooms and the rest what the
@@ -4845,8 +4845,14 @@ Press E at a door. `src/interiors/index.js` lists the buildings; `npm run check-
   `src/interiors/looks.js` does not say `from: 'photo'`.
 - **Entrances:** every public door USC surveyed on these buildings that can be walked to goes in, verified for students or not. An interior is smaller than its building, so many lead to
   its nearest door (up to 156 m off in the largest halls); going out by that door leads back to the entrance used.
+- **Doors drawn at entrances** (`src/interiors/entrance-doors.js`, spots in `door-spots.js`): about half of those entrances had no door on
+  the outside model. Each of them now has a plain one, glass in a bronze frame with a small canopy. That there is an entrance is from USC's
+  survey; **the doors' looks, and their exact place within 2 m, are guesses**. An entrance whose building gets a door of its own goes in
+  `scripts/entrances-with-doors.json`; then, and after a building's walls move, run `node scripts/build-entrance-doors.mjs`. Six surveyed
+  entrances (`open` in that file) stay shut: our model has no wall within 5 m of them. The corner map marks the entrances with tiny white doors.
 - **Left out:** buildings with no verified door (College and Honors halls, Hedco Neurosciences, Helena, Regent, the credit union, Financial
   Services) and those with no room big enough for the layout at one (the Religious Center, La Sorbonne, Belaire, Sunset).
 - **Students** (`src/interiors/people.js`): they come in at the doors, sit through a class and leave before the hour.
   When rooms are used is made up. Dining halls fill at mealtimes (8, 11 to 2, 5 to 8), people coming and going all through the hour. A campus student seen going in at one of these doors is also there inside, on the way
-  to a free seat; the other students indoors are not the campus's own.
+  to a free seat, the same one for every player; the other students indoors are not the campus's own. Each keeps to a line of their own,
+  by one of three ways to their seat (`ways.js`).

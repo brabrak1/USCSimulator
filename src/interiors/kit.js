@@ -141,6 +141,7 @@ export function finishPlan({ id, name, place, kit, zones, rooms, spots, layout, 
     outlines: kit.b.solids.map((s) => ({ ...s, rings: s.rings.map(ring) })),
     walk: kit.walk.map((s) => ({ ...s, ring: ring(s.ring), ...(s.ramp && { ramp: { ...s.ramp, from: toScene(s.ramp.from), to: toScene(s.ramp.to) } }) })),
     ceilings: kit.ceilings.map((c) => ({ ...c, ring: ring(c.ring) })),
+    corners: zones.map(([x0, x1, z0, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => { const p = toScene({ x, z }); return [p.x, p.z]; })),
     contains(x, z) { const [gx, gz] = fromScene(x, z); return zones.some(([x0, x1, z0, z1]) => gx > x0 && gx < x1 && gz > z0 && gz < z1); },
     toScene: (x, z) => toScene({ x, z }), fromScene,
   };

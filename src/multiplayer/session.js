@@ -32,8 +32,9 @@ export const statusUrl = (url) => url.replace(/^ws(s?):/, 'http$1:').replace(/\/
 
 // clock: the campus clock. students: the campus students (campus-students.js).
 // character: createLocalCharacter(). localState(): this player's state for the network, or null while not on campus.
+// onWentIn({ b, p }): students who went into building b (server/students.mjs wentIn).
 // onCorrection(c): put the player where the server says ({ x, y, z, h, m, sc }). blocked(from, to): a wall between.
-export function createMultiplayer({ query, env, scene, camera, lighting, hud, clock, students, character, localState, onCorrection, blocked }) {
+export function createMultiplayer({ query, env, scene, camera, lighting, hud, clock, students, character, localState, onCorrection, onWentIn = () => {}, blocked }) {
   const url = serverUrl(query, env);
   const store = createGuestStore();
   const client = createNetClient({ url, store, resume: () => localState() });
@@ -41,6 +42,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
   const ui = createNetHud({ hud, onRetry: () => client.retry()?.catch(() => {}), onNewAppearance: () => client.newAppearance() });
   ui.setVisible(false);
   let welcome = null, receivedAt = 0, offsetUsed = null, joined = false;
+  let indoors = null; // the building the player is in
   let mapPlayers = null; // watchPlayers(fn): the starting map's dots
 
   // ---------- the shared clock ----------
@@ -69,6 +71,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
     if (m.npc > 0) students.useServer({ ask: (n) => client.askStudent(n), now: () => client.serverNow() }); // the server's students, the same for everyone
     else { students.useLocal(); students.resync(); } // a server without students: the browser's own, at the server's time
     remotes.clear(); // a fresh picture of who is around follows
+    if (indoors) client.indoors(indoors);
     character.wear(m.ap.record);
     ui.setCount(m.online, m.capacity);
     hud.setOnline(true);
@@ -87,6 +90,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
   client.on('c', (m) => onCorrection(m));
   client.on('nu', (m) => students.remote?.receive(m.ts, m.p));
   client.on('nr', (m) => students.remote?.remove(m.s));
+  client.on('who', (m) => onWentIn(m));
   client.on('said', (m) => students.answer(m.s, m));
   client.on('count', (m) => ui.setCount(m.online, m.capacity));
   client.on('pm', (m) => mapPlayers?.(Array.isArray(m.p) ? m.p.filter((e) => e[0] !== client.nid).map(([n, x, z]) => ({ n, x, z })) : [], 'online'));
@@ -121,6 +125,8 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
       if (state) client.sendState(state);
       remotes.frame(dt, { serverNow: client.serverNow(), focus });
     },
+    // Which building the player is in now (a record id), or null: told to the server when it changes
+    setIndoors(b) { if (b === indoors) return; indoors = b; client.indoors(b); },
     someoneAt: (x, z, radius = 0.65) => remotes.someoneAt(x, z, radius),
     // The starting map is open: fn(players, status) with everyone else on campus, [{ n, x, z }], at once and about once a
     // second (players [] while the connection is down; status: client status). fn null: closed, nothing more is sent

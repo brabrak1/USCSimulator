@@ -6,6 +6,7 @@ import { buildMinimapFeatures } from './minimap-features.js';
 import { createPlaceTitle } from './ui/place-title.js';
 import { createDiscovery } from './discovery.js';
 import { buildPlaces } from './discovery-places.js';
+import { BUILDINGS } from './interiors/index.js';
 import { GOLD } from './config.js';
 
 const FILES = ['green.geojson', 'plazas.geojson', 'water.geojson', 'roads.geojson', 'paths.geojson', 'usc-entrances.geojson'];
@@ -29,7 +30,7 @@ export function createSurroundings({ hud }) {
       if (latest !== campus) return;
       const mapFiles = Object.fromEntries(FILES.map((file, i) => [file, loaded[i]]));
       minimap?.element.remove();
-      const features = buildMinimapFeatures({ mapFiles, outlines: campus.buildingOutlines });
+      const features = buildMinimapFeatures({ mapFiles, outlines: campus.buildingOutlines, entrances: BUILDINGS.flatMap(({ id, doors }) => doors.map(({ at }) => ({ id, x: at.x, z: at.z }))) });
       minimap = createMinimap(features);
       hud.mountMap(minimap.element);
       const places = buildPlaces({ buildingList: campus.buildingList, outlines: campus.buildingOutlines, entrances: mapFiles['usc-entrances.geojson'], mapFiles });
