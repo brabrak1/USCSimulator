@@ -1,1 +1,40 @@
-{"type":"FeatureCollection","features":[]}
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "SSCI Building",
+    "remove": true,
+    "note": "Gone: 2026 street photos show lawn and trees, and USC's landscape data maps the spot as turf (OSM way/642295733)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -118.2826786,
+       34.0220212
+      ],
+      [
+       -118.2827484,
+       34.0219101
+      ],
+      [
+       -118.2824694,
+       34.0217878
+      ],
+      [
+       -118.282397,
+       34.021899
+      ],
+      [
+       -118.2826786,
+       34.0220212
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

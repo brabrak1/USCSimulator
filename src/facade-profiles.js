@@ -418,8 +418,6 @@ export const FACADES = {
   'way/642012574': { preset: 'stucco', wall: '#E6D7B6', frame: '#3E3E3E', floor: 4.0, bay: 4.0, win: [2.6, 2.0], panes: [2, 1] },
   // Fire Station 15: red brick, cream stone trim, red tile roof
   'way/642013507': { preset: 'revival', wall: '#A0523F', floor: 4.0, bay: 3.6, win: [1.3, 1.8], panes: [2, 2], groundHeight: 4.6, ground: 'storefront', groundWin: [3.2, 3.8], groundTrim: true },
-  // SSCI building: red-brown brick, square windows in cream frames
-  'way/642295733': { preset: 'revival', wall: '#A3624B', style: 'square', floor: 3.6, bay: 3.2, win: [1.6, 1.5], panes: [2, 2], base: 0.4, cornice: 0.6 },
   // Nupac Apartments: light grey plaster, dark window frames
   'way/407613034': { preset: 'stucco', wall: '#D6D4CE', frame: '#3A3D40', floor: 3.0, bay: 3.4, win: [1.8, 1.4], panes: [2, 1] },
   // Jessie L. Terry Manor: red-painted brick between grey plaster stair towers
