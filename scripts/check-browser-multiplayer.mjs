@@ -222,14 +222,17 @@ check('8. ...with nothing of hers left drawn', [leftA, leftB].every((l) => l.pla
 // ---------- 11: the configured capacity, seen from a browser ----------
 {
   const { startServer } = await import('../server/index.mjs');
+  const { PROTOCOL_VERSION } = await import('../src/net/protocol.js');
   const small = await startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_CAPACITY: '2', MP_HOST: '127.0.0.1' }, { log: () => {} });
   const holders = [];
   for (let i = 0; i < 2; i++) {
     const ws = new WebSocket(`ws://127.0.0.1:${small.port}/mp`, { headers: { Origin: 'http://localhost:5288' } });
     await new Promise((r) => ws.on('open', r));
     const welcomed = new Promise((r) => ws.on('message', (d) => { if (JSON.parse(d).t === 'welcome') r(); }));
-    ws.send(JSON.stringify({ t: 'hello', v: 2, name: `Holder ${i}` }));
+    ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, name: `Holder ${i}` }));
     await welcomed;
+    const pings = setInterval(() => ws.send(JSON.stringify({ t: 'ping', c: 1 })), 5000); // a silent player is dropped, and the page can load slowly
+    ws.on('close', () => clearInterval(pings));
     holders.push(ws);
   }
   const context = await browser.newContext({ viewport: { width: 1100, height: 700 } });
