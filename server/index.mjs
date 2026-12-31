@@ -56,7 +56,7 @@ export async function startServer(env = process.env, { log = (line) => console.l
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...corsFor(request) });
     response.end(JSON.stringify(body));
   };
-  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.geojson': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.geojson': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.m4a': 'audio/mp4' };
   function serveStatic(request, response) {
     const root = path.resolve(config.staticDir);
     let file;

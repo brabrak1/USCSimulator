@@ -370,6 +370,12 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
   return {
     add, remove, update, appearance, clear,
     frame: frameUpdate,
+    // Everyone's feet, for their footsteps (audio/sound.js): walk(pose, phase, motion) for those on foot, lift(pose) for the rest
+    eachWalker(walk, lift) {
+      for (const p of players.values()) {
+        if (p.pose.m === MODE.walk) walk(p.pose, p.figure?.group.visible ? p.figure.status.phase : p.phase, p.motion); else lift(p.pose);
+      }
+    },
     // Where each other player stands (for not putting anyone down on top of them): fn(x, y, z, mode)
     forEach(fn) { for (const p of players.values()) fn(p.pose.x, p.pose.y, p.pose.z, p.pose.m); },
     someoneAt(x, z, radius) { for (const p of players.values()) if (!isDroneMode(p.pose.m) && Math.hypot(p.pose.x - x, p.pose.z - z) < radius) return true; return false; },

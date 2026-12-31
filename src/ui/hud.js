@@ -40,7 +40,11 @@ const HELP_HTML = `
   <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
   <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
   <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around; the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>
-  <p class="dismiss">Click anywhere or press H to close</p>
+  <div class="settings">
+    <h2>Settings</h2>
+    <button type="button" class="sound-switch" role="switch" aria-checked="true"><span>Sound</span><i></i><b>On</b></button>
+  </div>
+  <p class="dismiss">Click anywhere else or press H to close</p>
 `;
 
 // The hint line's keys as keycaps: 'W A S D', 'E / Q', 'Space', 'Tab', 'H' (a key only where it stands alone)
@@ -93,6 +97,15 @@ const CSS = `
   .hud-help .columns { display: flex; gap: 28px; }
   .hud-help .both { margin-top: 14px; }
   .hud-help .dismiss { margin-top: 14px; opacity: .6; font-size: 12px; }
+  .hud-help .settings { margin-top: 14px; }
+  .hud-help .sound-switch { display: flex; align-items: center; gap: 10px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .hud-help .sound-switch span { font-weight: 700; }
+  .hud-help .sound-switch b { font-weight: 400; min-width: 2em; text-align: left; }
+  .hud-help .sound-switch i { position: relative; width: 38px; height: 22px; border-radius: 999px; background: rgba(255,255,255,.25); transition: background .15s; }
+  .hud-help .sound-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .hud-help .sound-switch[aria-checked="true"] i { background: ${CARDINAL}; }
+  .hud-help .sound-switch[aria-checked="true"] i::after { transform: translateX(16px); }
+  .hud-help .sound-switch:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 4px; border-radius: 6px; }
   .hud-help .touch-note { display: none; }
   body.touch-device .hud-help .touch-note { display: block; }
   body.touch-device .hud-help .panel { max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; max-width: calc(100vw - 24px); }
@@ -100,7 +113,7 @@ const CSS = `
   [hidden] { display: none !important; }
 `;
 
-export function createHud({ onToggleMode, onHelpChange = () => {} }) {
+export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () => {} }) {
   installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -167,6 +180,19 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
     onHelpChange(open);
   };
   help.addEventListener('click', () => setHelp(false));
+  // Settings, in the help panel: sound on or off (a click here does not close the panel)
+  const soundSwitch = help.querySelector('.sound-switch');
+  const setSound = (yes) => {
+    soundSwitch.setAttribute('aria-checked', String(yes));
+    soundSwitch.querySelector('b').textContent = yes ? 'On' : 'Off';
+  };
+  help.querySelector('.settings').addEventListener('click', (event) => event.stopPropagation());
+  soundSwitch.addEventListener('click', () => {
+    const yes = soundSwitch.getAttribute('aria-checked') !== 'true';
+    soundSwitch.blur(); // so later key presses don't re-click it
+    setSound(yes);
+    onSound(yes);
+  });
   root.appendChild(help);
 
   return {
@@ -206,6 +232,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {} }) {
     },
     // The whole gameplay interface is hidden during the loading screen and intro
     setVisible(visible) { root.hidden = !visible; },
+    setSound, // what the Sound switch shows
     toggleHelp() { setHelp(help.hidden); },
     hideHelp() { setHelp(false); },
     get helpOpen() { return !help.hidden; },

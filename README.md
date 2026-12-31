@@ -15,6 +15,7 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **Ask a student where they are going.** Walk up to a student (within about 2.5 m, facing them) and press **E**: they stop somewhere safe, turn to you, and say where they are really headed ("I'm going to Leavey Library.") or what they are doing ("I'm studying here.").
 - **Ride an electric scooter.** Press **B** and an electric scooter appears on open ground beside you; **E** gets on and off. It has three modes, Eco, Sport, and Sports +, with top speeds of 12, 20, and 30 m/s (about 27, 45, and 67 mph).
 - **Watch the day go by.** A campus clock runs eight times as fast as real time, starting at 4 p.m.: a campus hour is seven and a half real minutes, and a whole day three hours. (Walking and animation always run at real speed.) The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again. Slow clouds drift overhead, white by day, warm at sunset, and dim at night.
+- **Hear the campus.** A soft breeze plays while you explore, and footsteps (yours, the students' and other players') sound different on grass and on paving, fading and moving to the side with distance. The sounds were made from code for Destroy UCLA; no recordings are used.
 - **Keep your bearings.** A map in the top right corner shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
@@ -30,7 +31,7 @@ Everything works with a laptop keyboard and trackpad. On a phone or tablet, touc
 | Look | Click to capture the pointer, then move a finger | The same |
 | Other | V switches third and first person; E gets on the scooter or asks the student you face where they are going; Esc releases the pointer | V switches third and first person; B lands and summons the scooter |
 
-**Tab** switches between walking and the drone. **B** summons the electric scooter (see below). **M** hides or shows the corner map and **N** makes it larger or smaller. **H** shows the controls; the campus clock stops while they are open.
+**Tab** switches between walking and the drone. **B** summons the electric scooter (see below). **M** hides or shows the corner map and **N** makes it larger or smaller. **H** shows the controls and, under Settings, a switch that turns all sound off or on (remembered in this browser); the campus clock stops while they are open.
 
 **Touch screens.** On a phone or tablet (or a laptop's touch screen, once it is touched), touch controls appear during play. The left thumb is a joystick. On foot it walks the way you push it, at walking speed (**Run** for more). On the scooter it is the throttle, brake and steering, and as a drone it flies; both follow how far you push. Dragging anywhere on the right turns the view (no pointer to capture). Buttons at the bottom right change with what you are doing: **Jump**, **Run** (stays on until tapped again), **Talk** or **Ride**, **Scooter**, **Drone** and **View** on foot; **Jump off**, **Get off**, **Mode**, **Drone** and **View** on the scooter; **Up** and **Down** (held), **Fast**, **Land**, **Scooter** and **View** as a drone. **?** opens the help. Movement, looking and the buttons work at the same time. The keyboard and mouse work exactly as before, and a mouse click hides the touch controls again. `?touch` in the address shows them on any computer.
 
@@ -258,6 +259,7 @@ src/                the app
   player/           movement: walking, gravity, jumping, stairs
   nav/              walking network, doors, and routes for campus characters
   npc/              the campus students: who they are, their daily schedules, trips, seats, route following, personal space
+  audio/            the breeze and footsteps
   controls/         keyboard, cameras, collision
   scooter/          the electric scooter: how it rides, how it looks
   drone/            drone mode: how it flies, how it looks, the transformation
@@ -268,6 +270,7 @@ src/                the app
 server/             the multiplayer server (one shared campus)
 public/data/        saved map data
 public/models/      statue files
+public/sounds/      the breeze, footsteps and landings
 scripts/            data downloads and checks
 survey/             offline LiDAR processing (reference only)
 ```

@@ -41,6 +41,7 @@ import { createMultiplayer, statusUrl } from './multiplayer/session.js';
 import { createGuestStore } from './net/identity.js';
 import { resolveAppearance } from './character/appearance.js';
 import { MODE } from './net/protocol.js';
+import { createSound } from './audio/sound.js';
 
 const query = new URLSearchParams(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,6 +96,7 @@ const walkControls = createWalkControls(camera, canvas, character);
 let mode = 'walk'; // 'walk' (on foot or riding the scooter) or 'drone'
 
 const hud = createHud({
+  onSound: (yes) => sound.mute(!yes), // the Sound switch in the help panel
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
@@ -357,6 +359,20 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
   localState, onCorrection: applyCorrection,
   blocked: (from, to) => !!campus?.collision && campus.collision.raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
 }) : null;
+
+// ---------- sound (src/audio/sound.js) ----------
+// The breeze, and everyone's footsteps. On grass: real lawn, with the feet on the ground rather than on something over it
+const sound = createSound({ surface: ({ x, y, z }) => (Math.abs(y) < 0.35 && campus?.grass?.onLawn(x, z) ? 'grass' : 'path') });
+hud.setSound(!sound.muted); // as it was left last time
+function updateSound() {
+  const flying = mode === 'drone', playing = state === 'exploring' && (!hud.helpOpen || playingOnline); // offline, help stops the world
+  sound.update(playing, flying ? drone.position : walkControls.position, flying ? drone.yaw : walkControls.yaw);
+  if (!playing) return;
+  const me = walkControls.position;
+  if (flying || drone.active || walkControls.riding) sound.lift(me); else sound.walk(me, character.status.phase);
+  for (const s of students.population?.visuals?.shown ?? []) if (s.figure) sound.walk(s.agent.body, s.figure.character.status.phase);
+  if (playingOnline) multiplayer.remotes.eachWalker(sound.walk, sound.lift);
+}
 let exploredFor = 0; // real seconds since the player was put down (for the "Press B" message)
 let wasRiding = false;
 let summonOnLanding = false; // B pressed as a drone: the scooter comes once the drone has landed
@@ -629,6 +645,7 @@ renderer.setAnimationLoop(() => {
   }
   // Other players on the shared campus: this player's state goes out, theirs is drawn (src/multiplayer/)
   if (playingOnline && (state === 'exploring' || state === 'deploying')) multiplayer.frame(dt, mode === 'drone' ? camera.position : walkControls.position);
+  updateSound();
   dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
   navDev?.update(dt); // development only (?nav); null in normal play
   collisionDev?.update(dt); // development only (?collision); null in normal play
@@ -672,7 +689,7 @@ if (query.has('debug')) {
     window.__debug = createDebug({
       scene, camera, renderer, walkControls, character, tour, startExploring,
       get campus() { return campus; }, get mode() { return mode; }, get state() { return state; }, get students() { return students.population; }, campusStudents: students, clock, dayNight, surroundings, restartStudents: (n) => students.restart(n),
-      scooter, summonScooter, get exploredFor() { return exploredFor; },
+      sound, scooter, summonScooter, get exploredFor() { return exploredFor; },
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },
