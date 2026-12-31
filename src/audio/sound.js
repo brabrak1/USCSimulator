@@ -4,7 +4,7 @@
 // a recording (credits.js), looped on the opening screen until Explore campus is pressed.
 import { createMotors } from './motors.js'; // the scooter's whirr and the drone's hum
 
-const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft thumps (scripts/make-step-sounds.py)
+const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft little pats (scripts/make-step-sounds.py)
 // gain; near: meters within which it is at full level
 const MIX = { step: { gain: 0.3, near: 3 }, land: { gain: 0.4, near: 5 } };
 const AIR = 0.15; // the breeze's level: well under the footsteps
