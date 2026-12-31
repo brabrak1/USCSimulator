@@ -50,8 +50,10 @@ def rustle(rng, t, n, lo, hi, first, last):  # dry leaves: the same, but each a 
 
 
 # Each ground has its own shape as well as its own note, so they are told apart at once:
-def concrete(rng, t, p):  # all note: one smooth, round "bup"
-    return note(t, 290 * p, 0.3, 0.012, 0.034, [(2, 0.06)], 0.45)
+def concrete(rng, t, p):  # no note at all: a soft rubber sole, the heel's "pff" rolling onto the toe's lighter "tp"
+    heel = brush(rng, t, 220 * p, 750 * p, 0, 0.009, 0.02)
+    toe = brush(rng, t, 500 * p, 1500 * p, 0.07, 0.007, 0.012)
+    return heel + 0.45 * toe
 
 
 def brick(rng, t, p):  # a hollow, high "tok-tok": heel, then toe
@@ -76,8 +78,12 @@ def leaves(rng, t, p):  # hardly a note: a long, crisp crackle
     return 0.18 * note(t, 210 * p, 0.25, 0.017, 0.028, [], 0.5) + 0.9 * rustle(rng, t, 15, 2400, 4600, 0.0, 0.25)
 
 
-def grass(rng, t, p):  # two smooth strokes, "fsh-fsh", with a faint pat
-    return 0.3 * note(t, 235 * p, 0.25, 0.02, 0.03, [], 0.5) + 0.7 * brush(rng, t, 1000, 2800, 0, 0.045, 0.028) + 0.5 * brush(rng, t, 1300, 3400, 0.1, 0.045, 0.034)
+def grass(rng, t, p):  # one long, open swish that flows through: low, then airy, then settling, "fwshhh"
+    x = np.zeros(len(t))
+    for lo, hi, at, rise, fall, gain in ((500, 1300, 0, 0.07, 0.06, 0.5), (1100, 2600, 0.02, 0.09, 0.07, 0.8), (2200, 5000, 0.05, 0.1, 0.08, 0.6), (900, 2200, 0.16, 0.09, 0.07, 0.3)):
+        u = np.clip((t - at) / rise, 0, None)
+        x += gain * peak(band(rng.standard_normal(len(t)), lo * p, hi * p)) * np.where(u < 1, np.sin(np.pi / 2 * u) ** 2, np.exp(-np.clip(t - at - rise, 0, None) / fall))
+    return x
 
 
 def land(rng, t, p):  # both feet down
@@ -95,7 +101,7 @@ def heard(x):  # how loud the loudest 50 ms sound to an ear (A-weighted), in dB
 STEPS = [1, 1.122, 0.944, 1.06, 0.89]  # each take a little higher or lower, so walking bobs along
 KINDS = {  # name: (how, takes, seconds, loudness)
     'step-concrete': (concrete, 5, 0.22, -27.3), 'step-brick': (brick, 5, 0.2, -28), 'step-asphalt': (asphalt, 5, 0.22, -28),
-    'step-dirt': (dirt, 5, 0.3, -28.5), 'step-leaves': (leaves, 5, 0.34, -29), 'step-grass': (grass, 5, 0.32, -28.7),
+    'step-dirt': (dirt, 5, 0.3, -28.5), 'step-leaves': (leaves, 5, 0.34, -29), 'step-grass': (grass, 5, 0.46, -30),
     'land': (land, 2, 0.36, -24.7),
 }
 if __name__ == '__main__':
