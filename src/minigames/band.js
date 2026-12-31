@@ -2,8 +2,8 @@
 // and play the melody with A S D (and F). The rules are rhythm.js, the tune
 // march.js, the figures band-figures.js, the lanes on screen highway.js.
 //
-// The band itself is a recording made for the game (sfx.js song()) without the
-// tune, which is the player's to supply; if it cannot be had, sfx.js plays the
+// The band itself is a recording made for the game (sfx.js song()) with the
+// tune kept soft, for the player's trumpet to lead; if it cannot be had, sfx.js plays the
 // notes one by one. The song's time is the audio clock's, so what is seen, heard and judged stay
 // together even when frames are slow. The player walks into place like any
 // walk (so the shared campus agrees where they are); while playing, the game's

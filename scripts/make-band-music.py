@@ -2,7 +2,7 @@
 
 It is played by the sampler of the Destroy UCLA project (local-audio/title-music/orch.py) with the
 recorded instruments of VSCO 2 Community Edition (Versilian Studios, CC0). Nothing here is a recording
-of the band. For each song: the band without its trumpet tune, which the player supplies, and once for
+of the band. For each song: the band, its tune kept soft so that the player's trumpet leads, and once for
 all of them: single trumpet notes, one per pitch, a half step apart (trumpet.m4a, SPACING seconds each).
 
 Encoding to AAC shifts the sound a little, by an amount that depends on the browser, so every file
@@ -21,7 +21,7 @@ import pyloudnorm
 
 OUT = f'{ROOT}/public/sounds/band'
 CLICK, LEAD, TAIL = .05, .5, 2.2
-LOW, HIGH, SPACING = 60, 84, 2.6  # the trumpet notes: C4 to C6
+LOW, HIGH, SPACING = 60, 84, 3.4  # the trumpet notes: C4 to C6
 SEAT = {'Trumpet': dict(pan=.15, send=.3), 'FHorn': dict(pan=-.4, send=.5), 'Trombone': dict(pan=.35, send=.35), 'Tuba': dict(pan=.1, send=.3)}
 
 def songs():

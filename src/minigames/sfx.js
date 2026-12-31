@@ -1,7 +1,7 @@
 // The minigames' sounds. All but the band's are made here from oscillators and
 // noise; the band has recorded instruments (public/sounds/band, made by
 // scripts/make-band-music.py), fetched when it is asked to play. The audio starts with the first key or click, as browsers ask.
-const FILE = { click: 0.05, lead: 0.5, low: 60, high: 84, spacing: 2.6 }; // as in make-band-music.py
+const FILE = { click: 0.05, lead: 0.5, low: 60, high: 84, spacing: 3.4 }; // as in make-band-music.py
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 export function createSfx() {
@@ -83,13 +83,12 @@ export function createSfx() {
       const { s, g } = play(file, t, 0, undefined, level);
       return { stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); s.stop(ctx.currentTime + 0.4); } };
     },
-    // One note of the player's trumpet: a recorded one with a little of the made one for bite
+    // One note of the player's trumpet: a recorded one, or a made one where there is none
     trumpet(pitch, length, level = 0.9) {
       const file = files.get('trumpet');
       if (!file || !ready() || pitch < FILE.low || pitch > FILE.high) { api.brass(pitch, 0, length, 0.17); return; }
       const t = ctx.currentTime, held = Math.min(length, FILE.spacing - 0.4), { g } = play(file, t, (pitch - FILE.low) * FILE.spacing, held + 0.15, level);
       g.gain.setValueAtTime(level, t + held); g.gain.linearRampToValueAtTime(0, t + held + 0.14);
-      api.brass(pitch, 0, length, 0.035);
     },
     get now() { return ctx?.currentTime ?? 0; },
     get ready() { return ready(); },
