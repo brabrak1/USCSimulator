@@ -27,7 +27,7 @@ import { createClock } from './clock.js';
 import { createDayNight } from './day-night.js';
 import { savedLookChoice, saveLookChoice } from './lighting-choice.js';
 import { createSurroundings } from './surroundings.js';
-import { TIME, SCOOTER } from './config.js';
+import { TIME, SCOOTER, LOOK } from './config.js';
 import { createScooter } from './scooter/scooter.js';
 import { createDrone } from './drone/drone.js';
 import { createSpawnFinder, messageFor } from './spawn.js';
@@ -130,7 +130,9 @@ if (query.has('aerial')) { // inspection aid: lay the 2024 aerial photo over the
 // ---------- the light of the day, the corner map, place names ----------
 const dayNight = createDayNight({ clock, lighting, hud });
 lighting.setLook(query.get('look') ?? savedLookChoice()); // Golden Contrast unless this player chose another
-hud.setLook(lighting.look);
+const gameLook = lighting.look;
+hud.setLook(gameLook);
+lighting.setLook(LOOK.welcome); // the opening screen always has its own; the game's comes with the starting map
 // The corner map and the names of places reached (surroundings.js)
 const surroundings = createSurroundings({ hud });
 
@@ -511,6 +513,7 @@ async function startExploring(online = false) {
   tour.stop();
   students.endPreview();
   state = 'choosing';
+  lighting.setLook(gameLook); dayNight.refresh(); // unseen: the view is dark, then covered by the map
   mapCovers = startMap.show(reducedMotion ? 0.01 : 0.45).then(() => intro.dismiss());
 }
 let mapCovers = null; // resolves once the starting map covers the screen and the opening screen is gone
