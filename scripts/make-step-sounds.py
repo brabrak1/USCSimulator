@@ -42,28 +42,42 @@ def crumbs(rng, t, n, lo, hi, first, last):  # grains or leaves shifting underfo
     return peak(x)
 
 
-def concrete(rng, t, p):  # smooth and round
-    return note(t, 290 * p, 0.3, 0.012, 0.03, [(2, 0.06)], 0.45) + 0.06 * brush(rng, t, 400, 1300, 0, 0.014, 0.022)
+def rustle(rng, t, n, lo, hi, first, last):  # dry leaves: the same, but each a scrap of noise rather than a note
+    grains = np.zeros(len(t))
+    for at in rng.uniform(first, last, n):
+        grains = np.maximum(grains, rng.uniform(0.2, 1) * swell(t, at, 0.003, rng.uniform(0.003, 0.009)))
+    return peak(band(rng.standard_normal(len(t)), lo, hi) * grains)
 
 
-def brick(rng, t, p):  # a hollower, woodier "tok", and the toe a moment after the heel
-    return note(t, 350 * p, 0.22, 0.008, 0.02, [(1.74, 0.34), (2.9, 0.12)], 0.25) + 0.3 * np.roll(note(t, 400 * p, 0.2, 0.008, 0.013, [(1.74, 0.3)], 0), int(0.05 * SR)) * (t >= 0.05) + 0.08 * brush(rng, t, 700, 2200, 0, 0.008, 0.014)
+# Each ground has its own shape as well as its own note, so they are told apart at once:
+def concrete(rng, t, p):  # all note: one smooth, round "bup"
+    return note(t, 290 * p, 0.3, 0.012, 0.034, [(2, 0.06)], 0.45)
 
 
-def asphalt(rng, t, p):  # lower and flatter, with a little grit
-    return note(t, 230 * p, 0.25, 0.011, 0.024, [(1.6, 0.08)], 0.4) + 0.2 * brush(rng, t, 600, 2200, 0.004, 0.014, 0.024) + 0.08 * crumbs(rng, t, 9, 1200, 2600, 0.01, 0.075)
+def brick(rng, t, p):  # a hollow, high "tok-tok": heel, then toe
+    def tok(hz):
+        return note(t, hz, 0.12, 0.006, 0.013, [(1.74, 0.45), (2.9, 0.16)], 0)
+    late = int(0.075 * SR)
+    toe = np.concatenate([np.zeros(late), tok(760 * p)[:-late]])
+    return tok(610 * p) + 0.6 * toe
 
 
-def dirt(rng, t, p):  # a deep soft pat, and earth crumbling
-    return note(t, 180 * p, 0.35, 0.015, 0.03, [], 0.5) + 0.26 * brush(rng, t, 250, 900, 0.006, 0.02, 0.034) + 0.2 * crumbs(rng, t, 16, 450, 1300, 0.015, 0.12)
+def asphalt(rng, t, p):  # a short gritty scuff, "tsch", over a low pat
+    grit = np.repeat(rng.uniform(0.15, 1, len(t) // 150 + 1), 150)[:len(t)]  # uneven, as small stones are
+    grit = np.convolve(grit, np.hanning(120) / np.hanning(120).sum(), 'same')
+    return 0.5 * note(t, 190 * p, 0.2, 0.01, 0.02, [], 0.3) + 0.8 * peak(brush(rng, t, 900, 2600, 0.004, 0.016, 0.026) * grit)
 
 
-def leaves(rng, t, p):  # a padded foot in low plants: mostly rustle
-    return 0.7 * note(t, 210 * p, 0.25, 0.017, 0.028, [], 0.5) + 0.34 * brush(rng, t, 900, 3000, 0, 0.022, 0.03) + 0.24 * brush(rng, t, 1100, 3400, 0.06, 0.022, 0.03) + 0.16 * crumbs(rng, t, 14, 1300, 3000, 0.01, 0.14)
+def dirt(rng, t, p):  # a deep thud, then crumbling: "dup-krr"
+    return 0.8 * note(t, 135 * p, 0.6, 0.014, 0.04, [(2, 0.25)], 0.3) + 0.75 * crumbs(rng, t, 34, 350, 1000, 0.03, 0.2) + 0.25 * brush(rng, t, 250, 800, 0.03, 0.03, 0.05)
 
 
-def grass(rng, t, p):  # a soft pat and a double brush
-    return note(t, 235 * p, 0.25, 0.017, 0.032, [], 0.5) + 0.2 * brush(rng, t, 400, 1700, 0, 0.022, 0.03) + 0.12 * brush(rng, t, 500, 2000, 0.05, 0.022, 0.032)
+def leaves(rng, t, p):  # hardly a note: a long, crisp crackle
+    return 0.18 * note(t, 210 * p, 0.25, 0.017, 0.028, [], 0.5) + 0.9 * rustle(rng, t, 15, 2400, 4600, 0.0, 0.25)
+
+
+def grass(rng, t, p):  # two smooth strokes, "fsh-fsh", with a faint pat
+    return 0.3 * note(t, 235 * p, 0.25, 0.02, 0.03, [], 0.5) + 0.7 * brush(rng, t, 1000, 2800, 0, 0.045, 0.028) + 0.5 * brush(rng, t, 1300, 3400, 0.1, 0.045, 0.034)
 
 
 def land(rng, t, p):  # both feet down
@@ -80,8 +94,8 @@ def heard(x):  # how loud the loudest 50 ms sound to an ear (A-weighted), in dB
 
 STEPS = [1, 1.122, 0.944, 1.06, 0.89]  # each take a little higher or lower, so walking bobs along
 KINDS = {  # name: (how, takes, seconds, loudness)
-    'step-concrete': (concrete, 5, 0.22, -27.3), 'step-brick': (brick, 5, 0.22, -28), 'step-asphalt': (asphalt, 5, 0.22, -28),
-    'step-dirt': (dirt, 5, 0.26, -28.5), 'step-leaves': (leaves, 5, 0.28, -29), 'step-grass': (grass, 5, 0.26, -28.7),
+    'step-concrete': (concrete, 5, 0.22, -27.3), 'step-brick': (brick, 5, 0.2, -28), 'step-asphalt': (asphalt, 5, 0.22, -28),
+    'step-dirt': (dirt, 5, 0.3, -28.5), 'step-leaves': (leaves, 5, 0.34, -29), 'step-grass': (grass, 5, 0.32, -28.7),
     'land': (land, 2, 0.36, -24.7),
 }
 if __name__ == '__main__':

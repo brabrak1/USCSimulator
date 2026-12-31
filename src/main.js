@@ -372,7 +372,7 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
 }) : null;
 
 // ---------- sound (src/audio/sound.js) ----------
-// The breeze, and everyone's footsteps. What is underfoot: ground-material.js
+// Everyone's footsteps. What is underfoot: ground-material.js
 const sound = createSound({ surface: (feet) => groundMaterial(campus, feet) });
 hud.setSound(!sound.muted); // as it was left last time
 intro.setSound(!sound.muted);
