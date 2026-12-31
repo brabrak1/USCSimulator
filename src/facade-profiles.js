@@ -81,7 +81,15 @@ export const FACADES = {
   // University Club (King Stoops): Romanesque brown brick, tall paired windows, tile roof
   'usc/KSH': { preset: 'revival', wall: '#9C5C42', trim: '#CDB898', style: 'paired', floor: 4.2, bay: 3.2, win: [2.0, 2.4], panes: [2, 4], base: 0.6, cornice: 0.4 },
   // College Academic Services: white painted brick, small square windows
-  'usc/CAS': { material: 'brick', wall: '#EBE8E2', trim: '#EFEDE8', frame: '#3E4144', style: 'square', floor: 4.0, bay: 3.6, win: [1.2, 1.3], sill: 1.2, panes: [2, 2], base: 0.2, cornice: 0.4, lintel: 0, recess: 0.4 },
+  'usc/CAS': { material: 'brick', wall: '#EBE8E2', trim: '#EFEDE8', frame: '#8A7B62', style: 'square', floor: 4.0, bay: 3.6, win: [1.2, 1.3], sill: 1.2, panes: [2, 2], base: 0.2, cornice: 0.15, lintel: 0, recess: 0.4,
+    faces: [ // from three street photographs; the south side was not seen
+      { facing: 81, within: 20, region: [160, -212, 172, -198], bay: 4.3, win: [1.3, 1.85], sill: 0.4, panes: [3, 2], ground: 'storefront', groundWin: [1.9, 2.0] },
+      { facing: 81, within: 20, region: [160, -198, 172, -184], bay: 3.6, win: [1.3, 1.85], sill: 0.4, panes: [3, 2], ground: 'blank' },
+      { facing: 27, within: 20, bay: 6, win: [1.4, 1.85], sill: 0.4, panes: [2, 1], ground: 'blank' },
+      { facing: 342, within: 20, bay: 1.9, win: [1.25, 2.1], sill: 0.4, panes: [1, 1], ground: 'blank' },
+      { facing: 297, within: 20, region: [156, -212, 160, -208], bay: 4.6, win: [2.2, 1.85], sill: 0.4, panes: [2, 1], ground: 'storefront', groundWin: [2.0, 2.2] },
+      { facing: 297, within: 20, bay: 5.5, groundBay: 3.6, win: [2.2, 1.85], sill: 0.4, panes: [2, 1], ground: 'storefront', groundWin: [2.3, 2.2] },
+    ] },
   // Fisher Building: tan brick ends with a central bay of exposed-aggregate concrete and deep windows
   'usc/MRF': { preset: 'concrete', wall: '#D2C8B8', floor: 3.6, bay: 2.6, win: [2.0, 1.6], panes: [1, 1], groundHeight: 4.0, ground: 'storefront', faces: [{ facing: 45, within: 30, material: 'brick', wall: '#C38463', style: 'slot', win: [0.8, 3.0], bay: 6 }] },
   // Social Work Center: orange-red brick with stone-capped window bays

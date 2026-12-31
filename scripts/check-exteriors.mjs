@@ -41,7 +41,10 @@ const toGrid = (x, z) => [x * Math.cos(1.0814) - z * Math.sin(1.0814), x * Math.
 const covered = (id, x, z, y) => {
   const [gx, gz] = toGrid(x, z);
   if (id === 'usc/MCB') return y > 9.9 && gx > -78 && gx < -56 && gz > -391 && gz < -383.0; // over the porch
-  if (id === 'usc/ASC') return y > 3.2 && y < 9.2 && gx > 100.5 && gx < 117.6 && gz > -178.3 && gz < -169.9; // inside the box over the entrance
+  if (id === 'usc/ASC') {
+    if (y > 7.9 && y < 13.4 && gx > 92.6 && gx < 94.2 && gz > -171.8 && gz < -137.7) return true; // inside the upper floor where it stands out over the south walls
+    return y > 3.2 && y < 9.2 && gx > 100.5 && gx < 117.6 && gz > -178.3 && gz < -169.9; // inside the box over the entrance
+  }
   return false;
 };
 // How far behind the outline the first surface may be: window recesses; at Michelson, the open porch

@@ -26,6 +26,11 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildIraniHall } from './irani-hall.js';
+import { buildRoyalStructure } from './royal-structure.js';
+import { buildTaperHall } from './taper-hall.js';
+import { buildNorrisCinema } from './norris-cinema.js';
+import { buildGinsburg } from './ginsburg.js';
 import { buildSeeleyMudd } from './seeley-mudd.js';
 import { buildPhysicalEducation } from './physical-education.js';
 import { buildDavidson } from './davidson.js';
@@ -112,6 +117,11 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/RRI': buildIraniHall,
+  'usc/PSD': buildRoyalStructure,
+  'usc/THH': buildTaperHall,
+  'usc/NCT': buildNorrisCinema,
+  'usc/GCS': buildGinsburg,
   'usc/SGM': buildSeeleyMudd,
   'usc/PED': buildPhysicalEducation,
   'usc/DCC': buildDavidson,
