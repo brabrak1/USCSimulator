@@ -13,12 +13,14 @@
 // tall traceried windows (Look Around, 2026). Gables on the upper roofs, bay
 // windows and stair towers are not modeled.
 import { Builder, rectangle, circle } from './kit.js';
-import { banded, row } from './kit-walls.js';
+import { banded, row, stripes } from './kit-walls.js';
 import { addFlatRoof } from '../roofs.js';
 import { addWalls } from '../walls.js';
 import { PALETTE } from './palette.js';
 import { buildVillageTower } from './village-tower-detail.js';
 import { VILLAGE_COURTYARDS } from './village-courtyards.js';
+import { addStores } from './village-stores.js';
+import { buildMarkets, isMarketWall } from './village-markets.js';
 
 const GROUND = 5; // height of the stone arcade on the ground floor
 const DECK = 6.2; // height of the courtyard decks above the shops (measured: 5.8-6.8 m)
@@ -72,7 +74,8 @@ function distanceToRing(x, z, ring) {
 
 // Walls around one ring with the outside on the correct side.
 // skip: optional test (edge start, edge end) => true to leave that wall out.
-export function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
+// plinth: height of a stone base, open at the doorways
+export function wallsAround(b, zones, ring, isHole, openingsFor, skip, plinth = 0) {
   const clockwise = signedArea(ring) > 0;
   // kit walls expect the outside on the right of the direction of travel
   const ordered = clockwise !== isHole ? [...ring].reverse() : ring;
@@ -80,9 +83,16 @@ export function wallsAround(b, zones, ring, isHole, openingsFor, skip) {
     const from = [ordered[i].x, ordered[i].z], to = [ordered[(i + 1) % ordered.length].x, ordered[(i + 1) % ordered.length].z];
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
     if (length < 0.05 || skip?.(ordered[i], ordered[(i + 1) % ordered.length])) continue;
-    banded(b, zones, from, to, openingsFor(length, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2));
+    const openings = openingsFor(length, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+    banded(b, zones, from, to, openings);
+    if (plinth) stripes(b, 'castStone', from, to, [0], plinth, openings);
   }
 }
+
+const shopBays = (length) => Math.floor(length / 4.0); // arches along a ground-floor wall
+
+const SHOPFRONT = { y: 0, w: 3.0, h: 4.4, arch: 'pointed', depth: 0.6, reveal: 'castStone', frame: 0.3, frameLayer: 'castStone', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' };
+const ONE_ARCH = new Set(['usc/NBC', 'usc/MRC']);
 
 function buildBlock({ layers, record, index }) {
   const b = new Builder(layers, { x: 0, z: 0, angle: 0 }, index); // works straight in scene meters
@@ -100,13 +110,17 @@ function buildBlock({ layers, record, index }) {
       continue;
     }
     // Brick, on a low stone plinth, with a stone belt course over the arches
-    const groundZones = [[0, 0.6, 'castStone'], [0.6, GROUND + 0.2, 'brick'], [GROUND + 0.2, GROUND + 0.55, 'castStone'], [GROUND + 0.55, DECK, 'brick']];
+    const groundZones = [[0, GROUND + 0.2, 'brick'], [GROUND + 0.2, GROUND + 0.55, 'castStone'], [GROUND + 0.55, DECK, 'brick']];
     wallsAround(b, groundZones, outer, false, (length) => {
-      const bays = Math.floor(length / 4.0);
-      return bays < 1 ? [] : row(bays, 0.3, length - 0.3, { y: 0, w: 3.0, h: 4.4, arch: 'pointed', depth: 0.6, reveal: 'castStone', frame: 0.3, frameLayer: 'castStone', bars: { across: 3, up: 1 }, barLayer: 'darkFrame' });
-    }, hall?.covers);
+      const bays = shopBays(length);
+      // The two blocks along Hoover have a buttress between every two shopfronts, so one arch to each short piece
+      if (ONE_ARCH.has(record.id) && bays < 1 && length > 1.9) return [{ ...SHOPFRONT, at: length / 2, w: length - 0.55 }];
+      return bays < 1 ? [] : row(bays, 0.3, length - 0.3, SHOPFRONT);
+    }, record.id === 'usc/CRC' ? isMarketWall : hall?.covers, 0.6);
     if (!measured) { layers.detail.color = PALETTE.gravel; addFlatRoof(layers.detail, outer, [], DECK, index); }
   }
+  addStores({ layers, index }, record.id, record.polygons.map(([outer]) => outer).filter((outer) => Math.abs(signedArea(outer)) >= 30), signedArea, shopBays);
+  if (record.id === 'usc/CRC') buildMarkets({ layers, index });
   if (!measured) { record.height = DECK; return { height: DECK }; }
 
   // Courtyard decks on top of the shops

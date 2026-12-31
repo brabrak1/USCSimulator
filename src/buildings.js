@@ -12,7 +12,7 @@ import { facadeRow, facadeRowFor, facadeRowFacing, facadeProfileAt, createFacade
 import { streetFacade } from './facade-profiles.js';
 import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
 import { LANDMARK_BUILDINGS, LANDMARK_SITES, LANDMARK_KEEPS_TOWERS, LANDMARK_ABSORBED } from './landmarks/index.js';
-import { createSignMesh } from './landmarks/signs.js';
+import { createSignMesh, createPaintedSignMesh } from './landmarks/signs.js';
 import { createFenceMesh } from './landmarks/campus-fence.js';
 import { isCanopy, addCanopy } from './canopies.js';
 import { markHoles } from './controls/collision.js';
@@ -45,6 +45,7 @@ export async function loadBuildings(textures) {
     detail: new MeshData(), // flat-colored landmark details: glass, doors, bronze
     facade: new MeshData(), // walls painted from each building's photo profile (facades.js)
     signs: [], // lettering on landmarks
+    inside: new MeshData(), // rooms seen through shop windows, with their own steady light
     fence: [], // iron pickets (landmarks/campus-fence.js)
   };
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
@@ -170,6 +171,9 @@ export async function loadBuildings(textures) {
   );
   const signs = createSignMesh(layers.signs);
   if (signs) group.add(signs);
+  const painted = createPaintedSignMesh(layers.signs);
+  if (painted) group.add(painted);
+  if (layers.inside.positions.length) group.add(layers.inside.toMesh('shop insides', new THREE.MeshBasicMaterial({ vertexColors: true })));
   const fence = createFenceMesh(layers.fence);
   if (fence) group.add(fence);
   // Look up a building from a vertex's buildingIndex: id, source, code, name, height

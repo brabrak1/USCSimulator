@@ -2908,6 +2908,26 @@ unused fallback.
   recess in the east wall is closed. The terrace cannot be reached.
 - **Trees and grass:** none in the footprint, the recesses, the porch or the arcade.
 
+## USC Village shops (`village-stores.js`, `village-markets.js`, `village-sign-art.js`)
+
+- **Signs.** Each shop has lettering over its door and a hanging sign on an
+  iron bracket, drawn after street photographs: same words, colors, shapes and
+  kind of lettering. They are painted by code in `village-sign-art.js`; no
+  photograph or logo file is used, and emblems with a figure in them
+  (Starbucks, Rock & Reilly's, Yoboseyo!) are simplified stand-ins. Signs marked
+  `guess` in `STORES` were hidden or unreadable in the photographs.
+- **Changing a tenant:** edit its line in `STORES` and its entry in `ART`.
+  Tenants are the Village directory's, winter 2026-27. Left out: FedEx Office and
+  Terra Mia Pizzeria (gone), the empty suites, and Big Way Hot Pot (due February 2027).
+- **Shopfronts** are gothic arches open to the ground. On the two blocks along
+  Hoover each short piece of wall between buttresses has one.
+- **Trader Joe's and Target** (`village-markets.js`) have clear fronts with lit
+  rooms behind. The shelves, checkouts and mural are made up. The rooms are to
+  look into only: the building's outline still blocks walking.
+- **Shared parts:** `layers.inside` (rooms with their own steady light, day and
+  night) and painted signs, `{ paint, art, size, corners }` in `layers.signs`,
+  which share one image (`createPaintedSignMesh` in `signs.js`).
+
 ## Fence round the campus (`campus-fence.js`)
 
 Black iron pickets between brick piers with pale caps, on a low curb
