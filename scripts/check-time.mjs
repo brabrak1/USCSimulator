@@ -2,8 +2,9 @@
 // without a browser. Run with: node scripts/check-time.mjs   (part of npm run check)
 import { createClock } from '../src/clock.js';
 import { sunAt, daylightAt } from '../src/daylight.js';
+import { LOOKS, applyLook, isLook } from '../src/lighting-looks.js';
 import { createDiscovery, DISCOVERY } from '../src/discovery.js';
-import { TIME, SUN, SKY } from '../src/config.js';
+import { TIME, SUN, SKY, LOOK } from '../src/config.js';
 
 let failed = 0, count = 0;
 function check(name, ok, detail = '') { count++; if (!ok) { failed++; console.error(`FAILED: ${name} ${detail}`); } }
@@ -100,6 +101,33 @@ const hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v * 255).toStri
   check('night is clearly darker than day, with stars', night.fill.strength + night.light.strength < 0.35 * (SUN.intensity + SUN.fillIntensity) && night.stars === 1 && night.darkness === 1);
   check('painted tree shadows fade out before the sun sets and stay off by moonlight', daylightAt(18.8).treeShadow < 0.05 && night.treeShadow === 0 && daylightAt(9).treeShadow === 1);
   check('things with their own color are dimmed at night', night.unlit <= 0.25);
+}
+
+// ---------- the lighting looks, and the sun in the sky ----------
+{
+  check('the standard look is Golden Contrast, and it draws no finishing pass', LOOK.standard === 'golden' && isLook('golden') && !isLook('nonsense') && [0, 6, 12, 18, 20].every((h) => applyLook('golden', daylightAt(h)).scene.effects === null));
+  check('an unknown look falls back to the standard one', JSON.stringify(applyLook('nonsense', daylightAt(17))) === JSON.stringify(applyLook(LOOK.standard, daylightAt(17))));
+  for (const { id } of LOOKS) {
+    const at = (h) => applyLook(id, daylightAt(h));
+    const flat = (l) => [...l.sky.zenith, ...l.sky.horizon, ...l.fill.sky, ...l.fill.ground, ...l.light.color.map((c) => c * l.light.strength / 3), l.fill.strength / 2, l.light.strength / 3, l.exposure,
+      l.scene.glow, l.scene.halo, l.scene.haze, l.scene.windows, l.scene.skyCurve, l.scene.disc.shown / 10, ...l.scene.disc.color, l.scene.effects?.rays ?? 0];
+    let biggest = 0, when = 0, darkest = Infinity, was = flat(at(0));
+    for (let m = 1; m <= 1440; m++) {
+      const l = at(m / 60), now = flat(l);
+      now.forEach((v, i) => { const by = Math.abs(v - was[i]); if (!(by <= biggest)) { biggest = by; when = m / 60; } });
+      darkest = Math.min(darkest, l.fill.strength + l.light.strength); was = now;
+    }
+    check(`${id}: nothing changes by more than a few percent in a campus minute`, biggest < 0.05, `${biggest.toFixed(3)} at ${when.toFixed(2)} h`);
+    const noon = at(12.8), night = at(0.5), plain = daylightAt(12.8);
+    check(`${id}: the sun is stronger and the shade deeper than plain daylight`, noon.light.strength > plain.light.strength * 1.2 && noon.fill.strength < plain.fill.strength * 0.7);
+    check(`${id}: night stays readable, and darker than day`, night.fill.strength >= 0.6 && night.light.strength > 0.4 && darkest >= 0.8 && night.fill.strength + night.light.strength < 0.35 * (noon.fill.strength + noon.light.strength), `darkest ${darkest.toFixed(2)}`);
+    check(`${id}: windows are lit at night and never by day`, night.scene.windows > 0.3 && [8, 12, 16, 17.5].every((h) => at(h).scene.windows === 0));
+    // The sun in the sky: up in the east, over the south at midday, down in the west, always moving on, gone at night
+    check(`${id}: the sun crosses the sky from east to west with the clock`, at(7).scene.sun.azimuth < 100 && Math.abs(at(12.8).scene.sun.azimuth - 180) < 0.1 && at(18.5).scene.sun.azimuth > 260
+      && [...Array(110).keys()].every((i) => at(7 + (i + 1) / 10).scene.sun.azimuth > at(7 + i / 10).scene.sun.azimuth));
+    check(`${id}: the sun shows from sunrise to sunset and not at night`, [7, 10, 13, 16, 18.7].every((h) => at(h).scene.disc.shown === 1) && [0, 4, 6, 19.5, 22].every((h) => at(h).scene.disc.shown === 0));
+    check(`${id}: sunlight comes from where the sun is seen`, [8, 10, 13, 16, 18].every((h) => { const l = at(h); return l.light.azimuth === l.scene.sun.azimuth && Math.abs(l.light.elevation - l.scene.sun.elevation) < 0.01; }));
+  }
 }
 
 // ---------- place names ----------

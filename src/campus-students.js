@@ -1,6 +1,7 @@
 // Connects the campus students (src/npc/) to the running game: waits for the
 // walking network, places the students where the campus clock says their day
-// has them, and shows them once the visitor is exploring. The student code
+// has them, and shows them behind the menu's camera tour (preview) and once
+// the visitor is exploring. The student code
 // itself never sees the camera; the camera is used here only to avoid placing
 // someone where the visitor is looking, to tell what is on screen, and in map
 // view to measure how far away students are. Asking a student where they are
@@ -35,6 +36,9 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
   let wanted = number(count);
   let population = null, shown = false, latest = null, positionOf = null, collision = null, spawning = 0;
   let remote = null, serverNow = () => null; // online: the server's students, drawn (remote-students.js), and its clock (ms)
+  let previewing = false, previewTime = 0; // behind the menu: the students' own time, as the campus clock is stopped there
+  let placed = false, newView = false, gathering = null; // the tour's extra students (npc/gathering.js)
+  let backdrop = null; // joining online: the browser's own students, kept in view until the menu has gone
   const conversation = createConversation(NPC.talk);
   const speech = hud ? createSpeech({ root: hud.root }) : null;
   const frustum = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(), probe = new THREE.Sphere(new THREE.Vector3(), 1.4);
@@ -47,10 +51,13 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     conversation.clear();
     population?.dispose();
     population = null;
+    const run = ++spawning; // a newer start (or the server's students) ends this one
+    previewTime = clock.seconds;
+    placed = false; gathering = null; newView = true;
     if (wanted <= 0) return;
     try {
       const navigation = await loadNavigation();
-      if (latest !== campus || remote) return; // the campus was reloaded (or the server's students arrived) while we waited
+      if (latest !== campus || remote || run !== spawning) return; // the campus was reloaded (or the server's students arrived) while we waited
       const made = createPopulation({
         scene, navigation, count: wanted,
         settings: { ...NPC, rate: clock.rate },
@@ -71,17 +78,17 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
         return spot.set(x, 1, z).distanceTo(camera.position) > 80 || !frustum.containsPoint(spot);
       };
       const steps = made.spawnSteps({ time: clock.seconds, keepClear: shown ? [] : [{ x: START.x, z: START.z, radius: NPC.spawnClearance.player }], allow });
-      made.setVisible(shown);
+      made.setVisible(shown || previewing);
       population = made;
       // A few milliseconds of placing students at a time, between frames, until everyone is placed
-      const run = ++spawning;
       const placeSome = () => {
         if (population !== made || run !== spawning) return;
         const until = performance.now() + 6;
         let result;
         do result = steps.next(); while (!result.done && performance.now() < until);
-        if (!result.done) setTimeout(placeSome, 0);
-        else if (made.students.length < wanted) console.warn(`Campus students: only ${made.students.length} of ${wanted} could be placed.`);
+        if (!result.done) { setTimeout(placeSome, 0); return; }
+        placed = true;
+        if (made.students.length < wanted) console.warn(`Campus students: only ${made.students.length} of ${wanted} could be placed.`);
       };
       placeSome();
     } catch (error) {
@@ -128,7 +135,8 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     if (remote) { remote.clear(); return remote; } // reconnected: a fresh picture follows
     spawning++; // any placing under way stops
     conversation.clear();
-    population?.dispose();
+    if (previewing && population) backdrop = population; // the menu is still up: nobody vanishes from behind it
+    else population?.dispose();
     remote = createRemoteStudents({
       scene, ask, settings: NPC,
       collision: { raycast: (...args) => (collision ? collision.raycast(...args) : 1) },
@@ -157,8 +165,58 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
   };
   const blocked = (from, to) => !!collision && collision.raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98;
 
+  // What the camera has a clear sight of right now: on screen, with no building or tree crown between
+  function cameraView() {
+    camera.updateMatrixWorld();
+    const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const from = camera.position.clone(), point = new THREE.Vector3(), way = new THREE.Vector3(), spot = new THREE.Vector3();
+    const crowns = (latest?.trees?.trees ?? []).filter((t) => Math.hypot(t.x - from.x, t.z - from.z) < NPC.tour.reach);
+    const behindTree = (t) => { // the crown as an egg, squashed to a ball to test the line of sight against
+      const r = t.crownWidth / 2, tall = r / (t.height * 0.35);
+      way.set(point.x - from.x, (point.y - from.y) * tall, point.z - from.z);
+      spot.set(t.x - from.x, (t.height * 0.65 - from.y) * tall, t.z - from.z);
+      const k = Math.min(1, Math.max(0, spot.dot(way) / way.lengthSq()));
+      return spot.addScaledVector(way, -k).lengthSq() < r * r;
+    };
+    return {
+      x: from.x, z: from.z,
+      sees: (x, y, z) => seen.containsPoint(point.set(x, y, z)) && !blocked(from, point) && !crowns.some(behindTree),
+    };
+  }
+
+  // One frame of a population, seen from the camera
+  function step(who, dt, options) {
+    frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    who.update(dt, { viewpoint: camera.position, rate: clock.rate, inView, ...options });
+  }
+
   return {
     start,
+    // The menu is up: students are seen behind it, going about their day from the clock's (stopped) time
+    preview() { previewing = true; previewTime = clock.seconds; population?.setVisible(true); },
+    // The tour has come to a new place (the view is dark): students are brought into it over the next frames
+    newView() { newView = true; },
+    // One frame behind the menu
+    updatePreview(dt) {
+      const who = backdrop ?? population;
+      if (!previewing || !who) return;
+      previewTime += dt * clock.rate;
+      if (newView && placed && !backdrop) { newView = false; gathering = who.gather?.(cameraView(), NPC.tour); }
+      if (gathering) {
+        const until = performance.now() + NPC.tour.budget;
+        let done;
+        do ({ done } = gathering.next()); while (!done && performance.now() < until);
+        if (done) gathering = null;
+      }
+      step(who, dt, { time: previewTime, mode: 'tour' });
+    },
+    // The menu has gone (call while the view is covered): everyone is placed afresh where the campus clock has them
+    endPreview() {
+      if (!previewing) return;
+      previewing = false; gathering = null;
+      backdrop?.dispose(); backdrop = null;
+      if (!remote && latest) start(latest, positionOf);
+    },
     // The visitor has started exploring: students may be seen from now on
     show() { shown = true; population?.setVisible(true); },
     // One frame of exploring. player: { x, y, z }; mode: 'walk' or 'map' (detail is measured from the player
@@ -166,8 +224,7 @@ export function createCampusStudents({ scene, camera, lighting, clock, hud = nul
     update(dt, player, mode = 'walk') {
       if (!population) return;
       if (resyncIfJumped(dt)) return;
-      frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      population.update(dt, { player: mode === 'walk' ? player : null, viewpoint: camera.position, time: clock.seconds, rate: clock.rate, mode, inView, now: remote ? serverNow() : null });
+      step(population, dt, { player: mode === 'walk' ? player : null, time: clock.seconds, mode, now: remote ? serverNow() : null });
     },
     // The prompt and the bubble, every frame. walking: in walk mode with nothing else open; yaw: the view direction
     // offer: false while E belongs to something else (the scooter's prompt is up): no "Ask" prompt then

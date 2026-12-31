@@ -44,6 +44,7 @@ function dispose(object) {
       if (!material) continue;
       // Shared textures (made once in main.js) are kept; a part's own are freed
       if (material.map?.userData.owned) material.map.dispose();
+      if (material.alphaMap?.userData.owned) material.alphaMap.dispose();
       material.dispose();
     }
   });

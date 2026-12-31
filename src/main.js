@@ -25,6 +25,7 @@ import { createStats } from './ui/stats.js';
 import { createCampusStudents } from './campus-students.js';
 import { createClock } from './clock.js';
 import { createDayNight } from './day-night.js';
+import { savedLookChoice, saveLookChoice } from './lighting-choice.js';
 import { createSurroundings } from './surroundings.js';
 import { TIME, SCOOTER } from './config.js';
 import { createScooter } from './scooter/scooter.js';
@@ -97,6 +98,7 @@ let mode = 'walk'; // 'walk' (on foot or riding the scooter) or 'drone'
 
 const hud = createHud({
   onSound: (yes) => { sound.mute(!yes); intro.setSound(yes); }, // the Sound switch in the help panel
+  onLook: (id) => { lighting.setLook(id); saveLookChoice(id); dayNight.refresh(); }, // the Lighting choice there
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
@@ -127,6 +129,8 @@ if (query.has('aerial')) { // inspection aid: lay the 2024 aerial photo over the
 
 // ---------- the light of the day, the corner map, place names ----------
 const dayNight = createDayNight({ clock, lighting, hud });
+lighting.setLook(query.get('look') ?? savedLookChoice()); // Golden Contrast unless this player chose another
+hud.setLook(lighting.look);
 // The corner map and the names of places reached (surroundings.js)
 const surroundings = createSurroundings({ hud });
 
@@ -206,6 +210,7 @@ const tour = createTour(camera, TOUR_SHOTS, {
     const middle = new THREE.Vector3().fromArray(shot.from).add(new THREE.Vector3().fromArray(shot.to)).multiplyScalar(0.5);
     setCameraNear(1);
     campus?.trees?.regroup(middle);
+    students.newView(); // people for this place
   },
 }, { still: reducedMotion });
 
@@ -221,6 +226,7 @@ function drawFrame() {
   lighting.update((state === 'exploring' || state === 'deploying') && mode === 'walk' ? 450 : shadowReachFor(camera.position.y));
   if (state === 'choosing') return; // the starting map covers the view: nothing to draw
   renderer.render(scene, camera);
+  lighting.finish(); // the richer lighting looks' rays and bloom
 }
 
 // Loads the campus, draws every tour view once behind the loading screen (so
@@ -254,6 +260,7 @@ async function load() {
     drawFrame();
   }
   tour.start();
+  students.preview(); // people on campus behind the menu
   drawFrame();
   campus.warmedUp();
   state = 'intro';
@@ -502,6 +509,7 @@ async function startExploring(online = false) {
   state = 'transition';
   await intro.cover(reducedMotion ? 0.01 : 0.35);
   tour.stop();
+  students.endPreview();
   state = 'choosing';
   mapCovers = startMap.show(reducedMotion ? 0.01 : 0.45).then(() => intro.dismiss());
 }
@@ -628,6 +636,7 @@ renderer.setAnimationLoop(() => {
 
   if (state === 'intro' || state === 'connecting') {
     tour.update(dt);
+    if (!tour.paused) students.updatePreview(dt); // the menu's Pause holds them still too
   } else if (state === 'exploring') {
     const flying = mode === 'drone';
     if (flying) {

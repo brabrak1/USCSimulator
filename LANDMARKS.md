@@ -168,11 +168,16 @@ measuring photographs. Local numbers below are "campus grid" meters (see
   4 m gaps beside the pavilion are now open passages under the roof (the
   plan marks gates there).
 - **Not modeled:** the stepped podium on the south side, the coffered roof
-  edge, the globe on the tower, the sunken square the plan and survey show
+  edge, the sunken square the plan and survey show
   in the courtyard, the low arcade running north from the east wing (its
   position is not in any data), and the pavilion's real walls (no photo).
 - One tree (`usc/Tree/13238`, 11.3 m) stands under the 10.4 m roof and is
   left out.
+- **Globe on the tower** (`dmc-globe.js`, `landmark/dmc-globe`): an open ball
+  of metal rings, 4.6 m across, tilted 23.5 degrees on a short pole. Its size
+  against the tower is measured from a CC0 photograph
+  (`reference/mccarthy-quad/west-edge-vkc-wph-05.jpg`). *Guessed:* the number
+  of rings and the color.
 
 ### Birnkrant Residence Hall (BSR)
 
@@ -298,10 +303,11 @@ that file into `sample-hall.js`, and the glass bridge moved 9 m north.
   open aisle down the middle, clear ground at the fountain, stair foot, and
   doors. About half have red umbrellas (the newest photo). Real tables are
   square; the shared round table shape is used.
-- **Cannot be climbed:** the stair, landing, and terrace are solid, as are
-  the seating steps and planter. Stair walking is deferred (see SPEC.md).
-- Not modeled: balusters, the curved flare at the stair's foot, banners on
-  the lamp posts, potted planters, the Student Union's own steps and doors.
+- **Walking:** the stair, landing, terrace and arcade walkway can be walked on.
+  The seating steps and planter along the Student Union are solid.
+- Not modeled: balusters on the stair and terrace, the curved flare at the
+  stair's foot, banners on the lamp posts, potted planters, the Student Union's
+  own steps and doors.
 
 ### Fertitta Hall (`src/landmarks/fertitta.js`)
 
@@ -686,12 +692,26 @@ slope touching the front edge of each step.
 
 **Doheny (DML).** Footprint: USC, 53 m across the front, 75 m deep. Heights
 are estimates from photos: wings 13.5 m, center block 16.5 m, stack tower
-22.8 m (this last one matches OpenStreetMap's `height=22.8`). The earlier
-single 29.3 m block came from USC's "8 floors x 12 ft", which counts book-stack
-levels, not the outside wall. Roofs are flat (confirmed by an aerial photo).
-Not verified: the window pattern of the sides and rear (drawn plain), the
-courtyard's exact shape (USC's outline is used), the entrance carving and the
-Shakespeare and Dante statues (plain blocks), the fountain and lamps in front.
+22.8 m (this last one matches OpenStreetMap's `height=22.8`; its corner bays
+rise 0.25 m more). The earlier single 29.3 m block came from USC's "8 floors x
+12 ft", which counts book-stack levels, not the outside wall. Roofs are flat
+(confirmed by an aerial photo). The long sides follow street-level
+photographs: 5 m bays either side of a middle pavilion, tall reading-room
+windows toward the rear on the south, twin doors in the south pavilion. The
+north wing's rear end repeats the front, also from photographs. Photo-read
+sizes may be off by about 0.4 m in height and 0.5 m along the wall.
+Guesses: the brick color (Hancock's, by eye); the bays nearest the rear (three
+or four a side were measured, the rest repeat the spacing); the pavilions'
+upper windows; the lantern posts' size; the frieze panels' spacing.
+Simplified: the herringbone panels (upright bricks), the terrace wall's stars
+(diamonds), the round relief and gold mosaics over the doors (plain shapes),
+the Shakespeare and Dante statues (plain blocks).
+Not seen: the south wing's rear end (drawn plain), the tower's sides and back,
+the courtyard today (USC's outline is used). Known differences: the rear range
+is drawn 13.5 m tall, but photographs show a wall and loggia of about 4.5 m
+with a gate; the middle pavilions really rise to about 17.3 m; the tower's
+lower shoulders are probably wider. The fountain in front is not part of this
+model.
 
 **Bovard (ADM).** Footprint: USC, 78 m front. Tower top 34.1 m is
 OpenStreetMap's measured height (one photo caption says 116 ft = 35.4 m).
@@ -706,11 +726,28 @@ pale blocks), twisted columns in the belfry.
 
 **Tutor Campus Center (TCC).** Footprint: USC. Height 20.4 m is an estimate
 (USC gives 5 floors). The plaza side has four levels as in photos: shopfronts,
-arcade walkway, paired windows, open columns under the eave. The grand stair
-is simplified to one straight flight along the building (the real one curves),
-and the fountain under it is not modeled. The glass bridge
-to Sample Hall stands where an aerial photograph shows it (about 1.5 m either
-way) and ends in that building's wall. Lettering is not drawn here.
+arcade walkway with stone balustrades over pierced panels, paired windows, open
+columns under the eave. The passage side carries the shopfronts and arches on
+past the glass bridge, with its arches closed. The south end has five bays and
+the building's name; the north block has its name, arches and tall windows on
+the north. The west side is red panels in its northern half and striped stone
+and brick in its southern half. Clay tile edges the roof on the plaza and the
+south end. The brick is the mixed pinkish brown of Sample Hall. The stair (two
+flights) and the fountain wall are in `tutor-plaza.js`, the water in
+`fountains.js`. The glass bridge to Sample Hall stands where an aerial
+photograph shows it (about 1.5 m either way), ends in that building's wall and
+reads TUTOR CENTER on both faces.
+Read from photographs, about 0.5 m: heights of windows, stripes and lettering.
+Guesses: the red panel wall north of about its middle (its first four window
+places repeat the visible ones) and its single windows' exact places; the north
+block's west face (left blank); window panes, recess depths, the balusters'
+thickness and the pierced panels' holes.
+Known differences, left as they are: the bar and the north block are both
+20.4 m, while photographs suggest eaves of about 17.4 and 21.4 m; the north
+block's upper floors really stand about 4 m behind a terrace; a southwest
+projection and a north annex on the west side are missing; the real porch is
+wider and shallower, with four piers; the real arcade floor is about 5.5 m up
+(4.2 here), its arches are 3.64 m apart (4.07 here), and the stair curves.
 
 **Heritage Hall (HER).** Walls: USC footprint. Roof: OpenStreetMap's
 rounded-rectangle outline at its `height=13.0`. Arch height (about 11 m) and
@@ -2866,6 +2903,23 @@ unused fallback.
   bay block only overhead there. The service yard is shut and solid; the shallow
   recess in the east wall is closed. The terrace cannot be reached.
 - **Trees and grass:** none in the footprint, the recesses, the porch or the arcade.
+
+## Fence round the campus (`campus-fence.js`)
+
+Black iron pickets between brick piers with pale caps, on a low curb
+(`landmark/campus-fence`): 100 pieces, about 2.7 km. **It is only drawn. It has
+no collision, so everyone walks straight through it**, as the user asked.
+
+- **Where it stands** is worked out by `scripts/campus-fence.mjs`, which writes
+  `campus-fence-runs.js`: OpenStreetMap's mapped fence on Exposition Boulevard,
+  Vermont Avenue and round the south-east corner; elsewhere (Figueroa Street,
+  Jefferson Boulevard) the edge of the campus. Open at mapped gates and where
+  roads, paths and walking routes cross. Run the script again after changing
+  buildings or paths near the edge.
+- *Guessed:* the line on Figueroa and Jefferson (street photographs show the
+  same fence only in places), heights (piers 2.1 m, pickets 1.8 m) and the 6 m
+  between piers, by eye. Gates themselves are not modeled.
+- The pickets are drawn as one see-through sheet, so they cast no shadow.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

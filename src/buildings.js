@@ -13,8 +13,10 @@ import { streetFacade } from './facade-profiles.js';
 import { loadSurvey, addSurveyBuilding } from './survey-buildings.js';
 import { LANDMARK_BUILDINGS, LANDMARK_SITES, LANDMARK_KEEPS_TOWERS, LANDMARK_ABSORBED } from './landmarks/index.js';
 import { createSignMesh } from './landmarks/signs.js';
+import { createFenceMesh } from './landmarks/campus-fence.js';
 import { isCanopy, addCanopy } from './canopies.js';
 import { markHoles } from './controls/collision.js';
+import { patchShader } from './shader-patch.js';
 
 export async function loadBuildings(textures) {
   const records = await loadBuildingRecords();
@@ -43,6 +45,7 @@ export async function loadBuildings(textures) {
     detail: new MeshData(), // flat-colored landmark details: glass, doors, bronze
     facade: new MeshData(), // walls painted from each building's photo profile (facades.js)
     signs: [], // lettering on landmarks
+    fence: [], // iron pickets (landmarks/campus-fence.js)
   };
   const outlines = []; // { id, height, rings: [[{x, z}, ...], ...] }
   const roofs = []; // { id, height, ring }
@@ -167,6 +170,8 @@ export async function loadBuildings(textures) {
   );
   const signs = createSignMesh(layers.signs);
   if (signs) group.add(signs);
+  const fence = createFenceMesh(layers.fence);
+  if (fence) group.add(fence);
   // Look up a building from a vertex's buildingIndex: id, source, code, name, height
   group.userData.buildings = records.map(({ id, source, code, name, shortName, height, partOf, survey: measured }) => ({
     id, source, code, name, shortName, height, partOf, survey: measured,
@@ -174,8 +179,28 @@ export async function loadBuildings(textures) {
   if (survey) console.log(`Survey (opt-in): ${surveyed.roofs} buildings drawn with measured roof levels, ${surveyed.heights} with a measured height only`);
   console.log(`Roofs: ${pitchedRoofs} pitched (from roof:shape tags), the rest flat`);
   // The facade shader is added once the shadow system has prepared the material (loading.js)
-  const finish = () => finishFacadeMaterial(group.getObjectByName('photo facades').material);
+  const finish = () => {
+    finishFacadeMaterial(group.getObjectByName('photo facades').material);
+    lightLandmarkWindows(group.getObjectByName('landmark details').material);
+  };
   return { mesh: group, outlines, roofs, walk, ceilings, paved, cuts, count: outlines.length, finish };
+}
+
+// Landmarks are plain colored shapes, so their windows are known by their glass colors. After dark they are lit
+// in patches, some rooms bright and some dark, and iron lanterns glow (uWindowsLit: lighting.js).
+function lightLandmarkWindows(material) {
+  patchShader(material, 'landmark-windows', (shader) => {
+    shader.uniforms.uGlassColors = { value: [PALETTE.glass, PALETTE.glassLight, PALETTE.lanternGlass].map((c) => new THREE.Vector3(...(c.isColor ? c.toArray() : c))) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uGlassColors[ 3 ];\nfloat isGlassColor( vec3 c, vec3 glass ) { return 1.0 - smoothstep( 0.004, 0.012, distance( c, glass ) ); }')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if ( uWindowsLit > 0.0 ) {
+          vec3 at = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
+          float room = 0.06 + 0.9 * smoothstep( 0.3, 0.6, 0.5 + 0.5 * sin( at.x * 0.53 + 1.7 * sin( at.z * 0.41 ) + floor( at.y / 4.2 ) * 2.6 ) );
+          float glass = max( isGlassColor( vColor.rgb, uGlassColors[ 0 ] ), isGlassColor( vColor.rgb, uGlassColors[ 1 ] ) );
+          totalEmissiveRadiance += uWindowsLit * vec3( 1.0, 0.5, 0.14 ) * max( glass * room, 1.6 * isGlassColor( vColor.rgb, uGlassColors[ 2 ] ) );
+        }`);
+  });
 }
 
 // Plan area of a record's outer walls, square meters

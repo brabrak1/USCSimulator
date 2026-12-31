@@ -200,6 +200,7 @@ vec3 fMaterial( float mat, vec3 wall, vec2 q, vec2 fw ) {
   return wall; // glass walls: the window pattern does the work
 }
 // The color of a facade fragment; isGlass is set for window glass
+vec3 facadeWindow = vec3( 0.0 ); // which window this is: bay, floor, wall
 vec3 facadeColor( out float isGlass ) {
   isGlass = 0.0;
   vec4 p0 = fP( 0 ), p1 = fP( 1 ), p2 = fP( 2 ), p3 = fP( 3 ), p4 = fP( 4 ), p5 = fP( 5 ), p6 = fP( 6 ), p7 = fP( 7 );
@@ -299,6 +300,7 @@ vec3 facadeColor( out float isGlass ) {
     }
     col = mix( col, g, m );
     isGlass = m * ( 1.0 - open );
+    facadeWindow = vec3( bi, ground ? 0.0 : 1.0 + floor( ( y - groundH ) / floorH ), floor( len * 7.0 ) );
   }
   // string courses at the floor lines
   if ( band > 0.0 && y > groundH - 0.01 && y < corBot ) {
@@ -321,7 +323,7 @@ export function createFacadeMaterial() {
 
 export function finishFacadeMaterial(material) {
   const profiles = texture();
-  patchShader(material, 'facades-v1', (shader) => {
+  patchShader(material, 'facades-v2', (shader) => {
     shader.uniforms.facadeProfiles = { value: profiles };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 facade;\nvarying vec4 vFacade;\nvarying vec2 vWallUv;')
@@ -329,6 +331,10 @@ export function finishFacadeMaterial(material) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL}`)
       .replace('#include <map_fragment>', '#include <map_fragment>\nfloat facadeGlass;\ndiffuseColor.rgb *= facadeColor( facadeGlass );')
+      // After dark about half the windows are lit, each its own warm white (uWindowsLit: lighting.js)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float windowOdds = fract( sin( dot( facadeWindow, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ), windowTone = fract( windowOdds * 57.31 );
+        totalEmissiveRadiance += facadeGlass * uWindowsLit * step( 0.52, windowOdds ) * mix( vec3( 1.0, 0.42, 0.1 ), vec3( 1.0, 0.62, 0.26 ), windowTone ) * ( 0.45 + 0.75 * windowTone );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.32, facadeGlass );');
   });
 }

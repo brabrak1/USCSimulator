@@ -35,6 +35,7 @@ import { createAgent } from './agent.js';
 import { createChooser } from './choices.js';
 import { createSeats } from './seats.js';
 import { createTrips } from './trips.js';
+import { gather } from './gathering.js';
 import { createProps } from './props.js';
 import { createVisuals } from './visuals.js';
 import { createPlaceNames, describeIntent } from './intent.js';
@@ -420,6 +421,8 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     spawn, spawnSteps, update, contact, setVisible, dispose, send, talkTarget, destinations, seats, trips, places, names,
     // What a student would say if asked where they are going now (intent.js)
     describe: (agent) => describeIntent(agent, names),
+    // The menu's tour: brings students into view, one attempt at a time (gathering.js)
+    gather: (view, options) => gather({ students, navigation, destinations, trips, world, random: createRandom(`${settings.seed}/tour/${frame}`), time: campusTime, view, options }),
     // A student by id, and their record of everything drawn for them (figure, band, ...)
     agent: (id) => agentById.get(id) ?? null,
     studentOf: (agent) => studentOf.get(agent) ?? null,

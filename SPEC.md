@@ -78,6 +78,8 @@ usc-sim/
     ├── clouds.js            # slow low-poly clouds, shaded by the light of the moment
     ├── clock.js             # the campus clock (Phase 12): shared, no drawing
     ├── daylight.js          # what the light is like at a campus time (pure arithmetic)
+    ├── lighting-looks.js    # the lighting looks a player can choose (pure arithmetic); lighting-choice.js remembers the choice
+    ├── light-effects.js     # rays and bloom for the richer looks
     ├── day-night.js         # keeps lighting, tree shadows, and the on-screen clock in step with the clock
     ├── surroundings.js      # connects the minimap and place names to the game (Phase 14)
     ├── discovery.js         # when a place's name is announced (rules only); discovery-places.js lists the places
@@ -594,7 +596,7 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 **Clock** (`src/clock.js`: one module, no drawing; everything else reads it)
 - **Campus time runs eight times as fast as real time** (Phase 17c; five times from Phase 17, one campus minute per real second before that), so a campus hour is seven and a half real minutes and a day three hours. Exploring begins at 4:00 p.m. Both are settings (`TIME` in `config.js`).
 - The time is worked out from an anchor (a campus time, the real moment it was set, and the speed), never added up frame by frame. It cannot drift, and a second clock given the same anchor tells the same time, which is what a server will later hand to every player.
-- **It runs only while the visitor is exploring.** It is stopped behind the loading screen, the intro and its menu, and an error screen; while help is open; and while the browser tab is hidden. Each is a separate reason, and time resumes exactly where it stopped once every reason has gone.
+- **It runs only while the visitor is exploring.** It is stopped behind the loading screen, the intro and its menu, and an error screen; while help is open; and while the browser tab is hidden. Each is a separate reason, and time resumes exactly where it stopped once every reason has gone. The students seen behind the menu run on a time of their own from the clock's stopped time, and are placed afresh by the clock when the menu goes. At each tour stop students who are indoors are put on walks through the view (`src/npc/gathering.js`, `NPC.tour`), so no stop is empty.
 - **Separate from movement time.** Walking, jumping, animation, students, water, and grass use real frame time. Changing the clock's speed changes none of them.
 - It offers: the campus time, the day count, how dark it is (0 to 1), the part of the day (dawn, day, sunset, twilight, night), whether lamps should be lit, and notices when the hour, the part of the day, or the lamps signal changes. The lamps signal turns on at 0.4 dark and off at 0.3, so it cannot flicker at the boundary. The students (Phase 17) read the campus time and its rate every frame; the notices are there for Phase 13.
 - **On-screen clock:** a small pill in the top left with 12-hour campus time and a dot that is sun-gold by day and moon-blue at night, on its own dark background so it reads at any hour.
@@ -629,6 +631,11 @@ Sustained cost did not rise on this machine, and the movement spikes (which came
 - **Shading:** the afternoon sun is a little warmer and stronger (`#FFDFB8`, 3.25), the sky's fill light lower and cooler (`#DCE7F7`, 1.6), so shadows are deeper and shade reads cool against warm sunlight; the 8-degree and 1-degree sunset keys were adjusted the same way. Night is unchanged and stays readable. No bloom, saturation, or post-processing.
 - *Cost:* walking and map views with and without clouds differed by 0.0 to 0.2 ms a frame in headless Chrome (0.5 to 0.8 ms GPU time for the scene there).
 - *Not checked:* how the clouds look at dawn from every direction; a cloud passing in front of the moon while it is low.
+
+### Phase 12c: Lighting looks, and a sun in the sky
+- **Three looks** (`src/lighting-looks.js`, settings `LOOK` in `config.js`), chosen in the help panel under Settings and remembered in the browser: **Golden Contrast** (standard: stronger sun, deeper cool shade), **Cinematic Haze** (adds haze toward the sun, rays, bloom, darker edges) and **Trojan Sunset** (the same, with a red-orange sun and violet shade). `daylight.js` is unchanged; a look is a layer over it. Only the last two draw a finishing pass (`src/light-effects.js`), worked out at a quarter of the screen's width and height.
+- **The sun is visible** and crosses the sky with the campus clock: up in the east, over the south at midday, down in the west. Sunlight and shadows come from where it is seen.
+- **Windows are lit after dark:** about half of them on buildings with a photo facade, patches of rooms on hand-built landmarks, and iron lanterns. Plain textured brick buildings stay dark. Lamps are still Phase 13.
 
 ### Phase 13: Night fixtures (lamps)
 **Status: blocked on the lamp-source decision.** Research is done: **`LAMP-RESEARCH.md`**. Nothing has been placed. Night lighting is not complete until a placement strategy has been approved by you and carried out.
@@ -936,7 +943,7 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - Choices have no time of day: a student may go from a residence hall to a library to another residence hall at any hour.
 - Only two buildings are known as dining and three as libraries, so those few take a larger share of arrivals each.
 - The Tutor Campus Center's upper door is one of ten verified doors there and is used only now and then; the Dauterive deck has no surveyed door and no student goes up to it.
-- Forty students over this area is sparse. Not shown during the intro tour; not drawn from more than 320 m away.
+- Forty students over this area is sparse. Not shown during the intro tour (since December 2026 they are: `preview` in `src/campus-students.js`); not drawn from more than 320 m away.
 - Measured on one computer only.
 
 **Next bounded step** (at the time): instanced bodies for distant students, then a larger default, then Phase 17 routines. Phase 17 raised the default to 150 without instancing (see its measurements).

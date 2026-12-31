@@ -42,6 +42,7 @@ export const PALETTE = {
   gold: color('#FFCC00'),
   shadow: color('#2A2622'), // deep recesses: open doorways, arcades
   copper: color('#6FA08E'), // green copper roofs and caps
+  globeCopper: color('#8F5A41'), // the globe on the Medicine Crow Center's tower (by eye)
   tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
   ahmansonRed: color('#AE6250'), // the Ahmanson tower's red panels (by eye)
   microscopyRed: color('#BC6E4E'), // the Electron Microscopy Center's rust-red panels (by eye)

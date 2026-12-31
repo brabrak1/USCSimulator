@@ -4,8 +4,10 @@
 // knows what time it is.
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
-import { SKY, SUN } from './config.js';
+import { SKY, SUN, LOOK } from './config.js';
 import { createClouds } from './clouds.js';
+import { applyLook, isLook } from './lighting-looks.js';
+import { createLightEffects } from './light-effects.js';
 
 export function createLighting(scene, camera, renderer) {
   // Colors and brightness handled the way a camera would (filmic look)
@@ -54,25 +56,47 @@ export function createLighting(scene, camera, renderer) {
   // Light fog toward the edges, the same color as the sky at the horizon
   scene.fog = new THREE.Fog(SKY.horizon, 300, 3000);
 
-  // Gradient sky: a huge ball around the camera, painted from the inside.
-  // Each point is colored by its height: horizon color low, zenith color high.
-  const skyGeometry = new THREE.SphereGeometry(5000, 32, 48);
-  const skyPositions = skyGeometry.attributes.position;
-  const skyColors = new Float32Array(skyPositions.count * 3);
+  // What shaders share about the sun: its haze, and how brightly windows are lit
+  const shared = {
+    uSunWay: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0 }, uHazeColor: { value: new THREE.Vector3(1, 1, 1) },
+    uHazeReach: { value: LOOK.hazeReach }, uWindowsLit: { value: 0 },
+  };
+  // Every material in the light gets them here, at the moment the shadow system adds its own values (it notes each
+  // finished shader in this list). Materials change how they are drawn in several ways of their own; this suits them all.
+  const note = csm.shaders.set;
+  csm.shaders.set = function (material, shader) {
+    if (shader) addHaze(shader, shared);
+    return note.call(this, material, shader);
+  };
+
+  // The sky: a huge ball around the camera, painted from the inside. The horizon's color low and the zenith's high,
+  // a glow on the sun's side when it is low, and the sun itself, which crosses the sky with the campus clock.
   const horizonColor = new THREE.Color(SKY.horizon);
   const zenithColor = new THREE.Color(SKY.zenith);
-  const mixed = new THREE.Color();
-  const skyHeights = Float32Array.from({ length: skyPositions.count }, (_, i) => Math.pow(THREE.MathUtils.clamp(skyPositions.getY(i) / 5000, 0, 1), 0.8));
-  function paintSky() {
-    for (let i = 0; i < skyPositions.count; i++) mixed.copy(horizonColor).lerp(zenithColor, skyHeights[i]).toArray(skyColors, i * 3);
-    if (skyGeometry.attributes.color) skyGeometry.attributes.color.needsUpdate = true;
-  }
-  paintSky();
-  skyGeometry.setAttribute('color', new THREE.BufferAttribute(skyColors, 3));
+  const skyUniforms = {
+    horizon: { value: horizonColor }, zenith: { value: zenithColor }, sunWay: shared.uSunWay, curve: { value: 0.8 },
+    glow: { value: 0 }, halo: { value: 0 }, glowColor: { value: new THREE.Color() }, disc: { value: 0 }, discColor: { value: new THREE.Color() },
+    discEdge: { value: new THREE.Vector2(Math.cos(THREE.MathUtils.degToRad(LOOK.sunRadius)), Math.cos(THREE.MathUtils.degToRad(LOOK.sunRadius * 0.93))) },
+  };
   const sky = new THREE.Mesh(
-    skyGeometry,
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
+    new THREE.SphereGeometry(5000, 32, 48),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      vertexShader: 'varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+      fragmentShader: `
+        varying vec3 vWay;
+        uniform vec3 horizon, zenith, sunWay, glowColor, discColor; uniform vec2 discEdge; uniform float curve, glow, halo, disc;
+        void main() {
+          vec3 way = normalize( vWay );
+          float up = clamp( way.y, 0.0, 1.0 ), toSun = max( dot( way, sunWay ), 0.0 );
+          vec3 c = mix( horizon, zenith, pow( up, curve ) );
+          float side = 0.5 + 0.5 * dot( way.xz, sunWay.xz ) / max( length( way.xz ) * length( sunWay.xz ), 0.0001 );
+          c = mix( c, glowColor, clamp( glow * side * side * pow( 1.0 - up, 5.0 ), 0.0, 1.0 ) );
+          c += glowColor * halo * ( pow( toSun, 10.0 ) * 0.35 + pow( toSun, 90.0 ) * 0.8 );
+          c = mix( c, discColor, disc * smoothstep( discEdge.x, discEdge.y, toSun ) * smoothstep( - 0.004, 0.002, way.y ) ); // it sinks behind the horizon
+          gl_FragColor = vec4( c, 1.0 );
+          #include <colorspace_fragment>
+        }`,
       toneMapped: false, // fog isn't tone mapped either, so the two meet seamlessly
       side: THREE.BackSide,
       depthTest: false,
@@ -104,6 +128,9 @@ export function createLighting(scene, camera, renderer) {
   const moonWay = new THREE.Vector3();
   const clouds = createClouds(scene, camera); // drawn after the stars, so they hide the ones behind them
 
+  const effects = createLightEffects(renderer, camera); // the finishing pass of the richer looks
+  let look = LOOK.standard;
+
   const prepared = new Set();
 
   // Makes everything inside `object` take part in sun shadows.
@@ -130,26 +157,31 @@ export function createLighting(scene, camera, renderer) {
     });
   }
 
-  // Applies the light of one moment (from daylightAt in daylight.js)
+  // Applies the light of one moment (from daylightAt in daylight.js), in the look chosen
   const direction = (azimuth, elevation, out) => {
     const a = THREE.MathUtils.degToRad(azimuth), e = THREE.MathUtils.degToRad(elevation);
     return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
   };
   const srgb = (color, [r, g, b]) => color.setRGB(r, g, b, THREE.SRGBColorSpace);
-  function setDaylight(light) {
+  function setDaylight(daylight) {
+    const light = applyLook(look, daylight), extra = light.scene;
     direction(light.light.azimuth, light.light.elevation, towardSun);
     csm.lightDirection.copy(towardSun).negate();
     for (const sun of csm.lights) { srgb(sun.color, light.light.color); sun.intensity = light.light.strength; }
     srgb(fill.color, light.fill.sky); srgb(fill.groundColor, light.fill.ground); fill.intensity = light.fill.strength;
     renderer.toneMappingExposure = light.exposure;
     srgb(horizonColor, light.sky.horizon); srgb(zenithColor, light.sky.zenith);
-    paintSky();
+    direction(extra.sun.azimuth, extra.sun.elevation, shared.uSunWay.value);
+    skyUniforms.curve.value = extra.skyCurve; skyUniforms.glow.value = extra.glow; skyUniforms.halo.value = extra.halo; srgb(skyUniforms.glowColor.value, extra.glowColor);
+    skyUniforms.disc.value = extra.disc.shown; srgb(skyUniforms.discColor.value, extra.disc.color);
+    shared.uHaze.value = extra.haze; shared.uHazeColor.value.fromArray(extra.hazeColor); shared.uWindowsLit.value = extra.windows;
+    effects.set(extra.effects, shared.uSunWay.value);
     scene.fog.color.copy(horizonColor);
     stars.material.opacity = light.stars * 0.9; stars.visible = light.stars > 0.01;
     moon.material.opacity = light.moonShown; moon.visible = light.moonShown > 0.01;
     direction(light.moon.azimuth, Math.max(12, light.moon.elevation), moonWay);
     for (const [material, day] of unlit) material.color.copy(day).multiplyScalar(light.unlit);
-    clouds.setDaylight(light);
+    clouds.setDaylight(daylight); // clouds have their own shading, made for the plain daylight
   }
 
   // shadowReach: how far from the camera shadows are drawn, in meters
@@ -175,5 +207,25 @@ export function createLighting(scene, camera, renderer) {
     csm.update();
   }
 
-  return { addShadows, addUnlit, setDaylight, update, onResize: () => csm.updateFrustums() };
+  return {
+    addShadows, addUnlit, setDaylight, update, onResize: () => csm.updateFrustums(),
+    finish: effects.render, // call right after drawing the scene
+    get look() { return look; },
+    setLook(id) { if (isLook(id)) look = id; }, // takes effect with the next setDaylight
+  };
+}
+
+// Haze: air lit by the sun between the camera and far things, most of all toward the sun
+function addHaze(shader, shared) {
+  Object.assign(shader.uniforms, shared);
+  if (!shader.fragmentShader.includes('#include <fog_fragment>')) return;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uSunWay, uHazeColor; uniform float uHaze, uHazeReach, uWindowsLit;')
+    .replace('#include <fog_fragment>', `#include <fog_fragment>
+#ifdef USE_FOG
+  if ( uHaze > 0.0 ) {
+    float hazeSun = max( dot( normalize( - vViewPosition ), normalize( ( viewMatrix * vec4( uSunWay, 0.0 ) ).xyz ) ), 0.0 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, uHazeColor, uHaze * ( 1.0 - exp( - vFogDepth / uHazeReach ) ) * ( 0.22 + 0.78 * hazeSun * hazeSun * hazeSun ) );
+  }
+#endif`);
 }

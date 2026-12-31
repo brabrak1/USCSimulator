@@ -2,6 +2,7 @@
 import { CREDITS } from '../credits.js';
 import { CARDINAL, GOLD } from '../config.js';
 import { installGlass } from './glass.js';
+import { LOOKS } from '../lighting-looks.js';
 
 const HELP_HTML = `
   <h1>USC Simulator</h1>
@@ -43,6 +44,7 @@ const HELP_HTML = `
   <div class="settings">
     <h2>Settings</h2>
     <button type="button" class="sound-switch" role="switch" aria-checked="true"><span>Sound</span><i></i><b>On</b></button>
+    <div class="look-choice" role="radiogroup" aria-label="Lighting"><span>Lighting</span>${LOOKS.map((look) => `<button type="button" role="radio" aria-checked="false" data-look="${look.id}"><b>${look.name}</b><small>${look.note}</small></button>`).join('')}</div>
   </div>
   <p class="dismiss">Click anywhere else or press H to close</p>
 `;
@@ -106,6 +108,13 @@ const CSS = `
   .hud-help .sound-switch[aria-checked="true"] i { background: ${CARDINAL}; }
   .hud-help .sound-switch[aria-checked="true"] i::after { transform: translateX(16px); }
   .hud-help .sound-switch:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 4px; border-radius: 6px; }
+  .hud-help .look-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+  .hud-help .look-choice span { font-weight: 700; margin-right: 2px; }
+  .hud-help .look-choice button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .hud-help .look-choice small { font-size: 11px; opacity: .7; }
+  .hud-help .look-choice button[aria-checked="true"] { background: ${CARDINAL}; border-color: ${GOLD}; }
+  .hud-help .look-choice button[aria-checked="true"] small { opacity: .9; }
+  .hud-help .look-choice button:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
   .hud-help .touch-note { display: none; }
   body.touch-device .hud-help .touch-note { display: block; }
   body.touch-device .hud-help .panel { max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; max-width: calc(100vw - 24px); }
@@ -113,7 +122,7 @@ const CSS = `
   [hidden] { display: none !important; }
 `;
 
-export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () => {} }) {
+export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () => {}, onLook = () => {} }) {
   installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -193,6 +202,10 @@ export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () 
     setSound(yes);
     onSound(yes);
   });
+  // ...and how dramatic the light is
+  const lookButtons = [...help.querySelectorAll('[data-look]')];
+  const setLook = (id) => { for (const b of lookButtons) b.setAttribute('aria-checked', String(b.dataset.look === id)); };
+  for (const b of lookButtons) b.addEventListener('click', () => { b.blur(); setLook(b.dataset.look); onLook(b.dataset.look); });
   root.appendChild(help);
 
   return {
@@ -233,6 +246,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () 
     // The whole gameplay interface is hidden during the loading screen and intro
     setVisible(visible) { root.hidden = !visible; },
     setSound, // what the Sound switch shows
+    setLook, // which Lighting choice is marked
     toggleHelp() { setHelp(help.hidden); },
     hideHelp() { setHelp(false); },
     get helpOpen() { return !help.hidden; },

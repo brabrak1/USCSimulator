@@ -102,7 +102,7 @@ export function stairSurfaces() {
 
 // Brick pier striped with pale stone
 function stripedPier(b, x, z, half, height) {
-  b.box('brick', x - half, x + half, 0, height, z - half, z + half);
+  b.box('sampleBrick', x - half, x + half, 0, height, z - half, z + half);
   for (let y = 0; y < height - 0.3; y += 1.2) b.box('limestone', x - half - 0.03, x + half + 0.03, y, y + 0.55, z - half - 0.03, z + half + 0.03);
   return rectangle(x - half, x + half, z - half, z + half);
 }

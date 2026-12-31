@@ -55,6 +55,8 @@ import { buildMuddHall } from './mudd-hall.js';
 import { buildParksideResidential } from './parkside-residential.js';
 import { buildHoffman } from './hoffman.js';
 import { buildBloom } from './bloom.js';
+import { CAMPUS_FENCE_SITES } from './campus-fence.js';
+import { DMC_GLOBE_SITES } from './dmc-globe.js';
 import { CINEMA_BUILDINGS, CINEMA_SITES } from './cinema.js';
 import { ATHLETICS_BUILDINGS, ATHLETICS_SITES } from './athletics.js';
 import { VILLAGE_BUILDINGS, VILLAGE_SITES } from './village.js';
@@ -152,4 +154,6 @@ export const LANDMARK_SITES = [
   ...PERGOLA_SITES,
   ...PHILLIPS_ARCADE_SITES,
   ...GARDEN_SCULPTURE_SITES,
+  ...DMC_GLOBE_SITES,
+  ...CAMPUS_FENCE_SITES,
 ];

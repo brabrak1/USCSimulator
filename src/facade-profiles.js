@@ -55,7 +55,7 @@ export const FACADES = {
   // Stabler Hall: red brick panels in a cream concrete frame, projecting window boxes, cream ground floor
   'usc/LJS': { wall: '#A3503F', trim: '#E2D6BA', frame: '#E2D6BA', style: 'square', floor: 3.4, bay: 3.4, win: [1.2, 1.4], sill: 1.0, panes: [1, 2], groundHeight: 3.6, groundTrim: true, band: 0.35, base: 0.3, cornice: 0.6, lintel: 0, recess: 0.8 },
   // Hall Financial Services: cream concrete frame, brick panels, narrow full-height windows at their edges
-  'usc/HSH': { wall: '#A85740', trim: '#E3D9C3', frame: '#E8E2D4', style: 'slot', floor: 3.6, bay: 4.2, win: [0.7, 3.2], sill: 0.2, base: 0.4, cornice: 0.9, lintel: 0, recess: 0.6 },
+  'usc/HSH': { wall: '#A9614E', trim: '#D6C6A4', frame: '#3A3F45', style: 'slot', floor: 3.75, bay: 4.7, win: [0.9, 2.45], panes: [1, 2], sill: 0.72, base: 0.7, cornice: 0.35, lintel: 0, recess: 0.6 },
   // Leventhal School of Accounting: brown-red brick, round-headed ground floor windows
   'usc/ACC': { preset: 'revival', wall: '#A25A44', floor: 3.8, bay: 3.0, win: [1.2, 1.9], groundHeight: 4.6, ground: 'arched', groundWin: [1.6, 2.8], cornice: 0.5 },
   // Bridge Hall: red-orange brick, cream stone ground storey band, steel sash windows
@@ -163,7 +163,7 @@ export const FACADES = {
   // Vivian Hall: red brick with a tower of window bands
   'usc/VHE': { preset: 'midBrick', wall: '#A85640', floor: 3.8, bay: 3.2, win: [3.2, 1.6], panes: [2, 1], groundHeight: 4.5, ground: 'blank' },
   // Hedco Petroleum and Chemical Engineering: red brick piers, white louvered window bands
-  'usc/HED': { preset: 'midBrick', wall: '#A95A42', trim: '#ECE9E2', frame: '#ECE9E2', floor: 3.7, bay: 3.6, win: [3.6, 1.7], panes: [6, 1], band: 0.45, cornice: 0.5 },
+  'usc/HED': { preset: 'midBrick', wall: '#B4664B', trim: '#ECE9E2', frame: '#3A3F45', floor: 4.1, bay: 3.6, win: [3.6, 1.95], sill: 1.7, panes: [1, 1], band: 0.7, cornice: 0.8, shades: { depth: 1.5, thick: 0.5 }, faces: [{ region: [-352.2, 38.8, -350.8, 40.2], style: 'none', band: 0, shades: null }, { region: [-335.5, 45, -332.7, 47.7], style: 'curtain', sill: 0.4, win: [3.6, 3.0], shades: null }] },
   // Neely Petroleum Engineering: cream concrete frame, steel windows in tall bands, brick stair end
   'usc/PCE': { preset: 'concrete', wall: '#E2DCCD', frame: '#5E6266', style: 'ribbon', floor: 4.0, bay: 3.2, win: [3.2, 2.4], sill: 0.6, panes: [4, 2], groundHeight: 4.2, ground: 'storefront' },
   // Seaver Science Center: salmon brick and stacked white concrete sunshades over the windows

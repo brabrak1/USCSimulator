@@ -28,7 +28,7 @@ export const USE_USC_BUILDINGS = true;
 // A height set in heights.json or building-overrides.geojson, and every
 // hand-built landmark, always wins over the survey. Never fill these lists
 // from the survey's own confidence labels.
-export const SURVEY_HEIGHTS = [];
+export const SURVEY_HEIGHTS = ['usc/HED'];
 export const SURVEY_ROOFS = [];
 export const REPLACE_OVERLAP = 0.25; // a building is replaced when this share of it lies under a higher-priority footprint
 export const SAME_BUILDING_OVERLAP = 0.7; // USC and OSM outlines count as the same building above this share, both ways
@@ -161,6 +161,7 @@ export const NPC = {
   detail: {
     walk: { near: 45, mid: 100, far: 180, out: [5, 10, 12], prepare: 125, maxNear: 40, maxFigures: 90 }, // measured from the player
     map: { near: 30, mid: 75, far: 650, out: [5, 10, 40], prepare: 95, maxNear: 16, maxFigures: 40 }, // measured from the camera
+    tour: { near: 45, mid: 110, far: 650, out: [5, 10, 40], prepare: 125, maxNear: 30, maxFigures: 60 }, // behind the menu: from the camera, along the ground
   },
   // Thinking cost: students within `full` meters of the player (or the map camera) walk with the full
   // mover, collision and avoidance; they leave it only beyond `fullOut`. Everyone else glides along their
@@ -172,6 +173,10 @@ export const NPC = {
   jumpBuildBudget: 8, // ...for a moment after the player jumps across campus (a start chosen on the map, a drone landing)
   fadeTime: 0.6, // seconds a distant figure takes to fade in or out at the edge of the far band
   midPoseEvery: 2, // frames between poses for figures in the middle band
+  // Students brought into each stop of the menu's tour (src/npc/gathering.js): `least` plus `perNode` for each walking-network
+  // point in sight, up to `most`, between `nearest` and `reach` meters from the camera and `apart` from each other, on
+  // walks to buildings `trip` meters away. budget: milliseconds a frame may spend on it (the view is dark meanwhile).
+  tour: { least: 14, perNode: 1, most: 45, nearest: 7, reach: 170, apart: 1.6, trip: [40, 260], budget: 10 },
   // Asking a student where they are going (src/npc/conversation.js)
   talk: { reach: 2.5, cone: 0.85, bubble: 5, walkAway: 4, longest: 8, again: 4, safeSearch: 6 },
 };
@@ -233,6 +238,15 @@ export const SUN = {
   intensity: 3.25,
   fillIntensity: 1.6, // hemisphere light that brightens the shadows (lower = deeper shadows)
   exposure: 1.0,
+};
+
+// Lighting looks (src/lighting-looks.js): how dramatic the light is. Players choose one in the help panel's
+// settings; ?look=cinematic picks one for this visit only.
+export const LOOK = {
+  standard: 'golden', // what a new player sees; 'cinematic' and 'sunset' look richer and cost more to draw
+  sunRadius: 1.6, // degrees: the sun's disc in the sky (six times the real one, so it reads)
+  hazeReach: 260, // meters over which the sun's haze thickens
+  moon: 1.7, nightFill: 0.78, // night: stronger moonlight over less fill, never too dark to read
 };
 
 // Clouds (src/clouds.js): soft low-poly puffs drifting overhead
