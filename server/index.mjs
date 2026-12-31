@@ -1,7 +1,7 @@
 // The multiplayer server: one process, one public campus.
 //   node server/index.mjs        (npm run server; settings: server/config.mjs)
 // It listens for WebSocket connections at /mp, answers GET /mp/status (how
-// many are on campus) and /healthz, and with MP_STATIC_DIR serves the built
+// many are on campus), /healthz and /health (players now and ever), and with MP_STATIC_DIR serves the built
 // site as well. The campus itself (players, checks, broadcasts) is game.mjs.
 import http from 'node:http';
 import https from 'node:https';
@@ -11,13 +11,15 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { loadConfig, describe } from './config.mjs';
 import { createGame } from './game.mjs';
+import { createVisitors } from './visitors.mjs';
 
 export async function startServer(env = process.env, { log = (line) => console.log(`[mp ${new Date().toISOString()}] ${line}`) } = {}) {
   const config = loadConfig(env);
   const findSpawn = await loadSpawns(config, log);
   // A slow browser misses some movement updates past this many queued bytes (never joins or leaves)...
   const MAX_BUFFERED = config.sendBuffer, KILL_BUFFERED = config.sendBuffer * 4; // ...and is closed past this
-  const game = createGame({ config, findSpawn, log });
+  const visitors = createVisitors(config.dataDir, { log });
+  const game = createGame({ config, findSpawn, log, visitors });
   // The campus students, run here for everyone (students.mjs); without them each browser runs its own
   if (config.npc > 0) {
     try {
@@ -78,6 +80,7 @@ export async function startServer(env = process.env, { log = (line) => console.l
     const url = request.url.split('?')[0];
     if (request.method === 'OPTIONS') { response.writeHead(204, { ...corsFor(request), 'Access-Control-Allow-Methods': 'GET' }).end(); return; }
     if (url === '/healthz') { response.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+    if (url === '/health' && request.method === 'GET') { json(request, response, 200, { ok: true, players: game.online, everJoined: game.everJoined }); return; }
     if (url === `${config.path}/status`) { json(request, response, 200, game.status()); return; }
     if (url === `${config.path}/metrics`) {
       if (!config.metricsOpen && !loopback(request)) { response.writeHead(403).end(); return; }
@@ -123,6 +126,7 @@ export async function startServer(env = process.env, { log = (line) => console.l
   const sweepTimer = setInterval(() => game.sweep(), 1000);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(config.port, config.host, resolve); });
   const address = server.address();
+  log(`${visitors.count} unique players ever so far`);
   log(`listening on ${config.tls ? 'https/wss' : 'http/ws'}://${address.address}:${address.port}${config.path} (${describe(config)})`);
 
   async function stop() {

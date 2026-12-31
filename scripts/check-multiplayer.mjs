@@ -730,6 +730,86 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   check('the status moves through connecting, online, reconnecting, online, replaced', ['connecting', 'online', 'reconnecting', 'replaced'].every((s) => statuses.includes(s)));
 }
 
+// ---------- counting unique players (server/visitors.mjs) ----------
+{
+  const { createVisitors } = await import('../server/visitors.mjs');
+  const { startServer } = await import('../server/index.mjs');
+  const { WebSocket } = await import('ws');
+  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const DATA = mkdtempSync(path.join(tmpdir(), 'uscsim-players-')), file = path.join(DATA, 'players.txt');
+  const A = 'a1'.repeat(16), B = 'b2'.repeat(16);
+  let lines = [];
+  const start = () => { lines = []; return startServer({ MP_PORT: '0', MP_WORLD: '0', MP_NPC: '0', MP_HOST: '127.0.0.1', DATA }, { log: (line) => lines.push(line) }); };
+  const health = async (server) => (await fetch(`http://127.0.0.1:${server.port}/health`)).json();
+  const until = async (test) => { for (let i = 0; i < 200 && !test(); i++) await new Promise((r) => setTimeout(r, 10)); };
+  // One visit with this id: joins and, unless only looking at the starting map, is put down; then leaves
+  const visit = async (server, id, { play = true } = {}) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${server.port}/mp`), before = lines.filter((l) => / left \(/.test(l)).length;
+    await new Promise((resolve, reject) => {
+      ws.on('error', reject);
+      ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, id })));
+      ws.on('message', (data) => {
+        const m = JSON.parse(data);
+        if (m.t === 'welcome') { if (play) ws.send(JSON.stringify({ t: 'spawn', r: 1, x: 20, z: 8 })); else resolve(); }
+        if (m.t === 'spawned') resolve();
+      });
+    });
+    ws.close();
+    await until(() => lines.filter((l) => / left \(/.test(l)).length > before);
+  };
+  let server = await start();
+  await fetch(`http://127.0.0.1:${server.port}/mp/status`); // all the title screen asks for
+  await visit(server, B, { play: false });
+  check('the title screen and the starting map count nobody', (await health(server)).everJoined === 0);
+  for (const id of [A, A, A, B]) await visit(server, id);
+  const after = await health(server);
+  check('one browser three times and another once are 2 players', after.everJoined === 2 && after.players === 0, JSON.stringify(after));
+  check('every player line in the log has the totals', [
+    'p2 joined (1 online, 0 unique ever)', 'p2 is playing, new (1 online, 1 unique ever)', 'p2 left (0 online, 1 unique ever)',
+    'p3 is playing, been here before (1 online, 1 unique ever)', 'p5 is playing, new (1 online, 2 unique ever)',
+  ].every((l) => lines.includes(l)), lines.join(' | '));
+  for (const id of [undefined, 7, 'A1'.repeat(16), 'a'.repeat(31), 'a'.repeat(33), `${A}\n`]) await visit(server, id);
+  check('anything that is not exactly an id is ignored, and the player still plays', (await health(server)).everJoined === 2);
+  const kept = readFileSync(file, 'utf8');
+  check('only hashes and dates are kept', /^([0-9a-f]{64} \d{4}-\d\d-\d\d\n){2}$/.test(kept) && !kept.includes(A) && !kept.includes(B), kept);
+  await server.stop();
+  server = await start();
+  await visit(server, A);
+  check('the count is the same after a restart', (await health(server)).everJoined === 2 && lines.some((l) => l.includes('been here before (1 online, 2 unique ever)')));
+  await server.stop();
+
+  // The list itself: a torn last line, the cap, a folder that cannot be used
+  writeFileSync(file, kept.slice(0, -40));
+  const torn = createVisitors(DATA);
+  check('a line cut short is not counted, and the next one starts afresh', torn.count === 1 && torn.saw(torn.hash(B)) && createVisitors(DATA).count === 2);
+  const capped = createVisitors(null, { most: 1 });
+  check('the list stops at its cap', capped.saw(capped.hash(A)) && !capped.saw(capped.hash(B)) && capped.count === 1);
+  const said = [], broken = createVisitors(file, { log: (l) => said.push(l) }); // a file where the folder should be
+  check('a failed write is logged and the player still counts', broken.saw(broken.hash(A)) && broken.count === 1 && said.some((l) => /could not be saved/.test(l)));
+  rmSync(DATA, { recursive: true });
+
+  // After a server restart, someone who was mid-play is put straight back, and is not counted twice
+  const visitors = createVisitors(), log = [];
+  visitors.saw(visitors.hash(A));
+  const back = connect(campus({}, { visitors, log: (l) => log.push(l) }));
+  back.hello({ id: A, resume: { x: 20, y: 0, z: 8, h: 0, m: 0, g: 1, vy: 0, l: 0 } });
+  check('back mid-play after a restart: joined, then playing, not counted again', log.join('|') === 'p1 joined (1 online, 1 unique ever)|p1 is playing, been here before (1 online, 1 unique ever)', log.join('|'));
+
+  // The browser's id: made once, kept, and still there for the visit when storage is blocked
+  const saved = new Map(), storage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) };
+  const id = createGuestStore(storage).browserId;
+  check('a browser makes one id and keeps it', /^[0-9a-f]{32}$/.test(id) && createGuestStore(storage).browserId === id);
+  const no = () => { throw new Error('blocked'); }, blocked = createGuestStore({ getItem: no, setItem: no });
+  check('with storage blocked there is still an id for the visit', /^[0-9a-f]{32}$/.test(blocked.browserId) && blocked.browserId === blocked.browserId);
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: no });
+  let store = null; try { store = createGuestStore(); } catch { /* fails below */ }
+  check('a browser where even looking at localStorage throws still works', /^[0-9a-f]{32}$/.test(store?.browserId ?? ''));
+  if (real) Object.defineProperty(globalThis, 'localStorage', real); else delete globalThis.localStorage;
+}
+
 // ---------- the server process: origins, status page, a real WebSocket ----------
 {
   const { startServer } = await import('../server/index.mjs');

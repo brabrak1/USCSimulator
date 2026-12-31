@@ -60,7 +60,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
     socket.onopen = () => {
       if (ws !== socket) return;
       const state = joined ? resume() : null;
-      send({ t: 'hello', v: PROTOCOL_VERSION, token: store.token, name, ap: store.appearance, ...(state ? { resume: state } : {}) });
+      send({ t: 'hello', v: PROTOCOL_VERSION, token: store.token, id: store.browserId, name, ap: store.appearance, ...(state ? { resume: state } : {}) });
     };
     socket.onmessage = (event) => { if (ws === socket) receive(event.data); };
     socket.onclose = (event) => lost(socket, event.code, event.reason);

@@ -26,8 +26,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src ./src
 COPY --from=build /app/server ./server
-USER node
 EXPOSE 8787
 # A capped heap (the campus needs about 15 MB of live heap with 100 players) and a small young
 # generation keep the process near 100 MB, far inside 512 MB
-CMD ["node", "--max-old-space-size=256", "--max-semi-space-size=2", "server/index.mjs"]
+# A mounted Fly volume belongs to root, so the DATA folder is handed over first; the server itself
+# then runs as the ordinary user "node" (exec: it gets Fly's stop signal directly)
+CMD ["sh", "-c", "if [ -n \"$DATA\" ]; then mkdir -p \"$DATA\" && chown -R node:node \"$DATA\"; fi; exec setpriv --reuid=node --regid=node --init-groups node --max-old-space-size=256 --max-semi-space-size=2 server/index.mjs"]

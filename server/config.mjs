@@ -39,6 +39,8 @@
 //                              server/data/campus.json.gz (npm run spawn-grid); about 50 MB and 1% of a core
 //   MP_START_HOUR, MP_TIME_RATE  the shared campus clock (default 16, i.e. 4 p.m., and 8x real time)
 //   MP_TLS_CERT, MP_TLS_KEY    file paths: serve wss:// directly (usually a proxy does TLS instead)
+//   DATA                       a folder that keeps the count of unique players (players.txt; see visitors.mjs).
+//                              Unset: counted in memory only, so from 0 again after a restart
 //   MP_METRICS                 1 to answer /mp/metrics from anywhere (default: only from this machine)
 //   NODE_ENV=production        production defaults (above)
 import { existsSync } from 'node:fs';
@@ -97,6 +99,7 @@ export function loadConfig(env = process.env) {
     studentsAskEvery: NET.students.askEvery,
     clock: { startHour: number(env.MP_START_HOUR, TIME.startHour), rate: number(env.MP_TIME_RATE, TIME.rate) },
     tls: env.MP_TLS_CERT && env.MP_TLS_KEY ? { cert: env.MP_TLS_CERT, key: env.MP_TLS_KEY } : null,
+    dataDir: env.DATA || null,
     metricsOpen: flag(env.MP_METRICS, false),
   };
 }
@@ -108,5 +111,6 @@ export function describe(config) {
     `origins ${config.origins.length ? config.origins.join(' ') : config.production ? '(same origin only)' : '(any localhost)'}`,
     `secret ${config.secret ? 'set' : 'random for this run'}`, `world ${config.world ?? 'off'}`, `students ${config.npc}`, `send buffer ${Math.round(config.sendBuffer / 1024)} KB`,
     config.staticDir ? `static ${config.staticDir}` : null, config.tls ? 'tls on' : null,
+    `players counted ${config.dataDir ? `in ${config.dataDir}` : 'in memory only'}`,
   ].filter(Boolean).join(', ');
 }

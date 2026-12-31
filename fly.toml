@@ -21,7 +21,14 @@ swap_size_mb = 512
   # Fly's proxy sets this to the browser's address (and overwrites what a browser sends)
   MP_CLIENT_IP_HEADER = "fly-client-ip"
   MP_MAX_PER_IP = "8"
+  DATA = "/data" # players.txt, the count of unique players, on the volume below
   # MP_SECRET is a secret, not set here: fly secrets set MP_SECRET=$(openssl rand -hex 32)
+
+# Keeps the count of unique players through restarts and deploys (1 GB, the smallest volume)
+[[mounts]]
+  source = "data"
+  destination = "/data"
+  initial_size = "1gb"
 
 [http_service]
   internal_port = 8787

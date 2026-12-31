@@ -168,11 +168,14 @@ Deploy from this folder with `flyctl`, so that Fly uses this `Dockerfile` and `f
 
 1. Install `flyctl` (`brew install flyctl`) and sign in (`fly auth login`).
 2. Check that `app` in `fly.toml` is your app's name (it is `usc-simulator`).
-3. `fly secrets set MP_SECRET=$(openssl rand -hex 32)` (kept by Fly, never in the repository).
-4. `fly deploy --ha=false`, then `fly scale count 1`.
-5. Check `https://usc-simulator.fly.dev/healthz` says `ok` and `https://usc-simulator.fly.dev/mp/status` shows the player count, then open the site.
+3. `fly volumes create data --region lax --size 1`, once: the volume that keeps the count of players.
+4. `fly secrets set MP_SECRET=$(openssl rand -hex 32)` (kept by Fly, never in the repository).
+5. `fly deploy --ha=false`, then `fly scale count 1`.
+6. Check `https://usc-simulator.fly.dev/healthz` says `ok`, `https://usc-simulator.fly.dev/health` shows the players now and ever (see Counting players) and `https://usc-simulator.fly.dev/mp/status` shows the player count, then open the site.
 
 Keep it at **exactly one machine**: the campus lives in one process, so two machines would make two separate campuses. With `auto_stop_machines`, Fly stops the machine when nobody is connected and starts it on the next visit; the campus clock then starts again at 4 p.m. Set `min_machines_running = 1` to keep it running. All players connect to one region (`primary_region`, Los Angeles); players far away will see others with more delay.
+
+**Counting players.** `GET /health` answers `{ ok, players, everJoined }`: how many are online now and how many different browsers have ever played online. Each browser keeps a random id (`uscsim.browser.v1` in localStorage) and sends it when it joins; it is counted the first time it is put down on campus, not for opening the page or the starting map. Only a SHA-256 hash of the id and the date are kept, a line each in `players.txt` in the `DATA` folder (`/data` on the Fly volume; without `DATA`, in memory only). Playing offline does not reach the server and is not counted. Every line about a player in `fly logs` ends with the totals, for example `p1 is playing, new (1 online, 5 unique ever)`.
 
 **CPU on a small machine.** Memory is not the limit at 512 MB; CPU may be. With 100 players and 400 students the server used about 32% of one core of an Apple M5 laptop (9% without the students). A Fly *shared* CPU is slower and is only guaranteed a fraction of a core over time, with short bursts allowed. Before relying on it for 100 players, run the load test against the deployed server and watch Fly's CPU and throttling graphs. If it is throttled, use `shared-cpu-2x` (still 512 MB), lower `MP_TICK_RATE` to 10 (about a third less work, slightly less smooth movement), or run fewer students with `MP_NPC`.
 

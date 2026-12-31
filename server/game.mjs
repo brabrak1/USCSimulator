@@ -20,11 +20,15 @@
 //   * A player who disconnects is removed from everyone's view at once. Their
 //     place, scooter, number and look are kept for reconnectGrace seconds, so
 //     reconnecting restores the same player (and nobody else can take the look).
+//
+// Counting players: visitors (visitors.mjs) counts each browser once, when it is
+// first put down on campus. Every log line about a player ends with the totals.
 import { PROTOCOL_VERSION, MODE, CLOSE, parseClientMessage, encodeEntry, encodeScooter, cleanName, isDroneMode } from '../src/net/protocol.js';
 import { assignPlayerAppearance, freshAppearance } from '../src/net/player-appearance.js';
 import { chooseInterest, createGrid, due } from './interest.mjs';
 import { createMoveGuard } from './movement.mjs';
 import { createIdentity, randomSeed } from './identity.mjs';
+import { createVisitors } from './visitors.mjs';
 import { BOUNDS } from '../src/projection.js';
 
 // The mode a correction puts a player in: a drone taking off or landing is flying, a person growing back is walking
@@ -34,7 +38,7 @@ const SAFE_SPOT = { x: 20, z: 8 }; // open ground on Trousdale Parkway (config.S
 
 // config: from config.mjs. findSpawn(x, z, { people, from }): the game's spawn finder (spawn.js) over the real
 // campus, or null to check the map's edge only. now(): seconds, steady; wallNow(): milliseconds (sent to browsers).
-export function createGame({ config, findSpawn = null, now = () => performance.now() / 1000, wallNow = () => Date.now(), log = () => {}, newSeed = randomSeed, identity = createIdentity(config.secret) }) {
+export function createGame({ config, findSpawn = null, now = () => performance.now() / 1000, wallNow = () => Date.now(), log = () => {}, newSeed = randomSeed, identity = createIdentity(config.secret), visitors = createVisitors() }) {
   const guard = createMoveGuard(config.movement);
   const players = new Map(); // nid -> player (introduced)
   const byGuest = new Map(); // guest -> player
@@ -50,6 +54,14 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
 
   const campusAt = (ms) => campusStart + ((ms - startedAt) / 1000) * config.clock.rate;
   const clock = () => { const at = wallNow(); return { campus: campusAt(at), at, rate: config.clock.rate }; };
+
+  // On every log line about a player, so the end of the log always has the count
+  const totals = () => `${players.size} online, ${visitors.count} unique ever`;
+  // A player has been put down on campus: counted, unless this browser has been before
+  function playing(player) {
+    const what = !player.visitor ? 'not counted (no browser id)' : visitors.saw(player.visitor) ? 'new' : 'been here before';
+    log(`p${player.nid} is playing, ${what} (${totals()})`);
+  }
 
   // ---------- sending ----------
   function send(link, message, droppable = false) {
@@ -79,7 +91,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       const tally = new Map();
       for (const s of link.strikes) tally.set(s.code, (tally.get(s.code) ?? 0) + 1);
       const reasons = [...tally].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} x${n}`).join(', ');
-      log(`kicked ${link.player ? identity.label(link.player.guest) : 'a connection'}: too many refused messages (last: ${code}; ${reasons})`);
+      log(`${link.player ? `p${link.player.nid}` : 'a connection'} kicked, too many refused messages: last ${code}; ${reasons} (${totals()})`);
       send(link, { t: 'err', code: 'kicked', msg: 'Disconnected after too many refused messages.' });
       close(link, CLOSE.kicked, 'kicked');
     }
@@ -191,6 +203,8 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     }
     player.link = link;
     link.player = player;
+    player.visitor = visitors.hash(msg.id); // never the id itself
+    log(`p${player.nid} ${existing ? 'rejoined' : session ? 'reconnected' : 'joined'} (${totals()})`);
     player.watching = false; player.mapSent = null; // a new connection asks again for the starting map's players (map)
     player.students.clear(); // a new connection knows no students yet: everyone near is sent afresh
     player.name = cleanName(msg.name, config.limits.nameLength) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
@@ -209,7 +223,6 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       npc: students ? students.count : 0, // the server runs the campus students: the browser only draws them
     });
     if (correction) correct(player, correction);
-    log(`${existing ? 'rejoined' : session ? 'reconnected' : 'joined'}: ${identity.label(guest)} as #${player.nid} (${players.size}/${config.capacity})${why !== 'kept' ? `, appearance ${why}` : ''}`);
   }
 
   // Someone else is standing at (x, z)
@@ -261,6 +274,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       setScooter(player, sc, at);
       if (next.sc && !sc) why = 'resume';
     }
+    playing(player);
     return why;
   }
   // The scooter a reconnecting browser reports. -> false when it was not believed (the caller corrects)
@@ -281,7 +295,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     announceGone(player.nid);
     sessions.set(player.guest, { nid: player.nid, name: player.name, ap: player.ap, signature: player.signature, rev: player.rev, spawned: player.spawned, state: player.state, memory: player.memory, scooter: player.scooter, leftAt: now() });
     stats.leaves++;
-    log(`left: ${identity.label(player.guest)} #${player.nid} (${players.size}/${config.capacity})`);
+    log(`p${player.nid} left (${totals()})`);
   }
   // Every browser that was ever told about this player forgets them (figure, scooter, drone, name tag)
   function announceGone(nid) {
@@ -323,6 +337,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.scooter = null; player.kseq++;
     stats.spawns++;
     send(player.link, { t: 'spawned', r: msg.r, ok: true, x: spot.x, y: spot.y, z: spot.z, h: player.state.h });
+    playing(player);
   }
 
   function state(player, msg) {
@@ -504,7 +519,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       if (!link.player && at - link.openedAt > config.helloTimeout) close(link, CLOSE.hello, 'no hello');
       else if (link.player && at - link.heard > config.stale) {
         stats.stale++;
-        log(`stale: ${identity.label(link.player.guest)} #${link.player.nid} (no message for ${Math.round(at - link.heard)} s)`);
+        log(`p${link.player.nid} went quiet, no message for ${Math.round(at - link.heard)} s (${totals()})`);
         close(link, CLOSE.stale, 'stale');
       }
     }
@@ -530,6 +545,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     setStudents(next) { students = next; },
     get students() { return students; },
     get online() { return players.size; },
+    get everJoined() { return visitors.count; },
     // For the status page and the checks
     status() { return { online: players.size, capacity: config.capacity, protocol: PROTOCOL_VERSION }; },
     metrics() {

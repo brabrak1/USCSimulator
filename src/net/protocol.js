@@ -4,8 +4,9 @@
 // whole numbers (centimeters, milliradians) to keep messages small.
 //
 // Browser -> server
-//   hello   { t, v, token?, name?, ap?, resume? }   first message on every connection
+//   hello   { t, v, token?, id?, name?, ap?, resume? }   first message on every connection
 //              token: the reconnect credential the server issued before (proves the guest identity)
+//              id: this browser's random id, for counting players (identity.js); anything else is ignored
 //              ap: the appearance saved in this browser ({ v, record }); the server checks it
 //              resume: a state (as in st) when reconnecting mid-play, to carry on where the player was
 //   spawn   { t, r, x, z, h? }        put me down here (chosen on the starting map); r: request number
@@ -155,7 +156,7 @@ export function parseClientMessage(text, maxBytes = NET.limits.maxMessageBytes) 
       if (m.ap !== undefined && m.ap !== null && (typeof m.ap !== 'object' || Array.isArray(m.ap))) return { ok: false, error: 'invalid' };
       let resume = null;
       if (m.resume !== undefined && m.resume !== null) { resume = readState(m.resume); if (!resume) return { ok: false, error: 'invalid' }; }
-      return { ok: true, msg: { ...out, t: 'hello', v: m.v, token: m.token ?? null, name: m.name ?? null, ap: m.ap ?? null, resume } };
+      return { ok: true, msg: { ...out, t: 'hello', v: m.v, token: m.token ?? null, id: typeof m.id === 'string' ? m.id : null, name: m.name ?? null, ap: m.ap ?? null, resume } };
     }
     case 'st': {
       const state = readState(m);
