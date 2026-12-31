@@ -4,7 +4,7 @@
 const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each
 // gain; near: meters within which it is at full level
 const MIX = { step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 } };
-const AIR = 0.8; // the breeze's level
+const AIR = 0.15; // the breeze's level: well under the footsteps
 const PAD = 1; // seconds of the breeze repeated at each end of its file, so the loop's join is never at the edge
 const VOICES = 26; // most footsteps heard at once
 const EAR = 1.6; // meters from the feet to the ears
