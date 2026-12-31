@@ -267,6 +267,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     const jumped = moved > settings.snap;
     if (jumped) moved = 0;
     const vx = dt > 0 && !jumped ? (s.x - last.x) / dt : 0, vz = dt > 0 && !jumped ? (s.z - last.z) / dt : 0;
+    p.speed = Math.hypot(vx, vz); p.climb = dt > 0 && !jumped ? (s.y - last.y) / dt : 0; // for the sound of their scooter or drone
     last.x = s.x; last.y = s.y; last.z = s.z;
 
     // ---------- the drone ----------
@@ -374,6 +375,13 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     eachWalker(walk, lift) {
       for (const p of players.values()) {
         if (p.pose.m === MODE.walk) walk(p.pose, p.figure?.group.visible ? p.figure.status.phase : p.phase, p.motion); else lift(p.pose);
+      }
+    },
+    // The motors running (audio/motors.js): fn(key, 'scooter' | 'drone', pose, speed, climb) for everyone riding or flying
+    eachMotor(fn) {
+      for (const p of players.values()) {
+        if (p.pose.m === MODE.ride) fn(p, 'scooter', p.pose, p.speed ?? 0, 0);
+        else if (isDroneMode(p.pose.m)) fn(p, 'drone', p.pose, p.speed ?? 0, p.climb ?? 0);
       }
     },
     // Where each other player stands (for not putting anyone down on top of them): fn(x, y, z, mode)

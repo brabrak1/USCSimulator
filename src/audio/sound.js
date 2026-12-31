@@ -1,9 +1,11 @@
 // The sounds of the campus: a soft breeze for as long as you explore, and footsteps (yours, the students' and
 // other players') on grass or paving, with a thud on landing from a jump or a fall. Brought over from Destroy UCLA.
 // The files in public/sounds are made from code by that project's scripts/game-sounds.py: no recordings.
-const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each
+import { createMotors } from './motors.js'; // the scooter's whirr and the drone's hum
+
+const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft thumps (scripts/make-step-sounds.py)
 // gain; near: meters within which it is at full level
-const MIX = { step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 } };
+const MIX = { step: { gain: 0.3, near: 3 }, land: { gain: 0.4, near: 5 } };
 const AIR = 0.15; // the breeze's level: well under the footsteps
 const PAD = 1; // seconds of the breeze repeated at each end of its file, so the loop's join is never at the edge
 const VOICES = 26; // most footsteps heard at once
@@ -15,6 +17,7 @@ function savedMute() { try { return localStorage.getItem(MUTE_KEY) === '1'; } ca
 
 export function createSound({ surface }) {
   const buffers = new Map(), last = new Map(), feet = new WeakMap(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
+  let motors = null; // made once the audio runs
   let ctx = null, out = null, master = null, air = null, on = false, muted = savedMute(), voices = 0, steps = 0;
 
   // Files are fetched and decoded right away; the audio itself starts with the first click or key, as browsers ask
@@ -51,20 +54,24 @@ export function createSound({ surface }) {
   }
   const vary = (n) => 1 + (Math.random() * 2 - 1) * n;
 
-  // Plays a sound at a point: quieter, duller and to the side as it is away from the listener
+  // How something at a point is heard: quieter, duller and to the side as it is away from the listener. d: meters away
+  function place(at, near) {
+    const dx = at.x - ear.x, dy = at.y - ear.y, dz = at.z - ear.z, d = Math.hypot(dx, dy, dz);
+    const side = d > 0.5 ? (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d : 0;
+    return { d, gain: d <= near ? 1 : (near / d) ** 1.25, pan: side * 0.75 * Math.min(1, d / 6), tone: Math.max(500, 20000 / (1 + (Math.max(0, d - near * 0.5) / 45) ** 1.3)) };
+  }
+  // Plays a sound at a point
   function play(name, mix, at, gain, rate) {
     if (!on || ctx?.state !== 'running' || voices >= VOICES) return;
-    const dx = at.x - ear.x, dy = at.y - ear.y, dz = at.z - ear.z, d = Math.hypot(dx, dy, dz);
-    const level = gain * mix.gain * (d <= mix.near ? 1 : (mix.near / d) ** 1.25);
+    const heard = place(at, mix.near), level = gain * mix.gain * heard.gain;
     if (!(level >= 0.004)) return; // too far to hear
     const buffer = take(name);
     if (!buffer) return;
-    const side = d > 0.5 ? (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d : 0;
     const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate });
-    const low = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.3, frequency: Math.max(500, 20000 / (1 + (Math.max(0, d - mix.near * 0.5) / 45) ** 1.3)) });
-    const amp = new GainNode(ctx, { gain: level }), pan = new StereoPannerNode(ctx, { pan: side * 0.75 * Math.min(1, d / 6) });
+    const low = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.3, frequency: heard.tone });
+    const amp = new GainNode(ctx, { gain: level }), pan = new StereoPannerNode(ctx, { pan: heard.pan });
     source.connect(low).connect(amp).connect(pan).connect(out);
-    source.start(ctx.currentTime + d / 343); // sound takes its time to arrive
+    source.start(ctx.currentTime + heard.d / 343); // sound takes its time to arrive
     voices++;
     source.onended = () => { voices--; pan.disconnect(); };
   }
@@ -93,7 +100,8 @@ export function createSound({ surface }) {
     // Every frame. playing: the campus is on screen and running; at: the listener's feet (or the drone); yaw: which way they look
     update(playing, at, yaw) {
       on = playing;
-      if (!on) { hush(); return; }
+      if (!on) { hush(); motors?.quiet(); return; }
+      motors?.sweep();
       ear.x = at.x; ear.y = at.y + EAR; ear.z = at.z; ear.yaw = yaw;
       if (ctx?.state === 'running') breathe();
     },
@@ -113,6 +121,12 @@ export function createSound({ surface }) {
       }
       f.n = n;
     },
+    // An electric motor running this frame (motors.js says what each argument is)
+    motor(key, kind, at, speed, climb, dt) {
+      if (!on || ctx?.state !== 'running') return;
+      motors ??= createMotors({ ctx, out, place });
+      motors.run(key, kind, at, speed, climb, dt);
+    },
     // This body is not on foot (riding, flying): whatever its feet were doing is forgotten
     lift(body) { feet.delete(body); },
     // All sound off or on (the Settings part of the help panel: ui/hud.js)
@@ -127,7 +141,7 @@ export function createSound({ surface }) {
       master.gain.linearRampToValueAtTime(yes ? 0 : 1, t + 0.05); // a quick fade, no click
     },
     // For checks
-    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, air: !!air, voices, steps }; },
+    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, air: !!air, voices, steps, motors: motors?.state ?? [] }; },
     get context() { return ctx; },
     get out() { return master; },
   };

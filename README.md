@@ -15,7 +15,7 @@ It is an unofficial fan project, not affiliated with or endorsed by USC.
 - **Ask a student where they are going.** Walk up to a student (within about 2.5 m, facing them) and press **E**: they stop somewhere safe, turn to you, and say where they are really headed ("I'm going to Leavey Library.") or what they are doing ("I'm studying here.").
 - **Ride an electric scooter.** Press **B** and an electric scooter appears on open ground beside you; **E** gets on and off. It has three modes, Eco, Sport, and Sports +, with top speeds of 12, 20, and 30 m/s (about 27, 45, and 67 mph).
 - **Watch the day go by.** A campus clock runs eight times as fast as real time, starting at 4 p.m.: a campus hour is seven and a half real minutes, and a whole day three hours. (Walking and animation always run at real speed.) The sun sets, the sky turns through twilight to a moonlit night with stars, and dawn comes round again. Slow clouds drift overhead, white by day, warm at sunset, and dim at night.
-- **Hear the campus.** A soft breeze plays while you explore, and footsteps (yours, the students' and other players') sound different on grass and on paving, fading and moving to the side with distance. The sounds were made from code for Destroy UCLA; no recordings are used.
+- **Hear the campus.** A soft breeze plays while you explore, and footsteps (yours, the students' and other players') sound different on grass and on paving, fading and moving to the side with distance. The scooter's electric whirr climbs with its speed, and the drone hums quietly. The breeze was made from code for Destroy UCLA, the footsteps by `scripts/make-step-sounds.py`.
 - **Keep your bearings.** A map in the top right corner shows nearby buildings, paths, lawns, and plazas with your position and facing, and the name of each building or place appears briefly as you reach it.
 - **Watch a short intro tour** while the campus loads.
 
@@ -259,7 +259,7 @@ src/                the app
   player/           movement: walking, gravity, jumping, stairs
   nav/              walking network, doors, and routes for campus characters
   npc/              the campus students: who they are, their daily schedules, trips, seats, route following, personal space
-  audio/            the breeze and footsteps
+  audio/            the breeze, footsteps, and the scooter's and drone's motors
   controls/         keyboard, cameras, collision
   scooter/          the electric scooter: how it rides, how it looks
   drone/            drone mode: how it flies, how it looks, the transformation

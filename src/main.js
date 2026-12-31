@@ -364,14 +364,20 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
 // The breeze, and everyone's footsteps. On grass: real lawn, with the feet on the ground rather than on something over it
 const sound = createSound({ surface: ({ x, y, z }) => (Math.abs(y) < 0.35 && campus?.grass?.onLawn(x, z) ? 'grass' : 'path') });
 hud.setSound(!sound.muted); // as it was left last time
-function updateSound() {
+function updateSound(dt) {
   const flying = mode === 'drone', playing = state === 'exploring' && (!hud.helpOpen || playingOnline); // offline, help stops the world
   sound.update(playing, flying ? drone.position : walkControls.position, flying ? drone.yaw : walkControls.yaw);
   if (!playing) return;
   const me = walkControls.position;
   if (flying || drone.active || walkControls.riding) sound.lift(me); else sound.walk(me, character.status.phase);
   for (const s of students.population?.visuals?.shown ?? []) if (s.figure) sound.walk(s.agent.body, s.figure.character.status.phase);
-  if (playingOnline) multiplayer.remotes.eachWalker(sound.walk, sound.lift);
+  // The scooter whirrs while it rolls (also on its own, after jumping off); the drone hums from take-off until it is down
+  if (scooter.ride.placed) sound.motor(scooter, 'scooter', scooter.ride.state, scooter.ride.speed, 0, dt);
+  if (flying) sound.motor(drone, 'drone', drone.position, drone.flight.speed, drone.position.vy, dt);
+  if (playingOnline) {
+    multiplayer.remotes.eachWalker(sound.walk, sound.lift);
+    multiplayer.remotes.eachMotor((key, kind, at, speed, climb) => sound.motor(key, kind, at, speed, climb, dt));
+  }
 }
 let exploredFor = 0; // real seconds since the player was put down (for the "Press B" message)
 let wasRiding = false;
@@ -645,7 +651,7 @@ renderer.setAnimationLoop(() => {
   }
   // Other players on the shared campus: this player's state goes out, theirs is drawn (src/multiplayer/)
   if (playingOnline && (state === 'exploring' || state === 'deploying')) multiplayer.frame(dt, mode === 'drone' ? camera.position : walkControls.position);
-  updateSound();
+  updateSound(dt);
   dayNight.update(); // the light of this moment of campus time (real frame time drives everything else)
   navDev?.update(dt); // development only (?nav); null in normal play
   collisionDev?.update(dt); // development only (?collision); null in normal play
