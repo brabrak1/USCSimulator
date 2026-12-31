@@ -2,7 +2,7 @@
 # see README, Multiplayer: Deploying to Fly.io, for the steps.
 # Deploy from this folder with: fly deploy --ha=false (uses this file and the Dockerfile).
 app = "usc-simulator"
-primary_region = "lax"
+primary_region = "sjc" # San Jose: the machine and its volume must be in the same region (Los Angeles takes no new volumes)
 kill_signal = "SIGTERM" # the server tells everyone it is restarting; browsers reconnect by themselves
 kill_timeout = 10
 # Emergency memory headroom; normal play should not depend on swap.
