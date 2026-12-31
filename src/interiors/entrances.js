@@ -403,11 +403,6 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/2371","at":[-212.54,-326.17,0,2.65],"door":0,"to":[-200.21,-345.34]},
     {"id":"usc/BuildingEntrance/2373","at":[-225.81,-335.66,0,2.65],"door":0,"to":[-200.21,-345.34]},
   ],
-  "usc/TMC": [
-    {"id":"usc/BuildingEntrance/3708","at":[-26.86,-243.73,0,-0.49],"door":8,"to":[-36.59,-245.62]},
-    {"id":"usc/BuildingEntrance/3709","at":[-28.45,-245.42,0,-0.49],"door":8,"to":[-36.59,-245.62]},
-    {"id":"usc/BuildingEntrance/3710","at":[-32.85,-247.74,0,-0.49],"door":8,"to":[-36.59,-245.62]},
-  ],
   "usc/ZHS": [
     {"id":"usc/BuildingEntrance/1440","at":[-114.26,156.13,0,1.08],"door":0,"to":[-85.53,172.18]},
     {"id":"usc/BuildingEntrance/1446","at":[-55.86,122.76,0,-2.06],"door":0,"to":[-85.53,172.18]},
@@ -489,8 +484,8 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/278","at":[-167.66,-323.33,0,1.08],"door":0,"to":[-156.26,-339.01]},
   ],
   "usc/SCE": [
-    {"id":"usc/BuildingEntrance/2392","at":[-101.32,-263.46,0,2.66],"door":0,"to":[-97.13,-263.99]},
-    {"id":"usc/BuildingEntrance/2393","at":[-95.12,-260.19,0,2.66],"door":0,"to":[-97.13,-263.99]},
+    {"id":"usc/BuildingEntrance/2392","at":[-101.3,-263.5,0,2.65],"door":0,"to":[-97.13,-263.99]},
+    {"id":"usc/BuildingEntrance/2393","at":[-95.12,-260.21,0,2.65],"door":0,"to":[-97.13,-263.99]},
   ],
   "usc/PCE": [
     {"id":"usc/BuildingEntrance/58","at":[-287.46,55.65,0,-0.49],"door":0,"to":[-291.94,64]},
@@ -511,7 +506,7 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/2191","at":[-135.76,38.44,1.5,2.65],"door":0,"to":[-131.17,13.2]},
   ],
   "usc/MUS": [
-    {"id":"usc/BuildingEntrance/144","at":[31.27,-250.99,0,2.65],"door":1,"to":[22.74,-260.85]},
+    {"id":"usc/BuildingEntrance/144","at":[31.27,-250.98,0,2.65],"door":1,"to":[22.74,-260.85]},
     {"id":"usc/BuildingEntrance/307","at":[25.84,-251.71,0,2.65],"door":1,"to":[22.74,-260.85]},
     {"id":"usc/BuildingEntrance/2145","at":[31.38,-278.67,0,-0.49],"door":2,"to":[41.73,-268.03]},
   ],
@@ -561,7 +556,7 @@ export const ENTRANCES = {
     {"id":"usc/BuildingEntrance/2209","at":[-113.79,107.25,0,2.65],"door":0,"to":[-100.15,111.47]},
   ],
   "usc/RHM": [
-    {"id":"usc/BuildingEntrance/2143","at":[11.8,-236.8,0,1.07],"door":1,"to":[16.28,-236.43]},
+    {"id":"usc/BuildingEntrance/2143","at":[11.8,-236.8,0,1.08],"door":1,"to":[16.28,-236.43]},
   ],
   "usc/DCC": [
     {"id":"usc/BuildingEntrance/1707","at":[454.21,-146.67,0,1.08],"door":1,"to":[450.62,-122.62]},

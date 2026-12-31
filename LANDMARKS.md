@@ -20,7 +20,7 @@ never deployed); nothing from them is used as a texture.
 | New North Residential College | `usc/EVK` | `src/landmarks/newnorth.js` | South front, its blank ends and the courtyard block's walls from photographs; link wing, lobby wing and the south wing's back are ordinary walls at surveyed heights |
 | Jill and Frank Fertitta Hall | `usc/JFF` | `src/landmarks/fertitta.js` | Built; west and south walls are guesses |
 | Widney Alumni House | `usc/ALM` | `src/landmarks/alumni-house.js` | Built; south, west and north sides from photographs, east side a guess |
-| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03) |
+| School of Cinematic Arts (six buildings) | `usc/SCA`, `SCB`, `SCC`, `SCE`, `SCI`, `SCX`, plus `landmark/sca-courtyard`, `landmark/sca-gateways` | `src/landmarks/cinema.js` | Shared style on all six (eaves, bands, blind arches); courtyard, south wing, entrance pavilion, plaza with the Hollywood star, and three lane gateways detailed from Look Around (2026-12-03). SCE is now drawn by redstone-stages.js, and SCX by cinema-scx.js |
 | Loker Stadium track, stands, football field | `usc/LTS`, plus `landmark/loker-track`, `landmark/football-practice-field` | `src/landmarks/athletics.js` | Built; field markings, stand windows and curved-aisle positions estimated |
 | Bloom Football Performance Center | `usc/BFC` | `src/landmarks/bloom.js` | Built; heights triangulated from two Look Around stops (about 0.7 m either way); the west end is still partly a guess |
 | Dr. Verna and Peter Dauterive Hall | `usc/VPD`, and its east arcade `way/442277392` | `src/landmarks/dauterive.js` | Built; all four sides checked against photographs; south porch walkable |
@@ -30,6 +30,16 @@ never deployed); nothing from them is used as a texture.
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
 | McCarthy Way Structure | `usc/PSX` | `src/landmarks/mccarthy-structure.js` | Built; also draws the three west entrance canopies that stand for `way/540931883` (absorbed); everything inside, the vehicle recesses' depth, the roof's low walls and west light poles, the northwest stair, the south face's west part, the east ground floor, the west storefronts, the awning's size, the canopies' sizes, posts and exact places, and all doors' looks are guesses; parked cars, bleachers and street hedges left out |
+| John McKay Center | `usc/JMC` | `src/landmarks/mckay-center.js` | Built from four photo directions, with the north steps, ramp and landing and the south court open to walk; the south front below its gable, the court's walls and doors, the lower east end, the wings' end windows, the looks of all side doors, the ramp wall's depth, how the ramp meets the landing and the roof tiles are guesses; McClintock's retaining wall, fence and stairs, rooftop equipment and the basement doors are left out |
+| University Religious Center | `usc/URC` | `src/landmarks/religious-center.js` | Built from five photo directions, with the court, the galleries, both south entries and the ground under the canopies open to walk; every court-facing wall, the north wing's ends, the south wing's north end, the south half of the east face, the deck's extent, the stair's line, the roof screens' plan, the canopies' slats and most doors' looks are guesses; the low street steps, the sign's second line, hedges and planters are left out |
+| School of Cinematic Arts, Building D | `usc/SCX` | `src/landmarks/cinema-scx.js` | Built from four photo directions; the yard's inside, the well in the roof, the eaves' overhang, the depth of every recess, the doors' details and all colors are guesses; the west fence and gates, bollards, carts and planting are left out |
+| Redstone Stages 1 and 2 (Cinematic Arts, SCE) | `usc/SCE` | `src/landmarks/redstone-stages.js` | Built from USC's footprint, LiDAR and five street photographs; all four sides seen; stage doors shut, the north wall's east half mirrored |
+| Alice and Eleonore Schoenfeld Symphonic Hall | `usc/AES` | `src/landmarks/schoenfeld-hall.js` | Built from four photo directions, with the recess under the steel deck open to walk; the hall's south wall, the link's west wall and their three doors, the terrace's gravel top, the eave's overhang, three of the wall joints, the stair's turning direction and all colors are guesses; the north terrace is 0.8 m shallower than photographed, to clear the drawn sidewalk; the deck and stair cannot be climbed; dumpsters, the planter and rail, globe lamp, bike racks and hedges are left out |
+| The Music Complex | `usc/TMC` | `src/landmarks/music-complex.js` | Built from five photo directions, with the galleries, the footbridge and the sunken garden court open to walk; level 1 at street height, the court's outline and depth, both garden stairs' size, the garden wall's doors and windows, the planters, the tops of the two middle south window boxes, the west wall, the wall behind the west gallery, the link's south side, the outside stair's run lengths and solid base, and all colors are guesses; lamps, benches, trees, handrails and the box on the penthouse are left out |
+| University Club at King Stoops Hall | `usc/KSH` | `src/landmarks/university-club.js` | Built, with the porch, both flights of steps and the ramp open to walk; every north side, the east end, the northwest wing's window places, most upper windows, the hall's south window's width, the main door, the ramp's exact place and all plain doors are guesses; the arch's carving, the arches inside the porch and a small south window are left out |
+| Virginia Ramo Hall of Music | `usc/RHM` | `src/landmarks/ramo-hall.js` | Built from five photo directions, with both open stair wells and the entrance recess open to walk; every stair flight, the floor landings, the east stair above its first landing, the plaster inside the wells, the upstands' thickness, the tower's roof slab and all door sizes and looks are guesses; upper landing doors, rails along the flights, rooftop equipment and the bust, sign, hedges and lamp on the north side are left out |
+| Albert S. Raubenheimer Music Faculty Memorial Building | `usc/MUS` | `src/landmarks/raubenheimer.js` | Built from four photo directions, with the south entrance recess and porch doorway open to walk; the line where the tower meets the east wing, the recesses in the tower's ends, the middle of the east and west faces, the entrance canopy and glazed door, the slots' panes and all door sizes are guesses; the steps and rails at the east and west doors, the porch's lettering and rooftop equipment are left out |
+| John Williams Scoring Stage | `usc/JWS` | `src/landmarks/scoring-stage.js` | Built from four photo directions; the lower south wall, the southwest door's look, the eave's overhang, the doors' set-back and all colors are guesses; the planters, the lamps and the small lettering over the southwest door are left out |
 | Bing Theatre | `usc/BIT` | `src/landmarks/bing-theatre.js` | Built, with both corner recesses open to walk under the overhangs; the lobby front except its north end, the look of every door but the south annex's, the parapets' thickness and the flat tops are guesses; heights at the front are a compromise because the real ground rises; the front ramp, steps, planters, lamps, ladder cage and plaque are left out |
 | Kaprielian Hall | `usc/KAP` | `src/landmarks/kaprielian.js` | Built from four photo directions and the floor plan, with the east porch, the west recess and the ground under both canopies open to walk; the south end and southwest corner, the wall above the porch, the west window strips' places, the third terrace's exact corner, all depths, the canopies' lattice and roofs, the porch's glass width, the roof boxes' shape and all doors' looks are guesses; the northwest light well, the higher west ground and planting are left out |
 | Booth Ferris Rehearsal Hall | `usc/BMH` | `src/landmarks/booth-ferris.js` | Built, with the floating six-sided roof, the corner piers, the low wing and the covered walk, open to walk; the canopy round the wing's south and west arms and its two posts, the fifth post, the setback in the roof gap, the fascia's projection, the piers' lean and the doors' sizes and looks are guesses; the northwest steps are left out |
@@ -3497,6 +3507,28 @@ These buildings keep the automatic facade; only their profile in
   Trousdale, a thin coping, tan-bronze frames. *Unseen:* the south side; no
   fourth street angle exists. *Known wrong:* the south stretch is really a low
   wing, drawn here at the full height with one false upper window.
+- **Joint Educational Project House (`usc/JEP`)** and **Dosan Ahn Chang Ho
+  Family House (`usc/AHN`)**:
+  sash windows at the places and sizes the photographs show, dark or cream frames
+  and quieter trim; the first house's top 5 m is a plain shingle-colored band
+  standing in for its roof (`reference/building-photos/usc-JEP/`, `usc-AHN/`). *Known
+  wrong:* a facade cannot draw their sloped shingle roofs, dormers or porches. A
+  hand build waits for more photo angles; only two are clear.
+- **Carson Television Center (`usc/CTV`)**: blank plaster walls with a thin cream
+  edge and one short windowed stretch, instead of a full grid of windows
+  (`reference/building-photos/usc-CTV/`). A hand build waits for a fourth photo
+  angle.
+- **Dick Wolf Drama Center (`usc/DAB`)**: plain red brick instead of striped
+  stone; single tall arched windows in the nave, one big arch at the porch, and
+  windows only on walls the photos show. Three photo directions.
+  *Not drawn:* the roofs' different heights and the open arcade; the building
+  is still one block.
+- **David X. Marks Tennis Stadium (`usc/MTS`)**: walls raised to 5.2 m, the
+  parapet's top, with a deeper concrete band. Three photo directions.
+  *Not drawn:* the canopy, its masts and the small pavilions.
+- **College House (`usc/CLH`)**: tan siding with cream trim, taller windows
+  under the eave, and windows on the two narrow bays that had none. Two photo
+  directions. *Not drawn:* the hipped roof and the porch.
 
 ## Davidson Continuing Education Center (`davidson.js`)
 
@@ -3981,6 +4013,333 @@ Replaces the automatic facade of `usc/BIT`, a single 23.2 m block.
   annexes' round ends are open. All doors are shut.
 - **Left out:** the front ramp, steps, handrails, curved brick planter, south
   planter and globe lamps (not measured); the tower's ladder cage; the plaque.
+
+## John Williams Scoring Stage (`scoring-stage.js`)
+
+Replaces the automatic facade of `usc/JWS`, a flat-topped brick block 7.5 m high.
+The `usc/JWS` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from four directions (`reference/building-photos/usc-JWS/`, and
+  some in `usc-TMC/`, `usc-CTV/` and `usc-RHM/`). The full spec is
+  `reference/building-specs/usc-JWS.json`.
+- **Measured:** the eight-sided plan; the hipped roof's slopes and ridge (7.45 m);
+  the places of the two doors (entrances 154 and 155).
+- **Read off the photographs:** blank brick up to a cream frieze (4.88 to 5.06 m);
+  the grey fascia and tile edge (to 5.3 m); the cream base, 0.5 m high at the east
+  end and 0.15 m at the west; the grey northwest door under a cream panel; the gold
+  lettering on the west and southeast walls.
+- **Guesses:** the eave's overhang (0.4 m); the doors' set-back (0.1 m), joint lines
+  and cream lintel undersides; the base's sloping top on the two long sides; all
+  colors, by eye from overcast or shaded photographs. The brick is `scoringBrick`.
+- **Unseen sides:** the lower part of the south wall, beside the Music Complex
+  (blank brick), and most of the southwest corner wall, whose door is the northwest
+  one mirrored.
+- **Left out:** the small dark lettering over the southwest door (unreadable), the
+  north walk's rise of about 0.5 m, the planting beds, the cream planter and the
+  lamps. The sunken court to the west belongs to the Music Complex.
+- **Walking:** the whole footprint blocks and both doors are shut. The gap beside
+  the Music Complex and the walk beside the television center stay open.
+
+## Raubenheimer Music Faculty Memorial Building (`raubenheimer.js`)
+
+Replaces the automatic facade of `usc/MUS`, which was one flat block 16.2 m high.
+The `usc/MUS` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the northwest, east, west and southeast
+  (`reference/building-photos/usc-MUS/`), and one of the porch from
+  `reference/building-photos/usc-BMH/`. The full spec is
+  `reference/building-specs/usc-MUS.json`.
+- **Measured:** the outline, 42.7 x 21.2 m without the bays; the window slots'
+  places on the two long sides, from notches in the footprint; the places of the
+  nine doors; the roofs (LiDAR: tower 16.2 m, west wing 7.7, east wing 7.2).
+- **Read off the photographs:** the parapets, about 0.6 m over the roofs; the
+  stair bays' tops (17.0 m); the heads of the slots in the wings (6.9 and 7.4 m);
+  the grey plinth (0.5 m, north side only); the porch's top (3.6 m; two photos
+  give 3.5 and 3.7); the lettering on the north and south faces.
+- **Uncertain:** where the tower meets the east wing. It is drawn at z -89.7
+  (campus grid), with the slot from there to -88.5, because door 2146 is seen in
+  that slot and its surveyed point is z -89.2. LiDAR puts the step near -88 and
+  the photographs put the slot near -87, so it may be 1 to 2.5 m off.
+- **Guesses:** the recesses in the tower's ends above the wing roofs (about 3 m
+  deep, white, two slots each); the middle of the east and west faces, except for
+  the doors and one slot; the panes in the slots (1.4 m of dark glass under 2.8 m
+  of light glass on each 4.2 m floor); the entrance recess's canopy (2.9 to 3.2 m)
+  and glazed double door; the porch's two windows; the size and look of every
+  door; the colors, by eye (the brick is Grace Ford Salvatori Hall's).
+- **Unseen sides:** most of the west face south of its door, the south entrance
+  recess, the tower's end recesses, and the roof.
+- **Walking:** the south entrance recess and the porch doorway are open. All doors
+  are shut. The canopy and the porch's lintel block only overhead.
+- **Left out:** the steps and rail at the west door and the rail by the east doors
+  (the ground is flat here), the porch's unreadable lettering, a 1.2 m notch in
+  the record's north side that the photographs show as plain brick, rooftop
+  equipment, and planting.
+
+## Virginia Ramo Hall of Music (`ramo-hall.js`)
+
+Replaces the automatic facade of `usc/RHM`, one tan block 12.1 m high. The
+`usc/RHM` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the north, east, southeast, southwest and northwest
+  (`reference/building-photos/usc-RHM/`, with two more crops in `usc-JWS/`). The
+  full spec is `reference/building-specs/usc-RHM.json`.
+- **Measured:** the outline with every glass slot and its short returns; the
+  places of doors 962, 145 and 2143; the roof deck and the glass tops (11.3 m);
+  the tops of the panels, brick masses and fins (12.1 m).
+- **Read off the photographs, about 0.3 m:** the west stair tower's top (13.6 m;
+  OpenStreetMap says 14.6 m, LiDAR 12.1 m); the six bands of glass and the joints
+  in the plaster (2.7, 4.4, 6.2, 7.9 and 9.7 m); the west landings with their
+  chamfered corners and rails; the lettering, the plaque and the number 830.
+- **Guesses:** every stair flight (side, number of steps, where it starts) and the
+  floor landings; the east stair above its first landing, and that its well is open
+  to the sky; the plaster inside both wells; the upstands' thickness (0.3 m) and
+  backs; the tower's roof slab and the thickness of its east wall; all door sizes
+  and looks; all colors.
+- **Walking:** the ground is level. Both stair wells and the recess at door 962 can
+  be entered, with a lane about 1.2 m wide beside the first flight in each well.
+  The stairs cannot be climbed: the first flight blocks from the ground up, and the
+  rest is overhead only. All doors are shut. The glass slots, 0.16 m deep, count as
+  solid.
+- **Left out:** doors on the upper landings, rails along the flights, rooftop
+  equipment, and the bust, street sign, hedges and lamp on the north side.
+
+## University Club at King Stoops Hall (`university-club.js`)
+
+Replaces the automatic facade of `usc/KSH`, one flat block 7.3 m high. The
+`usc/KSH` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the southwest and south (`reference/building-photos/usc-KSH/`);
+  Look Around panoramas from the west and south; one low-resolution aerial. The
+  full spec is `reference/building-specs/usc-KSH.json`.
+- **Measured:** the plan, squared up; the doors' places; the hall's eave (8.2 m)
+  and ridge (10.9 m); the cross wing's eave (9.1 m) and ridge (10.9 m).
+- **Read off the photographs, about 0.3 to 0.7 m:** the porch's round arch (4.4 m
+  wide, crown 6.3 m); the southwest wing's three paired windows and name board;
+  the first two upper west pairs; the southeast block's windows; the glass link's
+  front; the east wing's first three south pairs; the cross wing's tall arched
+  east light; the side steps, planter and ramp.
+- **Guesses:** the northwest wing's exact window places (mirrored); the other
+  upper west pairs; the hall's south window's width (to 1 m); gables on the hall's
+  ends; the low roofs' pitch; the floor's height (1.1 m) and the step counts; the
+  brackets' size and spacing; the main door; every plain door's look and size; the
+  link's panes; the last two south pairs of the east wing; the ramp's exact place;
+  the brick's color, by eye.
+- **Unseen sides:** every north side, the east end, the northeast notch and the gap
+  north of the link. The hall's north window, the northeast block's windows and
+  the east wing's north pairs repeat the south; the cross wing's arched pairs
+  follow the hall's upper windows.
+- **Walking:** the west steps, landing and porch floor (1.1 m) are open as far as
+  the shut main door. The side steps, or the ramp and the walk beside the east
+  wing, lead to a landing (1.1 m) at the shut side door. Anything that places
+  someone at entrance 976 or 977 must use that height. The gap north of the link
+  and the northeast notch are open. All doors are shut.
+- **Adjusted:** the ramp's inner edge follows the planter's wall, and the side steps
+  run from wall to planter, so no slot is left; a rail closes the walk's east end.
+- **Left out:** the carving on the arch, the arches and angled corners inside the
+  porch, a small window in the southwest wing's south end, the street number,
+  hedges and downpipes. The real ground rises 0.4 to 0.9 m toward the building;
+  here it is flat.
+
+## The Music Complex (`music-complex.js`)
+
+Replaces the automatic facade of `usc/TMC`, one flat block 12.4 m high. The
+`usc/TMC` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from five directions (`reference/building-photos/usc-TMC/`), with
+  glimpses in those of `usc-JWS` and `usc-RHM`. The full spec is
+  `reference/building-specs/usc-TMC.json`.
+- **Measured:** the plan; the high block's eave (8.2 m) and apex (11.2 m; the map's
+  12.4 m does not fit the LiDAR); the flat middle (4.4 m), penthouse (8.6 m) and
+  pavilion (3.4 to 5.6 m); the doors' places, including 3714 at the south end of
+  the west gallery.
+- **Read off the photographs:** the north gallery on timber posts about 6.2 m
+  apart, turning the west corner; the cream band, ribbon windows and lettering
+  over it; the glazed entrance; the footbridge; the four cream window boxes, the
+  door and the balcony on the south; the outside stair at the west end; the
+  pavilion's brick, cream bands and dark rail.
+- **Guesses:** level 1 at street height (it looks about 0.8 m higher); the garden
+  court's depth (3.2 m) and its outline, above all in the northwest; both garden
+  stairs' width and foot; the garden wall's doors and windows; the planters; the
+  arched tops of the two middle window boxes; the sills behind the gallery's
+  parapet; the outside stair's run lengths, its solid base (it is open
+  underneath in life) and the brick round its upper door; all colors, by eye.
+  The brick is `marksBrick`.
+- **Unseen sides:** the west wall south of the outside stair (plain brick), the
+  wall behind the west gallery (plain but for its door), the link's south side
+  (cream with one door), the flat roofs.
+- **Left out:** lamps, benches, trees, handrails, the bolts on the timbers and
+  the box on the penthouse roof.
+- **Walking:** the galleries and the bridge are decks at street level, open
+  underneath. Two stairs lead down to the garden court, which runs on under the
+  bridge and the gallery. The outside stair climbs to a shut door on level 2.
+  Every door is shut.
+
+## Alice and Eleonore Schoenfeld Symphonic Hall (`schoenfeld-hall.js`)
+
+Replaces the automatic facade of `usc/AES`, a flat-topped plaster block 11 m high.
+The `usc/AES` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the northeast, northwest, south and west
+  (`reference/building-photos/usc-AES/`, and two in `usc-CTV/`). The full spec is
+  `reference/building-specs/usc-AES.json`.
+- **Measured:** the plan; the hipped roof's slopes and ridge (10.95 m); the flat
+  link to the television center (7.5 m); the places of the doors.
+- **Read off the photographs:** blank plaster walls; the cream eave (7.75 to
+  8.2 m); the first two joints in the north wall; the north terrace's wall (0.95 m)
+  and dark rail (to 1.2 m); the steel deck (4.6 m), its rails, the spiral stair and
+  the roof ladder; the cabinet, louver and lights; the lettering on three walls and
+  the number 3450 A.
+- **Changed to fit:** the terrace is 2.3 m deep. The photographs give 3.1 m, but
+  that would cover part of the sidewalk as it is drawn.
+- **Guesses:** the eave's overhang (0.35 m); the other three joints, at the same
+  spacing; the terrace's gravel top; the link's parapet thickness and roof level;
+  which way the stair turns; what the dark panel behind the ladder is; all colors,
+  by eye.
+- **Unseen sides:** the hall's south wall and the link's west wall, drawn blank with
+  shut doors 3721, 157 and 594 from USC's data; the roofs from above; the inside of
+  the terrace.
+- **Left out:** the dumpsters and bins, the planter with its rail by the recess, the
+  globe lamp, bike racks, hedges, the west court's step and the small slopes of the
+  ground.
+- **Walking:** the footprint, the terrace and the stair block, and all doors are
+  shut. The recess under the deck, the east walk and the west court stay open. The
+  deck cannot be reached: the stair is too tight for the player.
+
+## Redstone Stages 1 and 2 (`redstone-stages.js`)
+
+Replaces the shared Cinematic Arts style on `usc/SCE`, which gave it arches and
+windows it does not have and eaves 1.6 m too high. `cinema.js` still draws the
+courtyard and the gateways that meet this building's corners.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; five
+  street photographs (`reference/building-photos/usc-SCE/`); the school's site
+  plan. The full spec is `reference/building-specs/usc-SCE.json`.
+- **Measured:** the plan, 35.0 x 19.0 m with a notched northwest corner; the ridge
+  (15.5 m); the places of the four doors (entrances 281, 932, 2392, 2393).
+- **Read off the photographs, about 0.3 to 0.5 m:** the red base (0.9 m); the stone
+  courses (2.85, 5.2 and 9.05 m); the red frieze with pale diamonds; the eaves
+  (tile edge 10.6 m, 1.3 m overhang) with rafters; the two sliding stage doors, their
+  rails and stone canopies; the middle bays with a portal and a latticed window; the
+  blank arches with the lower course lifted over them; the blank framed panels; the
+  medallions, lanterns and downpipes; the number 905.
+- **Guesses:** both stage doors and both middle arches shut; the widths of the
+  latticed windows (3.0 m south, 2.6 m north); the size of the diamonds and of the
+  east wall's stone blocks; the north wall's east half, mirrored from the west;
+  all colors, by eye.
+- **Simplified:** the real roof breaks at the notch, with a valley; here it runs on
+  unbroken over a flat soffit. The canopies' carving is flat panels, the medallions
+  are plain rings, and the downpipes go straight up into the soffit.
+- **Left out:** hedges, the lane's potted palms, the stage doors' motors, and the
+  downpipes at the outer corners.
+- **Walking:** the whole footprint blocks and every door is shut. The lane to the
+  north and the gap to SCX stay open.
+
+## School of Cinematic Arts, Building D (`cinema-scx.js`)
+
+Replaces the shared Cinematic Arts builder for `usc/SCX` only. That builder drew
+one hipped block over the whole footprint; its `usc/SCX` entry in `cinema.js`
+stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof planes; street
+  photographs from the east, northwest, west and southeast
+  (`reference/building-photos/usc-SCX/`). The full spec is
+  `reference/building-specs/usc-SCX.json`.
+- **Measured:** the outline, 36.5 x 19 m; the places of the ten doors; the main
+  roof (11.0 m at the walls, 13.95 at a crest about 6 m in, a sunken flat middle
+  at 11.0) and the tower's top (13.9 m).
+- **Read off the photographs:** the one-storey yard wall (5.3 m) with three gated
+  arches; the red base (0.95 m); the stone bands at 2.85 and 5.1 m; the red frieze
+  with diamond joints (9.1 to 10.6 m, on the tower 10.8 to 12.2); the windows,
+  blank panels, blind arches, roll-up doors, entrance bays, lanterns, downpipes
+  and the number 915.
+- **Uncertain:** the tower's depth (7.05 m, give or take 0.5); the middles of the
+  yard's arches, which differ by up to 0.9 m between a photograph and USC's
+  entrance points (drawn halfway).
+- **Guesses:** the yard is open to the sky, paved and empty; the eaves reach out
+  0.85 m, as on the neighbours; the walls and plain gravel floor of the well in
+  the roof, and its notched northeast corner; the size of the frieze's diamonds;
+  the depth of the recesses; the doors' details; the colors, by eye.
+- **Unseen sides:** the inside of the yard, the well in the roof, and the lower
+  part of the tower's faces toward the yard.
+- **Left out:** the fence and gate leaves off the west end, bollards, carts,
+  palms, planters, cameras and small notices.
+- **Walking:** all doors and gates are shut and the yard cannot be entered. The
+  lanes to the north and east and the street to the south stay clear.
+
+## University Religious Center (`religious-center.js`)
+
+Replaces the automatic facade of `usc/URC`, four cream blocks 9.3 m high. The
+`usc/URC` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the south, southwest, northwest and east/southeast
+  (`reference/building-photos/usc-URC/`), one of the south wing from
+  `reference/building-photos/usc-KDC/` and one of the north face from
+  `reference/building-photos/usc-MUS/`. The full spec is
+  `reference/building-specs/usc-URC.json`.
+- **Measured:** the four wings' outlines; the gallery posts' places; the places
+  of the fifteen doors; the roofs (LiDAR 7.4 to 7.5 m, drawn 7.4; the old 9.3 m
+  was OpenStreetMap's).
+- **Read off the photographs, about 0.5 m:** the north face's paired window
+  strips and their dark band (2.8 to 3.8 m); the east face's battens; the two
+  louvered canopies on white posts and the cream walls closing half of each; the
+  deck (3.05 to 3.4 m); the roof screens' tops (8.6 m); the sign's place.
+- **Guesses:** all court-facing walls, drawn with the north face's windows and
+  without any strip close to a door; the north wing's blank ends; the south
+  wing's blank north end; the south half of the east face; the windows' sill
+  (0.4 m); how far the deck runs, and the rail in the northwest gap; the stair's
+  line and steps; the roof screens' plan; the slats' size and spacing; the look
+  of every door but the two in the brick ends; the colors, by eye (the brick is
+  Vivian Hall's).
+- **Unseen sides:** the court walls, the north wing's two ends, the south half of
+  the east wing's east face, the northwest gap, the south wing's north end and
+  most of the roof.
+- **Left out:** the low steps and ramps up from the street, the sign's smaller
+  second line, hedges, planters and furniture.
+- **Walking:** the court, the galleries, both south entries, both north gaps and
+  the ground under the canopies are open. The stair is closed and cannot be
+  climbed. All doors are shut. The deck, the gallery roof and the canopy beams
+  block only overhead. The surveyed trees in the court and under the canopies
+  stay, unless taller than the canopy over them.
+
+## John McKay Center (`mckay-center.js`)
+
+Replaces the automatic facade of `usc/JMC`, one flat block 13.9 m high. The
+`usc/JMC` facade profile stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; street
+  photographs from the northeast, north, northwest and southeast, with a distant
+  one from the southwest (`reference/building-photos/usc-JMC/`). The full spec
+  is `reference/building-specs/usc-JMC.json`.
+- **Measured:** the plan, with its notches of 0.4 to 0.6 m filled; the doors'
+  places; the wings' roofs (10.0 m) and the pitched roofs' top (15.8 m).
+- **Read off the photographs, about 0.5 m:** the wings' brick and stone stripes,
+  ledge (6.3 to 6.85 m) and cornice (10.8 m); the pairs of windows, 4.57 m apart;
+  the entrance gable with its medallion, four-pane window, stone arch, lanterns
+  and lettering; the fifteen steps up to the main floor (2.4 m) and the long
+  ramp wall marked 940; the west end's two gables and arched balcony; the east
+  gable's eight small windows and brick diamonds; the south gable's coping and
+  medallion.
+- **Guesses:** the south front below its gable, copied from the north one at
+  ground level; the south court's walls and doors; the lower half of the east
+  end; the windows on the wings' ends; the looks of all side doors; how far the
+  ramp wall stands out (2.2 m) and how the ramp meets the landing; the
+  handrail's exact place; the roof tiles; the stone under the west arch; all
+  colors.
+- **Compromises:** the main roof falls 0.37 m for each meter, though LiDAR reads
+  0.42, so that its eaves (13.0 m) and ridge (15.4 m) both hold. The ground is
+  flat here; in life it is higher in the south and west.
+- **Walking:** the steps, ramp and landing can be walked up to the shut north
+  doors; the handrail, walls and hedge block. The south court is open round and
+  through the Trojan Sword's arch, which `monuments.js` draws. Every door is shut.
+- **Left out:** McClintock Avenue's retaining wall, fence and brick stairs;
+  rooftop equipment; the basement and utility doors.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

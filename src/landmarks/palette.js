@@ -24,6 +24,7 @@ export const BRICKS = {
   iraniBrick: '#A7523D', // Irani Hall's red brick
   ginsburgBrick: '#B4654F', // Ginsburg Hall's warm red brick
   heritageHallBrick: '#C38D78', // Heritage Hall's salmon brick
+  scoringBrick: '#8C4A39', // the Scoring Stage's dark red-brown brick (by eye)
   lettersBrick: '#C38A68', // Grace Ford Salvatori Hall's tan-pink brick
   marksBrick: '#A9614E', // David X. Marks Tower's red-brown brick (by eye)
   andrusBrick: '#D69E88', // Andrus Gerontology Center's tan-pink brick (by eye from sunlit photos)

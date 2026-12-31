@@ -102,22 +102,30 @@ export const FACADES = {
   'usc/NCT': { material: 'stucco', wall: '#D8CDB6', trim: '#7E9F94', frame: '#3C4044', style: 'slot', floor: 12, bay: 4.4, win: [0.9, 8.5], sill: 0.4, base: 0, cornice: 1.0, lintel: 0, recess: 0.7 },
   // Booth Ferris Rehearsal Hall: windowless orange brick framed in cream concrete
   'usc/BMH': { wall: '#B0603F', trim: '#E4DCCB', style: 'none', base: 0.3, cornice: 1.4 },
-  // Drama Center (old Touchstone/Stonier group): Romanesque brick with stone bands, round-headed windows
-  'usc/DAB': { preset: 'revival', wall: '#A65F45', material: 'striped', stripes: [1.2, 0.26], style: 'arched', floor: 4.6, bay: 3.6, win: [1.2, 2.6], panes: [2, 4], base: 1.0, cornice: 0.8 },
+  // Drama Center (the 1920s-style brick church on 34th Street): plain red-brown brick, a few grouped round-headed windows; north side not seen
+  'usc/DAB': { preset: 'revival', wall: '#A65F45', material: 'brick', frame: '#3F3A34', style: 'none', panes: [2, 4], base: 0.3, cornice: 0.6, lintel: 0,
+    faces: [
+      { facing: 298, within: 20, region: [88, -284, 91, -280], style: 'arched', floor: 17, bay: 6.1, win: [1.1, 2.75], sill: 3.2 },
+      { facing: 208, within: 20, region: [88, -270, 92, -266], style: 'arched', groundHeight: 4.2, floor: 13, sill: 2.2, ground: 'arched', groundBay: 1.8, groundWin: [0.7, 1.7], bay: 1.0, win: [0.6, 1.9], panes: [1, 2] },
+      { facing: 208, within: 20, region: [95.5, -266, 98, -263], style: 'arched', floor: 17, bay: 5, win: [2.6, 3.8], sill: 1.8, glass: '#2A2622', panes: [1, 1], lintel: 0.2 },
+      { facing: 118, within: 20, region: [103, -273, 105.2, -270], style: 'arched', groundHeight: 8, floor: 13, sill: 2.2, ground: 'arched', groundBay: 2.0, groundWin: [1.4, 2.4], bay: 5, win: [1.1, 1.7], glass: '#2A2622', panes: [1, 1] },
+      { facing: 208, within: 20, region: [107.3, -276.2, 111.4, -273.9], style: 'arched', groundHeight: 5.2, floor: 13, sill: 2.4, ground: 'arched', groundBay: 2.2, groundWin: [1.1, 2.5], bay: 0.75, win: [0.55, 1.5], panes: [1, 2] },
+      { facing: 118, within: 20, region: [115, -284, 119, -279], style: 'none', trim: '#CFC9BD', groundTrim: true, groundHeight: 4.2, floor: 3.4, band: 0.35, cornice: 0.4 },
+    ] },
   // Music Complex: dark red brick with cream plaster window boxes, tile roofs
   'usc/TMC': { wall: '#8E4B3B', trim: '#E6DCC4', frame: '#E6DCC4', style: 'square', floor: 4.2, bay: 3.4, win: [1.0, 1.3], sill: 1.6, panes: [1, 1], base: 0.3, cornice: 0.5, lintel: 0.3, recess: 0.6 },
   // Bing Theatre: windowless salmon plaster over a cream lower storey
   'usc/BIT': { material: 'stucco', wall: '#D4A28B', trim: '#E6DFD0', style: 'none', groundHeight: 4.5, groundTrim: true, base: 0.2, cornice: 1.0 },
   // Carson Television Center: cream plaster, dark metal windows
-  'usc/CTV': { preset: 'stucco', wall: '#E3DCCB', frame: '#4A4E52', floor: 4.0, bay: 4.0, win: [1.4, 2.2], panes: [2, 2], cornice: 0.5 },
+  'usc/CTV': { preset: 'stucco', wall: '#E3DCCB', trim: '#EDE6D6', frame: '#4A4E52', style: 'none', base: 0, cornice: 0.45, faces: [{ region: [-33.5, -271, -29.5, -264.3], style: 'square', groundHeight: 2.7, floor: 8, bay: 1.8, win: [1.2, 1.45], sill: 0.7, panes: [2, 1], recess: 0.8 }] },
   // Scoring Stage: windowless dark red brick under a tile roof
   'usc/JWS': { wall: '#8C4A39', trim: '#E2D8C2', style: 'none', base: 0.2, cornice: 0.4 },
   // Schoenfeld Symphonic Hall: windowless cream plaster under a tile roof
   'usc/AES': { preset: 'stucco', wall: '#E4DAC5', style: 'none', cornice: 0.3 },
   // Craftsman houses on campus: painted wood siding
-  'usc/CLH': { preset: 'stucco', material: 'siding', wall: '#E2D0A6', frame: '#F2EEE2', floor: 3.2, bay: 3.0, win: [1.1, 1.5] },
-  'usc/AHN': { preset: 'stucco', material: 'siding', wall: '#E8DBB8', frame: '#F2EEE2', floor: 3.2, bay: 3.0, win: [1.1, 1.5] },
-  'usc/JEP': { preset: 'stucco', material: 'siding', wall: '#6E4C3D', trim: '#E9E2CF', frame: '#E9E2CF', floor: 3.2, bay: 3.0, win: [1.1, 1.4] },
+  'usc/CLH': { preset: 'stucco', material: 'siding', wall: '#D9C49C', trim: '#EFE6CC', frame: '#EFE8D2', floor: 3.2, groundHeight: 3.5, bay: 2.4, win: [1.1, 1.5], sill: 1.05, panes: [1, 2], lintel: 0.12, base: 0, cornice: 0.25, faces: [{ facing: 208, within: 20, region: [76.2, -281.8, 77.3, -280.7], band: 0.3, ground: 'tall', groundWin: [1.4, 1.75] }, { facing: 208, within: 20, band: 0.3 }, { facing: 298, within: 20, bay: 3.2 }, { facing: 118, within: 20, region: [86.2, -288.2, 87.2, -286.9], style: 'none' }] },
+  'usc/AHN': { preset: 'stucco', material: 'siding', wall: '#E8DBB8', trim: '#BFC3B0', frame: '#343A38', floor: 3.2, bay: 3.0, win: [1.1, 1.5], groundHeight: 2.95, sill: 1.4, panes: [1, 2], lintel: 0.1, faces: [{ facing: 207, within: 20, region: [120.4, -260, 125, -257], bay: 4.4, win: [0.8, 1.5], ground: 'tall', groundWin: [2.2, 1.25] }, { facing: 207, within: 20, region: [116, -262, 120.4, -259], bay: 4, win: [0.8, 1.5], ground: 'blank' }] },
+  'usc/JEP': { preset: 'stucco', material: 'siding', wall: '#6E4C3D', trim: '#6F6259', frame: '#E9E2CF', floor: 3.25, bay: 3.0, win: [1.2, 1.65], sill: 1.3, panes: [1, 2], cornice: 5.1, faces: [{ facing: 298, within: 20, bay: 2.1 }, { facing: 208, within: 20, region: [131, -258.5, 133, -256], bay: 2.0 }] },
   // University Religious Center: cream plaster with tall strips of glass
   'usc/URC': { preset: 'stucco', wall: '#E0D3BF', frame: '#5B6064', style: 'slot', floor: 3.6, bay: 4.4, win: [1.6, 3.1], sill: 0.3, cornice: 0.6 },
   // Kaufman Dance Center: red brick in a diamond pattern, cream stone, tall pointed windows
@@ -155,7 +163,7 @@ export const FACADES = {
   // Irani Hall: red brick with limestone panels, white-framed windows, glass stair bay
   'usc/RRI': { preset: 'revival', wall: '#A7523D', style: 'square', floor: 3.9, bay: 3.0, win: [1.5, 1.8], panes: [2, 2], base: 0.6, cornice: 0.7, lintel: 0 },
   // Marks Tennis Stadium: salmon brick wall with a concrete cap
-  'usc/MTS': { wall: '#C67C63', trim: '#C9C4B8', style: 'none', base: 0.2, cornice: 0.6 },
+  'usc/MTS': { wall: '#C67C63', trim: '#A8A291', style: 'none', base: 0.1, cornice: 1.6 },
   // Ginsburg Hall: orange brick with tall strips of glass and bronze fins
   'usc/GCS': { wall: '#C2694C', trim: '#E2DED5', frame: '#6B5A45', glass: '#46525C', style: 'slot', floor: 4.2, bay: 2.6, win: [1.1, 3.8], sill: 0.2, base: 0.4, cornice: 0.6, lintel: 0, groundHeight: 5.0, ground: 'storefront', groundTrim: true },
   // Olin Hall: red brick ends and long glass walls under a white fascia

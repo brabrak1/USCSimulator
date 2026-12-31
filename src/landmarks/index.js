@@ -26,6 +26,16 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildMcKayCenter } from './mckay-center.js';
+import { buildReligiousCenter } from './religious-center.js';
+import { buildCinemaScx } from './cinema-scx.js';
+import { buildRedstoneStages } from './redstone-stages.js';
+import { buildSchoenfeldHall } from './schoenfeld-hall.js';
+import { buildMusicComplex } from './music-complex.js';
+import { buildUniversityClub } from './university-club.js';
+import { buildRamoHall } from './ramo-hall.js';
+import { buildRaubenheimer } from './raubenheimer.js';
+import { buildScoringStage } from './scoring-stage.js';
 import { buildBingTheatre } from './bing-theatre.js';
 import { buildKaprielian } from './kaprielian.js';
 import { buildBoothFerris } from './booth-ferris.js';
@@ -122,6 +132,14 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/JMC': buildMcKayCenter,
+  'usc/URC': buildReligiousCenter,
+  'usc/AES': buildSchoenfeldHall,
+  'usc/TMC': buildMusicComplex,
+  'usc/KSH': buildUniversityClub,
+  'usc/RHM': buildRamoHall,
+  'usc/MUS': buildRaubenheimer,
+  'usc/JWS': buildScoringStage,
   'usc/BIT': buildBingTheatre,
   'usc/KAP': buildKaprielian,
   'usc/BMH': buildBoothFerris,
@@ -175,6 +193,9 @@ export const LANDMARK_BUILDINGS = {
   'usc/HOH': buildHoffman,
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
+  // After CINEMA_BUILDINGS, which also lists these
+  'usc/SCE': buildRedstoneStages,
+  'usc/SCX': buildCinemaScx,
   ...ATHLETICS_BUILDINGS,
   ...ROW_HOUSES,
   'usc/CLS': buildColiseum,
