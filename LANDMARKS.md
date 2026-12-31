@@ -29,6 +29,10 @@ never deployed); nothing from them is used as a texture.
 | Michelson Hall | `usc/MCB` | `src/landmarks/michelson.js` | Built from the architects' photographs; the west service side is a guess |
 | Iovine and Young Hall | `usc/IYH` | `src/landmarks/iovine-young.js` | Built; parts of the northeast side, the southwest side and most of the wing are guesses |
 | Musick Law Building | `usc/LAW` | `src/landmarks/law.js` | Built; entrance steps left out, top floor partly a guess |
+| McCarthy Way Structure | `usc/PSX` | `src/landmarks/mccarthy-structure.js` | Built; everything inside, the vehicle recesses' depth, the roof's low walls and west light poles, the northwest stair, the south face's west part, the east ground floor, the west storefronts, the awning's size and all doors' looks are guesses; parked cars, bleachers and street hedges left out |
+| Gwynn Wilson Student Union | `usc/STU` | `src/landmarks/student-union.js` | Built; the court's walls, the middle of the south wall's upper floors, the northwest pavilion's upper north face, the east steps and doors, the full wording over the portal, the chimneys' depth and flue tops and the roof stubs are guesses; the north areaway and the small structures in the court are left out |
+| Ethel Percy Andrus Gerontology Center | `usc/GER` | `src/landmarks/gerontology.js` | Built, with a walkable arcade, breezeway and court; the court's upper walls and rim, the ceilings over the walks, the back walls in unseen bays, door looks, the wells and the roof boxes' walls are guesses; the east steps, hedges and paving pattern are left out |
+| Stonier Hall | `usc/STO` | `src/landmarks/stonier.js` | Built; the north court, the north ends, most of the west wall, the tiled edge over the link, the link's windows and main door, the south court's window count, the downpipes' places and the stair's side walls are guesses; rooftop equipment, the carved lettering and the sunken basement door are left out |
 | Ronald Tutor Hall of Engineering | `usc/RTH` | `src/landmarks/tutor-hall.js` | Built; the porch's and arcade's piers, the north door recess, the east wall's windows, the stair glass turning the corner, the roof plant and all doors' looks are guesses; the porch's steps and planters are left out |
 | Steven and Kathryn Sample Hall | `usc/SKS` | `src/landmarks/sample-hall.js` | Built; the west wall, the corner beside the round tower, the east wall's upper windows, the lantern above 26 m, the tower's upper brick bands, the rooftop boxes' walls and all door sizes are guesses; the fig court is left out |
 | Robert Glen Rapp Engineering Research Building | `usc/RRB` | `src/landmarks/rapp-engineering.js` | Built; the south porch's roof and floor, the third window over the overhang, the blank walls below it, the north steps, the west terrace's depth, all doors' looks and the west lettering's wording are guesses; southeast fence and south walk's rails left out |
@@ -307,7 +311,7 @@ that file into `sample-hall.js`, and the glass bridge moved 9 m north.
   The seating steps and planter along the Student Union are solid.
 - Not modeled: balusters on the stair and terrace, the curved flare at the
   stair's foot, banners on the lamp posts, potted planters, the Student Union's
-  own steps and doors.
+  west terrace stair (its doors are in `student-union.js`).
 
 ### Fertitta Hall (`src/landmarks/fertitta.js`)
 
@@ -2904,6 +2908,26 @@ unused fallback.
   recess in the east wall is closed. The terrace cannot be reached.
 - **Trees and grass:** none in the footprint, the recesses, the porch or the arcade.
 
+## USC Village shops (`village-stores.js`, `village-markets.js`, `village-sign-art.js`)
+
+- **Signs.** Each shop has lettering over its door and a hanging sign on an
+  iron bracket, drawn after street photographs: same words, colors, shapes and
+  kind of lettering. They are painted by code in `village-sign-art.js`; no
+  photograph or logo file is used, and emblems with a figure in them
+  (Starbucks, Rock & Reilly's, Yoboseyo!) are simplified stand-ins. Signs marked
+  `guess` in `STORES` were hidden or unreadable in the photographs.
+- **Changing a tenant:** edit its line in `STORES` and its entry in `ART`.
+  Tenants are the Village directory's, winter 2026-27. Left out: FedEx Office and
+  Terra Mia Pizzeria (gone), the empty suites, and Big Way Hot Pot (due February 2027).
+- **Shopfronts** are gothic arches open to the ground. On the two blocks along
+  Hoover each short piece of wall between buttresses has one.
+- **Trader Joe's and Target** (`village-markets.js`) have clear fronts with lit
+  rooms behind. The shelves, checkouts and mural are made up. The rooms are to
+  look into only: the building's outline still blocks walking.
+- **Shared parts:** `layers.inside` (rooms with their own steady light, day and
+  night) and painted signs, `{ paint, art, size, corners }` in `layers.signs`,
+  which share one image (`createPaintedSignMesh` in `signs.js`).
+
 ## Fence round the campus (`campus-fence.js`)
 
 Black iron pickets between brick piers with pale caps, on a low curb
@@ -2920,6 +2944,150 @@ no collision, so everyone walks straight through it**, as the user asked.
   same fence only in places), heights (piers 2.1 m, pickets 1.8 m) and the 6 m
   between piers, by eye. Gates themselves are not modeled.
 - The pickets are drawn as one see-through sheet, so they cast no shadow.
+
+## Stonier Hall (`stonier.js`)
+
+Replaces the automatic facade of `usc/STO`, which stays as an unused fallback.
+
+- **Sources:** USC's footprint and entrance points; an aerial photograph
+  (`reference/building-photos/aerial-batch9-STO.png`); street photographs from
+  the east, southeast, southwest and west, and one narrow view from the north
+  (`reference/building-photos/usc-STO/`). The full spec is
+  `reference/building-specs/usc-STO.json`.
+- **Measured:** the H-shaped outline, 35.0 x 25.5 m on the campus grid, which the
+  aerial matches; the places of the main door and both north doors.
+- **Read off the photographs, about 0.5 m:** the eave (10.7 m), the tile crest
+  (12.2 m) and the deck (11.4 m); three window rows 3 m apart over a basement row;
+  the east wall's paired sashes, door and downpipes; the south fronts' stone base,
+  belt, corner blocks, bays and French windows; the frieze; the court's stair.
+- **Guesses:** nine evenly spaced window columns on the east wall (the real
+  spacing varies from 3.5 to 4.7 m), repeated on the west wall;
+  the tiled edge over the link and its brick back; the parapet and cap round the
+  north court, and the slope at the northeast corner; the eave's 0.35 m overhang;
+  two window columns on each side of the south court; the link's windows and the
+  main door's form; the downpipes' places; the corner blocks' sizes; the heights
+  of the stair's side walls and piers; all colors.
+- **Unseen sides:** the north court, the north ends except a strip at the
+  northwest corner, the west wall except its south end, the west wing's wall on
+  the south court, and most of the link's south wall (trees).
+- **Changed to fit:** the overall height is 12.2 m to the crest, against 11.4 m on
+  record. The eave's level underside is at 10.7 m and the tiles start on a 0.15 m
+  edge board above it. The ground is flat, so the grey base that grows to over
+  2 m toward the north on the real east wall is a 0.4 m plinth here.
+- **Walking:** both courts are open. The south court's stair (eight steps, 1.5 m)
+  can be climbed to the shut main door, with about 1 m clear on each side of it.
+  All doors are shut.
+- **Left out:** the lettering and sunken basement door on the east wing's south
+  base, rooftop equipment, railings, planters, the house number, and paler panels
+  that one photograph suggests round the south fronts' top windows.
+
+## Andrus Gerontology Center (`gerontology.js`)
+
+Replaces the automatic facade of `usc/GER`, Ethel Percy Andrus Gerontology Center.
+
+- **Sources:** USC's footprint, which draws every pier, and its entrance points;
+  LiDAR roof heights; five street photographs
+  (`reference/building-photos/usc-GER/`); an aerial photograph
+  (`reference/building-photos/aerial-batch9-GER.png`). The full spec is
+  `reference/building-specs/usc-GER.json`.
+- **Measured:** the 60.6 by 42.4 m block, the ground-floor rooms, the court, all
+  piers and so the arches' spacing and stepped sides, most doors' places; the
+  roofs (slab 12.1 m, main roof 12.4 m, roof box 13.4 m, penthouse 16.9 m).
+- **Read off the photographs:** the arches' height, the two-storey slot windows,
+  the wall top (11.75 m), the pale soffit, the glazing and doors on the north,
+  west and south, the lettering. The domes, wells and the court's brick rim come
+  from the aerial.
+- **Guesses, court and walks:** the court's upper walls repeat the outside's slots;
+  the rim is 0.35 m high; the breezeway has a flat ceiling; every walk's ceiling is
+  pale and 3.5 m up; the paving.
+- **Guesses, walls:** brick in the ground-floor bays no photograph shows; every
+  door's size and look; the soffit's incised rectangles, one to a slot; the
+  brick's color, by eye.
+- **Guesses, roof:** the wells' depth (1 m) and equipment, the penthouse's and roof
+  box's walls, the vent's place, the domes' shape.
+- **Unseen sides:** the inside of the court, the west half of the south face; the
+  upper west face is seen only at an angle.
+- **Adjusted:** the 0.65 m gaps behind the court's north and south piers are filled
+  with brick, so nobody gets stuck, and those arches are alcoves. The west doors in
+  the 7th and 8th bays stand up to 1.2 m from USC's points, as in the photograph.
+- **Left out:** the few steps on the east side, the hedges, the pattern in the
+  paving. The ground is flat and all doors are shut.
+- **Walking:** the arcade can be walked all the way round, and through the breezeway
+  into the court. The walk behind the court's west piers is 0.93 m wide.
+
+## Gwynn Wilson Student Union (`student-union.js`)
+
+Replaces the automatic facade of `usc/STU`. The old facade profile stays as an
+unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof planes; street
+  photographs (`reference/building-photos/usc-STU/`, `reference/tutor/`, the
+  dusk photo in `Additional Source Imagery/TCC images`); an aerial photograph
+  (`reference/building-photos/aerial-batch9-STU.png`). The full spec is
+  `reference/building-specs/usc-STU.json`.
+- **Measured:** the plan; the west doors' and the portal's places; the ring roof
+  (16.1 m at the walls, 18.76 m at the ridge, squared up so that it closes); the
+  court and its floor (5.9 m).
+- **Read off the photographs, about 0.4 m along the walls and 0.5 m in height:**
+  the stone fronts' bands, arches, columns and cornice; the windows; the west
+  doors; the two chimneys' places; the annex with the bank machines.
+- **Guesses, walls:** the court's walls (plain brick, windows about 3 m apart);
+  the middle of the south wall's upper floors, and
+  the places of the windows above its louvre; the northwest pavilion's upper
+  north face, mirrored from the northeast one; two east bays placed by symmetry.
+- **Guesses, details:** the east steps (five risers to 0.8 m) and the portal's
+  doors; the full wording GWYNN WILSON STUDENT UNION, of which a photograph shows
+  only "NN WILSON"; the chimneys' depth and flue tops; the roof stubs; door
+  leaves, panes and brackets; all colors.
+- **Patterns:** the lattice, the carved blocks and the corner animals are
+  original and simplified.
+- **Adjusted:** the southeast pavilion's ground windows are up to 0.23 m higher
+  and its upper windows 2.75 m apart; the upper arches' rings are 0.6 and 0.42 m
+  deep; the attic windows are 0.68 m tall; the portal's recess is straight, 2.7 m
+  wide, where the footprint widens to 3.4 m at the front.
+- **Left out:** the areaway and rail on the north; a pale box and small red roof
+  in the court; bank logos. The Tutor plaza's seating tiers and hedge stay as
+  they were, so the west doors show only above them; the real terrace is about
+  1.7 m high, with a stair to the arched door.
+- **Brick:** `parksideBrick`, by eye.
+- **Walking:** closed at the walls. The east steps and portal recess can be
+  walked up to the shut doors. The annex is solid. The chimneys block only
+  overhead.
+
+## McCarthy Way Structure (`mccarthy-structure.js`)
+
+Replaces the automatic facade of `usc/PSX`. The facade profile stays as an
+unused fallback.
+
+- **Sources:** USC's footprint and entrance points; LiDAR roof heights; ten
+  street photographs (`reference/building-photos/usc-PSX/`); an aerial
+  photograph (`reference/building-photos/aerial-batch9-PSX.png`). The full spec
+  is `reference/building-specs/usc-PSX.json`.
+- **Measured:** the outline, 92.9 x 77.6 m on the campus grid, with its corner
+  notches, stair fins and proud brick bays; the roof deck (8.55 m); the ramps'
+  low ends (5.75 m); the doors' places.
+- **Read off the photographs, about 0.2-0.3 m:** two brick bands per deck with a
+  slot between them; columns every 2.55 m and joints every 5.09 m on the long
+  faces; the white panels; one missing band panel on the north; three vehicle
+  openings, 2.35 m high; the signs; the climbing plants; the stairs' layout. The
+  stair towers' top (11.7 m) comes from perspective; OpenStreetMap says 12.4 m.
+- **Guesses, inside:** the 8 m deep open aisle on every level, its beams, inner
+  columns and grey back wall; the vehicle recesses' 5 m depth.
+- **Guesses, roof:** the low walls' height (0.9 m), the space under the deck at
+  the ramps' low ends, the parking stripes, the lamps' arms and the west poles.
+- **Guesses, the rest:** the bands' thickness; the northwest stair, copied from
+  the others, and all exact steps; the south face's west part; the east ground
+  floor behind the bleachers; the west storefronts; the white panels at E 258.3
+  and 299.1; the awning's height and depth; every door's look; all colors.
+- **Changed to fit:** the wall behind each stair runs out to the fin's outer
+  side. The awning meets the wall at 3.5 m, on brick. The southern roof piers and
+  poles share one place, N 112.2.
+- **Left out:** parked cars, the bleachers and stadium fence, the gate beside the
+  southwest corner, hedges along the street, pipes, and a possible fourth
+  vehicle opening at the south face's west end.
+- **Walking:** the three vehicle recesses are open; what is above them blocks
+  only from 2.35 m up. The outer part of each corner notch is open ground. The
+  stairs are gated, and the decks cannot be reached.
 
 ## Sculptures east of Iovine and Young Hall (`garden-sculptures.js`)
 

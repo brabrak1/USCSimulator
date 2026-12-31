@@ -26,7 +26,7 @@ const SEATS = { front: 669.6, back: 662.4, y0: 1.1, y1: 5.6, rows: 14 };
 const CANOPY = { y: 9.2, front: 663.8, back: 655.6 };
 const PRESS = { x0: 656.6, x1: 661.6, z0: -100, z1: -60, y1: 12.6 };
 const END = { x0: 669.6, x1: 738.1, z0: -38.6, z1: -29.2, top: 4.4 }; // USC's short wing: the deck building
-const FIELD = { x: 705.4, z: -95.4, length: 105, width: 68 }; // soccer, within the space between the stands and the deck building
+export const RAWLINSON_FIELD = { x: 705.4, z: -95.4, length: 105, width: 68 }; // soccer, within the space between the stands and the deck building
 const BOARD = { x0: 726.5, x1: 739.5, z: -152.5, y0: 2.6, y1: 9.8 };
 const ARCH = { x0: 662.1, x1: 666.2, z0: -128.1, z1: -121.8 }; // USC's small piece by the grandstand's west end
 
@@ -133,7 +133,7 @@ export function buildRawlinson({ layers, index }) {
   collision.push(solid(ring(x0 - 0.5, x1 + 0.5, A.z0 - 0.3, A.z1 + 0.3), 5.4, 8.2)); // over the arch (its crown; the gates below are shut)
 
   // ---------- the field ----------
-  const F = FIELD, y = 0.04, line = 0.12, hl = F.length / 2, hw = F.width / 2;
+  const F = RAWLINSON_FIELD, y = 0.04, line = 0.12, hl = F.length / 2, hw = F.width / 2;
   const strip = (xa, xb, za, zb) => b.flat('white', rectangle(xa, xb, za, zb), y);
   strip(F.x - hw, F.x + hw, F.z - hl, F.z - hl + line); strip(F.x - hw, F.x + hw, F.z + hl - line, F.z + hl);
   strip(F.x - hw, F.x - hw + line, F.z - hl, F.z + hl); strip(F.x + hw - line, F.x + hw, F.z - hl, F.z + hl);

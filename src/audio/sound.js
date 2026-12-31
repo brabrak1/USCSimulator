@@ -1,26 +1,24 @@
-// The sounds of the campus: a soft breeze for as long as you explore, and footsteps (yours, the students' and
-// other players') on grass or paving, with a thud on landing from a jump or a fall. Brought over from Destroy UCLA.
-// The files in public/sounds are made from code by that project's scripts/game-sounds.py, except welcome-song.m4a:
+// The sounds of the campus: footsteps (yours, the students' and other players') that change with the ground, with a
+// thud on landing from a jump or a fall. The way they play was brought over from Destroy UCLA.
+// The files in public/sounds are made from code by scripts/make-step-sounds.py, except welcome-song.m4a:
 // a recording (credits.js), looped on the opening screen until Explore campus is pressed.
 import { createMotors } from './motors.js'; // the scooter's whirr and the drone's hum
 
-const COUNT = { 'step-grass': 5, 'step-path': 5, land: 2 }; // takes of each: soft thumps (scripts/make-step-sounds.py)
+const COUNT = { 'step-concrete': 5, 'step-brick': 5, 'step-asphalt': 5, 'step-dirt': 5, 'step-leaves': 5, 'step-grass': 5, land: 2 }; // takes of each: soft little pats (scripts/make-step-sounds.py)
 // gain; near: meters within which it is at full level
 const MIX = { step: { gain: 0.3, near: 3 }, land: { gain: 0.4, near: 5 } };
-const AIR = 0.15; // the breeze's level: well under the footsteps
 const SONG = 0.5; // the welcome song's level
-const PAD = 1; // seconds of the breeze repeated at each end of its file, so the loop's join is never at the edge
 const VOICES = 26; // most footsteps heard at once
 const EAR = 1.6; // meters from the feet to the ears
 
-// surface({ x, y, z }) => 'grass' | 'path': what is underfoot there
+// surface({ x, y, z }) => 'grass', 'concrete'...: what is underfoot there (ground-material.js)
 const MUTE_KEY = 'uscsim.muted.v1'; // the choice is kept in this browser
 function savedMute() { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } }
 
 export function createSound({ surface }) {
   const buffers = new Map(), last = new Map(), feet = new WeakMap(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
   let motors = null; // made once the audio runs
-  let ctx = null, out = null, master = null, air = null, on = false, muted = savedMute(), voices = 0, steps = 0;
+  let ctx = null, out = null, master = null, on = false, muted = savedMute(), voices = 0, steps = 0;
   let song = null, songOn = true, songOver = false, songStop = 0; // { element, url, amp }
 
   // Files are fetched and decoded right away; the audio itself starts with the first click or key, as browsers ask
@@ -33,7 +31,6 @@ export function createSound({ surface }) {
     } catch (error) { console.warn(`No sound ${name}: ${error.message}`); } // the game plays on without it
   }
   if (decoder) {
-    load('air-quad');
     loadSong();
     for (const [name, takes] of Object.entries(COUNT)) for (let i = 1; i <= takes; i++) load(`${name}-${i}`);
     for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, wake, true);
@@ -129,34 +126,13 @@ export function createSound({ surface }) {
     source.onended = () => { voices--; pan.disconnect(); };
   }
 
-  function breathe() {
-    const buffer = !air && buffers.get('air-quad');
-    if (!buffer) return;
-    const amp = new GainNode(ctx, { gain: 0 });
-    const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: PAD, loopEnd: buffer.duration - PAD });
-    source.connect(amp).connect(out);
-    source.start(0, PAD + Math.random() * (buffer.duration - 2 * PAD));
-    source.onended = () => amp.disconnect();
-    amp.gain.setTargetAtTime(AIR, ctx.currentTime, 0.9);
-    air = { source, amp };
-  }
-  function hush() {
-    if (!air) return;
-    const t = ctx.currentTime;
-    air.amp.gain.cancelScheduledValues(t);
-    air.amp.gain.setTargetAtTime(0, t, 0.15);
-    air.source.stop(t + 1);
-    air = null;
-  }
-
   return {
     // Every frame. playing: the campus is on screen and running; at: the listener's feet (or the drone); yaw: which way they look
     update(playing, at, yaw) {
       on = playing;
-      if (!on) { hush(); motors?.quiet(); return; }
+      if (!on) { motors?.quiet(); return; }
       motors?.sweep();
       ear.x = at.x; ear.y = at.y + EAR; ear.z = at.z; ear.yaw = yaw;
-      if (ctx?.state === 'running') breathe();
     },
     // One body's feet, every frame it is on foot: a step each time a foot comes down in its stride, a thud on landing.
     // body: { x, y, z } and (in `motion`, or the same object) { moved, grounded, vy }; phase: its animator's (one turn = two steps)
@@ -166,7 +142,10 @@ export function createSound({ surface }) {
       if (!f) feet.set(body, f = { n, fall: 0 });
       if (!motion.grounded) f.fall = Math.max(0, -motion.vy);
       else if (f.fall) {
-        if (f.fall > 3) play('land', MIX.land, body, Math.min(1.6, f.fall / 8), vary(0.05));
+        if (f.fall > 3) {
+          play('land', MIX.land, body, Math.min(1.6, f.fall / 8), vary(0.05));
+          play(`step-${surface(body)}`, MIX.step, body, 1, vary(0.08)); // and what it lands on
+        }
         f.fall = 0;
       } else if (n !== f.n && motion.moved) {
         steps++;
@@ -182,6 +161,7 @@ export function createSound({ surface }) {
     },
     // This body is not on foot (riding, flying): whatever its feet were doing is forgotten
     lift(body) { feet.delete(body); },
+    surface, // what is underfoot at { x, y, z } (ground-material.js)
     playSong, // the welcome song: false fades it out, true brings it back
     endSong, // the player is on campus: it is let go for good
     // All sound off or on (the opening screen, and the Settings part of the help panel: ui/hud.js)
@@ -196,7 +176,7 @@ export function createSound({ surface }) {
       master.gain.linearRampToValueAtTime(yes ? 0 : 1, t + 0.05); // a quick fade, no click
     },
     // For checks
-    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, air: !!air, song: !!song && !song.element.paused, voices, steps, motors: motors?.state ?? [] }; },
+    get state() { return { muted, context: ctx?.state ?? 'none', loaded: buffers.size, song: !!song && !song.element.paused, voices, steps, motors: motors?.state ?? [] }; },
     get context() { return ctx; },
     get out() { return master; },
   };

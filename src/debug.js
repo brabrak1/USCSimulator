@@ -15,7 +15,7 @@ export function createDebug(app) {
     get students() { return app.students; }, // the campus students (src/npc/): __debug.students.info()
     clock: app.clock, dayNight: app.dayNight, surroundings: app.surroundings, // campus time, the light, the corner map and place names
     get talk() { return app.campusStudents; }, // asking students where they are going: __debug.talk.ask(), .conversation, .speech
-    sound: app.sound, // the breeze and footsteps (src/audio/sound.js): __debug.sound.state
+    sound: app.sound, // footsteps and motors (src/audio/sound.js): __debug.sound.state
     minigames: app.minigames, // src/minigames/: __debug.minigames.bowling.streak, .band.show
     scooter: app.scooter, summonScooter: app.summonScooter, get exploredFor() { return app.exploredFor; }, // the electric scooter (src/scooter/): __debug.scooter.ride.speed, .ui.panelText
     // Drone mode (src/drone/): __debug.drone.phase, .altitude, .ui.panelText; enterDrone(), landDrone()

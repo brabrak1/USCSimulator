@@ -244,6 +244,7 @@ export const SUN = {
 // settings; ?look=cinematic picks one for this visit only.
 export const LOOK = {
   standard: 'golden', // what a new player sees; 'cinematic' and 'sunset' look richer and cost more to draw
+  welcome: 'sunset', // the opening screen's look, whatever the player has chosen for the game
   sunRadius: 1.6, // degrees: the sun's disc in the sky (six times the real one, so it reads)
   hazeReach: 260, // meters over which the sun's haze thickens
   moon: 1.7, nightFill: 0.78, // night: stronger moonlight over less fill, never too dark to read
