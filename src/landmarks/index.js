@@ -26,6 +26,9 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildBookstore } from './bookstore.js';
+import { buildHedcoNeurosciences } from './hedco-neurosciences.js';
+import { buildOlinHall } from './olin-hall.js';
 import { buildPardeeTower } from './pardee-tower.js';
 import { buildStablerHall } from './stabler-hall.js';
 import { buildNeely } from './neely.js';
@@ -103,6 +106,9 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/BKS': buildBookstore,
+  'usc/HNB': buildHedcoNeurosciences,
+  'usc/OHE': buildOlinHall,
   'usc/PTD': buildPardeeTower,
   'usc/LJS': buildStablerHall,
   'usc/PCE': buildNeely,
@@ -145,8 +151,10 @@ export const LANDMARK_BUILDINGS = {
 
 // Records that a hand-built landmark draws itself, though they are not its
 // parts: OpenStreetMap's BMO Stadium grandstands, which repeat the stadium's
-// own outline (bmo.js builds the stands)
-export const LANDMARK_ABSORBED = new Set(['relation/9106167']);
+// own outline (bmo.js builds the stands), and "Mail Stop and Card Services",
+// which is only entrance canopies on the McCarthy Way Structure's west face
+// (mccarthy-structure.js draws them)
+export const LANDMARK_ABSORBED = new Set(['relation/9106167', 'way/540931883']);
 // Hand-built landmarks whose towers are still drawn from their own records,
 // untouched (the Medicine Crow Center's 51 m tower)
 export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);

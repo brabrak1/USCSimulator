@@ -159,7 +159,7 @@ export const FACADES = {
   // Dornsife Neuroscience Imaging: brown-red brick with a cream band, grouped windows
   'usc/DNI': { preset: 'midBrick', wall: '#9E553E', trim: '#E2D8C2', frame: '#EEEAE0', style: 'square', floor: 4.0, bay: 3.0, win: [2.5, 1.5], panes: [3, 1], band: 0.6, cornice: 0.5 },
   // Biegler Hall: red brick bays between white concrete piers, steel windows
-  'usc/BHE': { preset: 'midBrick', wall: '#9C4F3B', trim: '#EAE7DF', frame: '#EAE7DF', style: 'square', floor: 3.6, bay: 3.8, win: [3.0, 1.7], panes: [4, 2], band: 0.4, base: 0.6, cornice: 0.6 },
+  'usc/BHE': { preset: 'midBrick', wall: '#9C4F3B', trim: '#EAE7DF', frame: '#5E5F60', style: 'square', floor: 3.8, bay: 4.5, win: [3.3, 1.5], sill: 0.7, panes: [4, 2], groundHeight: 2.4, ground: 'tall', groundWin: [3.3, 1.2], groundTrim: true, band: 0, lintel: 0.25, base: 0.6, cornice: 0.6, faces: [{ region: [-301.7, -13.1, -300.7, -12.2], style: 'none', material: 'stucco', wall: '#EAE7DF' }] },
   // Vivian Hall: red brick with a tower of window bands
   'usc/VHE': { preset: 'midBrick', wall: '#A85640', floor: 3.8, bay: 3.2, win: [3.2, 1.6], panes: [2, 1], groundHeight: 4.5, ground: 'blank' },
   // Hedco Petroleum and Chemical Engineering: red brick piers, white louvered window bands
@@ -205,9 +205,9 @@ export const FACADES = {
   'usc/EEB': { preset: 'midBrick', wall: '#A5543F', floor: 3.9, bay: 3.6, win: [2.6, 1.8], panes: [2, 1] },
   // Tutor Hall of Engineering: red brick with cream stone piers banded in brick
   'usc/RTH': { preset: 'revival', wall: '#9A5544', style: 'square', floor: 4.0, bay: 3.0, win: [1.6, 2.4], panes: [1, 2], groundHeight: 5.0, ground: 'storefront', groundTrim: true, material: 'brick', cornice: 0.8 },
-  // Technical Theatre Laboratory and Scene Dock: windowless tan plaster
-  'usc/TTL': { preset: 'stucco', wall: '#D9C3A4', style: 'none' },
-  'usc/SCD': { preset: 'stucco', wall: '#E2D8C6', style: 'none' },
+  // Technical Theatre Laboratory and Scene Dock: windowless tan plaster; Scene Dock's roll-up door is painted on its north end
+  'usc/TTL': { preset: 'stucco', wall: '#D9C3A4', trim: '#CFC5B6', style: 'none', base: 0.15, faces: [{ facing: 118, within: 20, groundHeight: 4.9, floor: 10, band: 0.04 }] },
+  'usc/SCD': { preset: 'stucco', wall: '#D9C3A4', trim: '#CDB694', style: 'none', base: 0, cornice: 0.15, faces: [{ facing: 29, within: 20, ground: 'tall', groundHeight: 4, groundBay: 9, groundWin: [3.6, 3.1], sill: 0, panes: [1, 9], frame: '#B9B9B4', glass: '#D2D2CE' }] },
   // --- Parkside, south and east residence halls, Galen ---
   // Parkside Apartments: white concrete frame with long window bands, brick end walls
   'usc/PKS': { preset: 'concrete', wall: '#E8E6E0', trim: '#EDEBE6', frame: '#5C6166', style: 'ribbon', floor: 3.0, bay: 3.2, win: [3.2, 1.5], sill: 0.9, panes: [3, 1], band: 0.35, faces: [{ facing: 0, within: 30, material: 'brick', wall: '#B4664B', style: 'none' }] },
@@ -226,7 +226,13 @@ export const FACADES = {
   // Harris Residence Hall: red brick and cream window bands, three floors
   'usc/HRH': { preset: 'midBrick', wall: '#A85840', trim: '#E2D9C6', frame: '#E9E5DC', style: 'square', floor: 3.2, bay: 3.4, win: [2.6, 1.4], panes: [3, 1], band: 0.3 },
   // College and University residence halls: red brick piers, cream spandrels, steel windows
-  'usc/COL': { preset: 'midBrick', wall: '#AE6046', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.2, bay: 4.0, win: [2.6, 1.4], panes: [3, 1], band: 0.7 },
+  'usc/COL': { preset: 'midBrick', wall: '#B87C60', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.0, bay: 3.6, win: [2.6, 1.75], sill: 1.05, panes: [3, 1], band: 0.7, cornice: 0.2, faces: [
+    { region: [403.9, -11.0, 404.9, -9.9], style: 'none' }, // blank brick east end
+    { region: [409.1, -15.1, 410.1, -14.0], material: 'concrete', wall: '#A79C8E', style: 'none', band: 0.3 }, // paneled stair tower, glazed on both sides
+    { region: [406.4, -12.7, 407.3, -11.7], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 },
+    { region: [409.5, -18.7, 410.5, -17.7], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 },
+    { region: [397.1, -29.8, 398.1, -28.8], style: 'none' },
+  ] },
   'usc/URH': { preset: 'midBrick', wall: '#A85B42', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.2, bay: 4.0, win: [2.6, 1.4], panes: [3, 1], band: 0.7 },
   // Davidson Conference Center: tan brick, tall glass slots, white roof overhang
   'usc/DCC': { wall: '#C38E70', trim: '#EAE5D9', frame: '#4A4A4A', style: 'slot', floor: 4.2, bay: 4.0, win: [1.0, 3.8], sill: 0.2, base: 0.3, cornice: 0.8, lintel: 0, recess: 0.8 },
