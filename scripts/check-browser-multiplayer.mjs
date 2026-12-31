@@ -167,7 +167,7 @@ check('2. three players, three different appearances', new Set([a, b, c].map((p)
 
 // ---------- 10: a menu does not pause the shared clock ----------
 await A.D(() => window.__debug.campus && document.querySelector('.hud-help') && window.__debug.clock && window.__debug.walkControls && window.__debug.drone && (window.__help = true));
-await A.page.keyboard.press('KeyH');
+await A.page.keyboard.press('Escape');
 await wait(200);
 const t0 = await A.D(() => ({ s: window.__debug.clock.seconds, open: !document.querySelector('.hud-help').hidden }));
 await wait(2000);
@@ -176,7 +176,7 @@ const clocks = await Promise.all([A, B, C].map((p) => p.D(() => ({ s: window.__d
 const at = clocks[0].at, aligned = clocks.map((k) => k.s + ((at - k.at) / 1000) * 8);
 check('10. with Alice\'s help menu open, the campus clock keeps running', t0.open && t1 - t0.s > 14 && t1 - t0.s < 18, `${(t1 - t0.s).toFixed(1)} campus s in 2 real s`);
 check('10. ...and all three browsers show the same campus time (within 2 campus seconds)', Math.max(...aligned) - Math.min(...aligned) < 2, aligned.map((s) => s.toFixed(1)).join(' '));
-await A.page.keyboard.press('KeyH');
+await A.page.keyboard.press('Escape');
 
 // ---------- 4: reloading keeps identity and appearance, without a duplicate ----------
 const bBefore = await me(B);

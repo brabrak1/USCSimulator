@@ -3,7 +3,9 @@
 import { createMover } from '../src/player/mover.js';
 import { createWalkSurfaces } from '../src/player/walk-surfaces.js';
 import { createCollision } from '../src/controls/collision.js';
-import { PLAYER } from '../src/config.js';
+import { createFollowCamera, CAMERA_DISTANCE } from '../src/controls/follow-camera.js';
+import { PLAYER, EYE_HEIGHT } from '../src/config.js';
+import { PerspectiveCamera } from 'three';
 
 const rect = (x0, x1, z0, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
 // A test yard: a wall at x = 10; a stair climbing +x from x = 20 to 24 up to a
@@ -112,6 +114,33 @@ const run = (m, seconds, intent, each) => { for (let t = 0; t < seconds; t += DT
   check('no tunnelling in a long frame', m.state.x < 10);
   const f = start(27, 0); f.step(DT, { jump: true }); for (let i = 0; i < 10; i++) f.step(0.25, {});
   check('no falling through a landing', f.state.y === 1.8 && f.state.grounded, `y ${f.state.y}`);
+}
+{ // scrolling the camera: nearer, into first person, back out, and where a wall already holds it close
+  const rig = (x, z = 0, bare = true) => {
+    const camera = new PerspectiveCamera(), follow = createFollowCamera(camera), view = { yaw: 0, pitch: 0.14, firstPerson: false };
+    const feet = { x, y: 0, z }, run = (seconds) => { for (let t = 0; t < seconds; t += DT) follow.update(DT, feet, view, bare ? {} : world); };
+    const scroll = (factor, times = 1) => { for (let i = 0; i < times; i++) view.firstPerson = follow.zoomBy(factor, view.firstPerson); run(1.5); };
+    follow.reset(0); run(0.5);
+    return { camera, follow, view, scroll, run };
+  };
+  const near = (a, b) => Math.abs(a - b) < 0.05, IN = 0.75, OUT = 1.35;
+  const r = rig(0);
+  check('zoom: untouched, the camera stays its usual distance back', near(r.follow.distance, CAMERA_DISTANCE), `${r.follow.distance}`);
+  r.scroll(IN, 2);
+  check('zoom: scrolling in brings it closer, still third person', !r.view.firstPerson && near(r.follow.distance, CAMERA_DISTANCE * IN * IN), `${r.follow.distance}`);
+  r.scroll(IN, 5);
+  check('zoom: all the way in is first person, at the eyes', r.view.firstPerson && near(r.camera.position.y, EYE_HEIGHT) && near(r.camera.position.z, 0), `${r.camera.position.toArray()}`);
+  r.scroll(1.05);
+  check('zoom: a slight touch does not leave first person', r.view.firstPerson);
+  r.scroll(OUT, 2);
+  check('zoom: scrolling out leaves it, just behind the character', !r.view.firstPerson && r.follow.distance > 1 && r.follow.distance < 2, `${r.follow.distance}`);
+  r.scroll(OUT, 40);
+  check('zoom: scrolling out stops at three times the usual distance', near(r.follow.distance, CAMERA_DISTANCE * 3), `${r.follow.distance}`);
+  // Back against the wall (x 10..10.5), looking away from it (toward -x): the wall holds the camera close
+  const w = rig(9.2, 0, false); w.view.yaw = Math.PI / 2; w.run(1);
+  const held = w.follow.distance;
+  w.scroll(IN, 1);
+  check('zoom: held close by a wall, the first scroll in counts', held < 1.2 && w.view.firstPerson, `${held}`);
 }
 console.log(failed ? `${failed} of ${count} movement checks FAILED` : `${count} movement checks passed`);
 process.exit(failed ? 1 : 0);

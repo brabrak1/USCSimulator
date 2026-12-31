@@ -14,9 +14,10 @@ const HELP_HTML = `
       <p><b>W A S D / arrows</b> move</p>
       <p><b>Shift</b> sprint</p>
       <p><b>Space</b> jump</p>
+      <p><b>Scroll</b> zoom, all the way in: first person</p>
       <p><b>V</b> third / first person</p>
       <p><b>E</b> ask a student where they're going</p>
-      <p><b>Esc</b> release pointer (click to look again)</p>
+      <p><b>Esc</b> help and settings (frees the pointer)</p>
     </div>
     <div>
       <h2>Drone</h2>
@@ -25,6 +26,7 @@ const HELP_HTML = `
       <p><b>E / Q</b> up / down</p>
       <p><b>Shift</b> fly faster</p>
       <p><b>Mouse</b> look around (click first)</p>
+      <p><b>Scroll</b> zoom, all the way in: first person</p>
       <p><b>V</b> third / first person</p>
       <p><b>B</b> land and summon the scooter</p>
     </div>
@@ -39,15 +41,16 @@ const HELP_HTML = `
     </div>
   </div>
   <p class="both"><b>Minigames</b> &nbsp; Ride the scooter into students to start a streak &nbsp;·&nbsp; <b>E</b> by the band on Hahn Plaza to play &nbsp;·&nbsp; <b>E</b> at the arcade cabinet by Tommy Trojan to guard him &nbsp;·&nbsp; <b>E</b> at Traveler’s statue on Hahn Plaza to ride him (<b>Shift</b> gallop, <b>Space</b> jump, <b>E</b> let him go) &nbsp;·&nbsp; Five students in one streak and DPS gives chase</p>
-  <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>H</b> this help</p>
+  <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>Esc</b> help and settings</p>
   <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
-  <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around; the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>
+  <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around, pinch there to zoom (all the way in for first person); the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>
   <div class="settings">
     <h2>Settings</h2>
     <button type="button" class="sound-switch" role="switch" aria-checked="true"><span>Sound</span><i></i><b>On</b></button>
     <div class="look-choice" role="radiogroup" aria-label="Lighting"><span>Lighting</span>${LOOKS.map((look) => `<button type="button" role="radio" aria-checked="false" data-look="${look.id}"><b>${look.name}</b><small>${look.note}</small></button>`).join('')}</div>
   </div>
-  <p class="dismiss">Click anywhere else or press H to close</p>
+  <button type="button" class="open-pamphlet">Open the orientation pamphlet</button>
+  <p class="dismiss">Click anywhere else or press Esc to close</p>
 `;
 
 // The hint line's keys as keycaps: 'W A S D', 'E / Q', 'Space', 'Tab', 'H' (a key only where it stands alone)
@@ -116,6 +119,8 @@ const CSS = `
   .hud-help .look-choice button[aria-checked="true"] { background: ${CARDINAL}; border-color: ${GOLD}; }
   .hud-help .look-choice button[aria-checked="true"] small { opacity: .9; }
   .hud-help .look-choice button:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
+  .hud-help .open-pamphlet { margin-top: 8px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  .hud-help .open-pamphlet:hover { background: rgba(255,255,255,.1); } .hud-help .open-pamphlet:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
   .hud-help .touch-note { display: none; }
   body.touch-device .hud-help .touch-note { display: block; }
   body.touch-device .hud-help .panel { max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; max-width: calc(100vw - 24px); }
@@ -123,7 +128,7 @@ const CSS = `
   [hidden] { display: none !important; }
 `;
 
-export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () => {}, onLook = () => {} }) {
+export function createHud({ onToggleMode, onPamphlet = () => {}, onHelpChange = () => {}, onSound = () => {}, onLook = () => {} }) {
   installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -180,7 +185,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () 
   stack.appendChild(hint);
   root.appendChild(stack);
 
-  // Help overlay: shown on load and on H
+  // Help overlay: shown on Esc
   const help = document.createElement('div');
   help.className = 'hud-help';
   help.innerHTML = `<div class="panel">${HELP_HTML}</div>`;
@@ -190,6 +195,8 @@ export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () 
     onHelpChange(open);
   };
   help.addEventListener('click', () => setHelp(false));
+  help.querySelector('.open-pamphlet').addEventListener('click', (event) => { event.stopPropagation(); setHelp(false); onPamphlet(); });
+  let covered = false; // the orientation pamphlet is open: the game holds still as it does for help
   // Settings, in the help panel: sound on or off (a click here does not close the panel)
   const soundSwitch = help.querySelector('.sound-switch');
   const setSound = (yes) => {
@@ -250,6 +257,7 @@ export function createHud({ onToggleMode, onHelpChange = () => {}, onSound = () 
     setLook, // which Lighting choice is marked
     toggleHelp() { setHelp(help.hidden); },
     hideHelp() { setHelp(false); },
-    get helpOpen() { return !help.hidden; },
+    get helpOpen() { return !help.hidden || covered; }, // (or the pamphlet)
+    setCovered(yes) { if (covered !== yes) { covered = yes; onHelpChange(yes); } },
   };
 }

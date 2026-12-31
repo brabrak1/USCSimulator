@@ -72,7 +72,7 @@ const overlayShown = (p) => p.D(() => { const t = document.querySelector('.touch
   const hold = async (keys, ms) => { for (const k of keys) await page.keyboard.down(k); await wait(ms); for (const k of [...keys].reverse()) await page.keyboard.up(k); };
   await begin(P);
   check('desktop: no touch overlay', !(await overlayShown(P)) && !(await D(() => document.body.classList.contains('touch-ui'))));
-  check('desktop: the hint is the keyboard one', (await hint(P)) === 'Click to look aroundWASD to moveSpace to jumpTab for the droneH for help', await hint(P));
+  check('desktop: the hint is the keyboard one', (await hint(P)) === 'Click to look aroundWASD to moveSpace to jumpTab for the droneEsc for help', await hint(P));
   let a = await where(P); await hold(['KeyW'], 1000); await wait(150); let b = await where(P);
   check('desktop: W walks (3 m/s)', near(flat(a, b), 3, 0.4), fmt(flat(a, b)));
   a = await where(P); await hold(['ShiftLeft', 'KeyW'], 1000); await wait(150); b = await where(P);
@@ -97,15 +97,26 @@ const overlayShown = (p) => p.D(() => { const t = document.querySelector('.touch
   await page.keyboard.down('KeyW'); await wait(300); await page.keyboard.press('Escape'); await wait(200);
   a = await where(P); await wait(500); b = await where(P); await page.keyboard.up('KeyW');
   check('desktop: Esc releases the pointer and lets go of keys still held', flat(a, b) < 0.05 && !(await D(() => document.pointerLockElement)), fmt(flat(a, b)));
+  const helpUp = () => D(() => !document.querySelector('.hud-help').hidden);
+  check('desktop: ...and opens help and settings', await helpUp());
+  await page.keyboard.press('Escape'); await wait(150);
+  check('desktop: Esc again closes them', !(await helpUp()));
+  // A real browser keeps the Esc that frees the pointer to itself: the page only learns that the pointer was let go
+  await page.mouse.click(550, 350); await wait(200);
+  await D(() => document.exitPointerLock()); await wait(300);
+  check('desktop: Esc with the pointer captured (no key press sent) opens help too', await helpUp());
+  await page.keyboard.press('Escape'); await wait(150);
+  await page.keyboard.press('KeyH'); await wait(150);
+  check('desktop: H no longer opens help', !(await helpUp()));
   const fp = await D(() => window.__debug.walkControls.firstPerson);
   await page.keyboard.press('KeyV'); await wait(100);
   check('desktop: V switches the camera', (await D(() => window.__debug.walkControls.firstPerson)) !== fp);
   await page.keyboard.press('KeyV'); await wait(100);
-  await page.keyboard.press('KeyH'); await wait(150);
+  await page.keyboard.press('Escape'); await wait(150);
   a = await where(P); await hold(['KeyW'], 500); b = await where(P);
-  check('desktop: H opens help, and nothing moves under it', (await D(() => !document.querySelector('.hud-help').hidden)) && flat(a, b) < 0.01);
-  await page.keyboard.press('KeyH'); await wait(150);
-  check('desktop: H closes help', await D(() => document.querySelector('.hud-help').hidden));
+  check('desktop: Esc opens help, and nothing moves under it', (await D(() => !document.querySelector('.hud-help').hidden)) && flat(a, b) < 0.01);
+  await page.keyboard.press('Escape'); await wait(150);
+  check('desktop: Esc closes help', await D(() => document.querySelector('.hud-help').hidden));
   const mm = () => D(() => ({ hidden: window.__debug.surroundings.minimap.hidden, large: window.__debug.surroundings.minimap.large }));
   const m0 = await mm(); await page.keyboard.press('KeyM'); await wait(100); const m1 = await mm(); await page.keyboard.press('KeyM');
   await page.keyboard.press('KeyN'); await wait(100); const m2 = await mm(); await page.keyboard.press('KeyN'); await wait(100);
@@ -114,7 +125,7 @@ const overlayShown = (p) => p.D(() => { const t = document.querySelector('.touch
   await D(() => { const s = window.__debug.scooter.ride.state; window.__debug.walkControls.mover.teleport(s.x - 0.5, s.z); }); await wait(300);
   await page.keyboard.press('KeyE'); await wait(300);
   check('desktop: B summons the scooter, E gets on', (await D(() => window.__debug.scooter.placed && window.__debug.walkControls.riding)));
-  check('desktop: the riding hint', (await hint(P)) === 'Click to look aroundW / S speed and brakeA / D steerH for help', await hint(P));
+  check('desktop: the riding hint', (await hint(P)) === 'Click to look aroundW / S speed and brakeA / D steerEsc for help', await hint(P));
   await page.mouse.click(550, 350); await wait(200);
   await hold(['KeyW'], 1500);
   const rideSpeed = await D(() => window.__debug.scooter.ride.speed);
@@ -144,8 +155,8 @@ const overlayShown = (p) => p.D(() => { const t = document.querySelector('.touch
   const dyaw0 = await D(() => window.__debug.drone.yaw);
   await page.mouse.move(700, 350, { steps: 4 }); await wait(100);
   check('desktop: the mouse turns the drone', near((await D(() => window.__debug.drone.yaw)) - dyaw0, -0.375, 0.002));
-  await page.keyboard.press('Escape'); await wait(200);
-  check('desktop: the drone hint', (await hint(P)) === 'Click to look aroundWASD flyE / Q up / downTab to landH for help', await hint(P));
+  await page.keyboard.press('Escape'); await wait(200); await page.keyboard.press('Escape'); await wait(150); // frees the pointer and opens help; closes help
+  check('desktop: the drone hint', (await hint(P)) === 'Click to look aroundWASD flyE / Q up / downTab to landEsc for help', await hint(P));
   await page.keyboard.press('Tab'); await wait(4500);
   check('desktop: Tab lands', JSON.stringify(await D(() => [window.__debug.mode, window.__debug.drone.phase])) === '["walk",null]');
   check('desktop: the touch overlay never showed', !(await overlayShown(P)));

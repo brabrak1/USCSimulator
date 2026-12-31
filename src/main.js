@@ -18,6 +18,7 @@ import { createWalkControls } from './controls/walk-controls.js';
 import { actionsFor, suspendInput, clearInput, isHeld } from './controls/input.js';
 import { createHud } from './ui/hud.js';
 import { createIntro } from './ui/intro.js';
+import { createPamphlet, pamphletSeen } from './ui/pamphlet.js';
 import { createTouchControls } from './ui/touch-controls.js';
 import { createTour } from './tour.js';
 import { TOUR_SHOTS } from './tour-shots.js';
@@ -102,6 +103,7 @@ let mode = 'walk'; // 'walk' (on foot or riding the scooter) or 'drone'
 const hud = createHud({
   onSound: (yes) => { sound.mute(!yes); intro.setSound(yes); }, // the Sound switch in the help panel
   onLook: (id) => { lighting.setLook(id); saveLookChoice(id); dayNight.refresh(); }, // the Lighting choice there
+  onPamphlet: () => pamphlet.show(mode === 'drone' ? drone.position : walkControls.position), // the button there
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
   onHelpChange(open) {
@@ -112,6 +114,13 @@ const hud = createHud({
     updateHint();
   },
 });
+// The orientation pamphlet (ui/pamphlet.js): shown on a player's first visit, once they are on campus (deployment
+// below), and from the help panel. The game holds still under it. Not with ?debug (automated checks) unless ?pamphlet too.
+const firstVisit = query.has('pamphlet') || (!query.has('debug') && !pamphletSeen());
+const pamphlet = createPamphlet({ onChange(open) {
+  hud.setCovered(open);
+  if (!open) { exploredFor = 0; canvas.focus({ preventScroll: true }); } // the "Press B" message waits until it has been read
+} });
 // Drone mode (src/drone/): Tab turns the walker into a drone and back
 const drone = createDrone({ scene, lighting, camera, domElement: canvas, character, hud });
 // Touch controls (ui/touch-controls.js): on phones and tablets only, during play. They hold the same actions as the
@@ -119,6 +128,7 @@ const drone = createDrone({ scene, lighting, camera, domElement: canvas, charact
 const touch = createTouchControls({
   onAction: (action) => { if (state === 'exploring') shortcut([action]); },
   onLook: (dx, dy) => (mode === 'drone' ? drone.turnBy(dx, dy) : walkControls.turnBy(dx, dy)),
+  onZoom: (factor) => zoomView(factor),
   onChange: () => updateHint(),
   force: query.has('touch'),
 });
@@ -370,11 +380,11 @@ function applyCorrection(c) {
   } else {
     // On foot (or riding): a drone, or a person growing back after a landing, is put down there and then (no glide)
     if (drone.active) {
-      const wasFlying = mode === 'drone', view = { yaw: drone.yaw, pitch: drone.pitch, firstPerson: drone.firstPerson };
+      const wasFlying = mode === 'drone', view = { yaw: drone.yaw, pitch: drone.pitch, firstPerson: drone.firstPerson, zoom: drone.zoom };
       drone.stop();
       if (wasFlying) {
         if (view.firstPerson !== walkControls.firstPerson) walkControls.toggleFirstPerson();
-        enterWalk(c.x, c.z, view.yaw, { from: c.y + 0.05, pitch: view.pitch });
+        enterWalk(c.x, c.z, view.yaw, { from: c.y + 0.05, pitch: view.pitch, zoom: view.zoom });
       }
     }
     if (walkControls.riding && c.m !== (walkControls.ride.horse ? MODE.horse : MODE.ride)) walkControls.dismount();
@@ -431,10 +441,10 @@ function summonScooter() {
 
 // ---------- exploring ----------
 // Walking (or riding) at a spot. facing: a yaw; from: the height to stand at (a landing), else the highest ground there
-function enterWalk(x, z, facing, { capture = true, from = Infinity, pitch = null } = {}) {
+function enterWalk(x, z, facing, { capture = true, from = Infinity, pitch = null, zoom = null } = {}) {
   mode = 'walk';
   setCameraNear(WALK_NEAR);
-  walkControls.enter(x, z, facing, capture && document.pointerLockElement !== canvas, from, pitch === null ? null : { pitch });
+  walkControls.enter(x, z, facing, capture && document.pointerLockElement !== canvas, from, pitch === null ? null : { pitch, zoom });
   surroundings.minimap?.setZoom(walkControls.riding ? 'bike' : 'walk');
   hud.setMode('walk');
   updateHint();
@@ -443,7 +453,7 @@ function enterWalk(x, z, facing, { capture = true, from = Infinity, pitch = null
 // Walk -> drone, where the player stands. Riding: stepped off first, the scooter parked where it stopped.
 function enterDrone() {
   if (walkControls.riding) walkControls.dismount();
-  const view = { yaw: walkControls.yaw, pitch: walkControls.pitch, firstPerson: walkControls.firstPerson };
+  const view = { yaw: walkControls.yaw, pitch: walkControls.pitch, firstPerson: walkControls.firstPerson, zoom: walkControls.zoom };
   walkControls.exit({ keepPointer: true });
   students.quiet(); // no question prompt or speech bubble for a drone
   mode = 'drone';
@@ -468,7 +478,7 @@ function landDrone() {
   drone.land(spot, (at) => {
     if (drone.firstPerson !== walkControls.firstPerson) walkControls.toggleFirstPerson(); // the view carries over
     // Standing still at the spot (no speed carried over), looking where the drone looked, the camera where the drone's ended
-    enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05, pitch: drone.pitch });
+    enterWalk(at.x, at.z, drone.yaw, { from: at.y + 0.05, pitch: drone.pitch, zoom: drone.zoom });
     if (summonOnLanding) { summonOnLanding = false; scooter.summon(); }
   });
   updateHint();
@@ -504,16 +514,28 @@ function updateHint() {
   if (state !== 'exploring' || hud.helpOpen) hud.setHint('');
   else if (minigames.busy) hud.setHint('');
   else if (touch?.active) hud.setHint(touch.hint()); // touch controls: how the thumbs work, until they have been used
-  else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  H for help');
+  else if (mode === 'drone' && !locked) hud.setHint('Click to look around  ·  W A S D fly  ·  E / Q up / down  ·  Tab to land  ·  Esc for help');
   else if (mode === 'drone') hud.setHint('');
-  else if (!locked && walkControls.ride?.horse) hud.setHint('Click to look around  ·  W / S go and stop  ·  A / D steer  ·  H for help');
-  else if (!locked && walkControls.riding) hud.setHint('Click to look around  ·  W / S speed and brake  ·  A / D steer  ·  H for help');
-  else if (!locked && interiors.inside) hud.setHint('Click to look around  ·  W A S D to move  ·  E for doors and the elevator  ·  H for help');
-  else if (!locked) hud.setHint('Click to look around  ·  W A S D to move  ·  Space to jump  ·  Tab for the drone  ·  H for help');
+  else if (!locked && walkControls.ride?.horse) hud.setHint('Click to look around  ·  W / S go and stop  ·  A / D steer  ·  Esc for help');
+  else if (!locked && walkControls.riding) hud.setHint('Click to look around  ·  W / S speed and brake  ·  A / D steer  ·  Esc for help');
+  else if (!locked && interiors.inside) hud.setHint('Click to look around  ·  W A S D to move  ·  E for doors and the elevator  ·  Esc for help');
+  else if (!locked) hud.setHint('Click to look around  ·  W A S D to move  ·  Space to jump  ·  Tab for the drone  ·  Esc for help');
   else hud.setHint('');
 }
 // Releasing the pointer (Esc, or switching windows) also lets go of every held key, so nobody keeps running
+// Esc opens help and settings. While the pointer is captured, the browser keeps that key press for itself and only
+// lets go of the pointer, so letting go is taken as Esc, unless the player went to another window or a panel or
+// minigame let go of it. A moment later, because some browsers send the key press as well (it then opens help first).
+let wasCaptured = false;
+function openHelpOnRelease() {
+  const captured = document.pointerLockElement === canvas;
+  if (wasCaptured && !captured) setTimeout(() => {
+    if (state === 'exploring' && !hud.helpOpen && !minigames.busy && !touch.active && !document.pointerLockElement && document.hasFocus()) hud.toggleHelp();
+  }, 60);
+  wasCaptured = captured;
+}
 document.addEventListener('pointerlockchange', () => {
+  openHelpOnRelease();
   if (document.pointerLockElement !== canvas) clearInput();
   updateHint();
 });
@@ -544,6 +566,7 @@ async function startExploring(online = false) {
   tour.stop();
   students.endPreview();
   state = 'choosing';
+  if (firstVisit) pamphlet.prepare(); // its pictures load while they choose
   lighting.setLook(gameLook); dayNight.refresh(); // unseen: the view is dark, then covered by the map
   mapCovers = startMap.show(reducedMotion ? 0.01 : 0.45).then(() => intro.dismiss());
 }
@@ -586,6 +609,7 @@ const deployment = createDeployment({
     updateHint();
     canvas.tabIndex = -1;
     canvas.focus({ preventScroll: true }); // keys now go to the campus, not a hidden button
+    if (firstVisit) pamphlet.show(walkControls.position);
   },
   fail(error) {
     console.warn('Starting there failed; choose again.', error);
@@ -612,10 +636,23 @@ canvas.addEventListener('click', () => {
   if (state === 'exploring' && !hud.helpOpen) walkControls.capturePointer();
 });
 
+// Scroll (or two fingers on a trackpad) to bring the camera nearer or farther; all the way in is first person.
+// Works with or without the pointer captured. A trackpad pinch arrives as small scrolls with ctrlKey set.
+const ZOOM_PER_PIXEL = 0.0025;
+function zoomView(factor) {
+  if (state !== 'exploring' || hud.helpOpen || minigames.busy) return;
+  if (mode === 'drone') drone.zoomBy(factor); else walkControls.zoomBy(factor);
+}
+canvas.addEventListener('wheel', (event) => {
+  event.preventDefault(); // a pinch must not zoom the page
+  const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1) * (event.ctrlKey ? 5 : 1);
+  if (pixels) zoomView(Math.exp(THREE.MathUtils.clamp(pixels, -120, 120) * ZOOM_PER_PIXEL));
+}, { passive: false });
+
 // Shortcuts, by action name (see controls/input.js): switch mode, help, first/third person.
 // Nothing here fires while typing in a text field.
 window.addEventListener('keydown', (event) => {
-  if (state !== 'exploring') return; // the intro's own buttons handle keys until then
+  if (state !== 'exploring' || event.defaultPrevented) return; // the intro's own buttons handle keys until then; a minigame may have used the key (Esc leaves guard duty)
   shortcut(actionsFor(event), { repeat: event.repeat, event });
 });
 // One key press (or a touch button, ui/touch-controls.js) as the actions it stands for
@@ -754,7 +791,7 @@ if (query.has('debug')) {
       drone, enterDrone: () => mode === 'walk' && !drone.active && enterDrone(), landDrone, toggleMode, startMap, get spawn() { return spawn; },
       // Begin at a world point as if it were clicked on the starting map (-> the spot, or the reason it was refused)
       chooseStart(x, z) { const spot = spawn.find(x, z); startMap.choose(x, z); return spot; },
-      deployment, intro, touch, isHeld,
+      deployment, intro, touch, isHeld, pamphlet,
       get multiplayer() { return multiplayer; }, get playingOnline() { return playingOnline; }, localState,
       freeze() { tour.stop(); state = 'frozen'; },
     });

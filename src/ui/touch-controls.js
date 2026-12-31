@@ -4,6 +4,7 @@
 //   left thumb   a joystick: forward / back / left / right, part way or all the way (walking: the way to go, at
 //                walking speed as with keys; the scooter: throttle, brake and steering; the drone: flying, both by how far)
 //   right side   drag to look around (the same turning as the mouse, with no pointer to capture)
+//                a second finger there pinches: the camera nearer or farther, all the way in being first person
 //   buttons      the actions of the moment: walking, riding the scooter, or flying the drone
 // Touch state is its own (input.js keeps it apart from the keys), so a key and a touch never let go
 // of each other. Everything is let go when a touch is cancelled, the overlay hides (help, a menu,
@@ -86,8 +87,8 @@ const CSS = `
 `;
 
 // onAction(action): run a shortcut as its key would (main.js). onLook(dx, dy): turn the view by pixels, as the mouse.
-// onChange(): whether it shows, or has been used, changed (main.js updates the hint). force: show it on any device.
-export function createTouchControls({ onAction, onLook, onChange = () => {}, force = false }) {
+// onZoom(factor): the camera that many times as far away. onChange(): whether it shows, or has been used, changed (main.js updates the hint). force: show it on any device.
+export function createTouchControls({ onAction, onLook, onZoom = () => {}, onChange = () => {}, force = false }) {
   installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -111,6 +112,7 @@ export function createTouchControls({ onAction, onLook, onChange = () => {}, for
   let wanted = false, shown = false, mode = null, used = false;
   let stick = null; // { id, x, y }: the finger on the joystick and where it came down
   let look = null; // { id, x, y }: the finger looking around, and where it was last
+  let pinch = null; // { id, x, y }: a second finger beside it, zooming
   const buttons = new Map(); // id -> { def, el, pointer, latched }
   document.body.classList.toggle('touch-device', touchFirst);
 
@@ -152,10 +154,16 @@ export function createTouchControls({ onAction, onLook, onChange = () => {}, for
       stickEl.classList.add('on');
       stickMove(event.clientX, event.clientY);
     } else if (!look) look = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    else if (!pinch) pinch = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
   root.addEventListener('pointermove', (event) => {
     if (stick?.id === event.pointerId) stickMove(event.clientX, event.clientY);
-    else if (look?.id === event.pointerId) {
+    else if (pinch && (pinch.id === event.pointerId || look.id === event.pointerId)) {
+      const finger = pinch.id === event.pointerId ? pinch : look, apart = Math.hypot(pinch.x - look.x, pinch.y - look.y);
+      finger.x = event.clientX; finger.y = event.clientY;
+      const now = Math.hypot(pinch.x - look.x, pinch.y - look.y);
+      if (apart > 20 && now > 20) onZoom((apart / now) ** 1.5); // fingers spreading: closer
+    } else if (look?.id === event.pointerId) {
       const dx = event.clientX - look.x, dy = event.clientY - look.y;
       look.x = event.clientX; look.y = event.clientY;
       if (dx || dy) { onLook(dx * LOOK, dy * LOOK); if (!used) { used = true; onChange(); } }
@@ -163,7 +171,8 @@ export function createTouchControls({ onAction, onLook, onChange = () => {}, for
   });
   const lift = (event) => {
     if (stick?.id === event.pointerId) stickEnd();
-    if (look?.id === event.pointerId) look = null;
+    if (pinch?.id === event.pointerId) pinch = null;
+    if (look?.id === event.pointerId) { look = pinch; pinch = null; } // the finger left looks around
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) root.addEventListener(type, lift);
   root.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -212,13 +221,22 @@ export function createTouchControls({ onAction, onLook, onChange = () => {}, for
   helpButton.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && !force) return;
     event.preventDefault(); event.stopPropagation();
+    dropClickUntil = performance.now() + (event.pointerType === 'touch' ? 700 : 0);
     onAction('help');
   });
+  // Help now covers this button, so the click that ends this same tap would land on help and close it again: that one
+  // click is dropped. (Not acted on at the click instead: with another finger on the joystick there is none.)
+  let dropClickUntil = 0;
+  window.addEventListener('pointerdown', (event) => { if (event.target !== helpButton) dropClickUntil = 0; }, true); // a new tap counts
+  window.addEventListener('click', (event) => {
+    if (performance.now() < dropClickUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+    dropClickUntil = 0;
+  }, true);
 
   // Let go of everything: every finger, every held or latched button, the joystick
   function reset() {
     if (stick) stickEnd();
-    look = null;
+    look = pinch = null;
     for (const b of buttons.values()) release(b);
     clearTouch();
   }

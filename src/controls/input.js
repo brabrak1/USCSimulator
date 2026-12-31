@@ -20,7 +20,7 @@ export const KEYS = {
   scooterMode: ['KeyR'], // riding: Eco, Sport, Sports +
   toggleMode: ['Tab'],
   toggleView: ['KeyV'],
-  help: ['KeyH'],
+  help: ['Escape'],
   minimap: ['KeyM'], // show or hide the corner map
   minimapSize: ['KeyN'], // larger or smaller corner map
 };

@@ -4,7 +4,8 @@
 //   character/        draws and animates the body
 //   follow-camera.js  keeps the camera on it
 // Mouse or trackpad (pointer captured) = look around; WASD/arrows = move
-// relative to the camera; Shift = sprint; Space = jump; V = first/third person.
+// relative to the camera; Shift = sprint; Space = jump; V = first/third person;
+// scrolling = the camera nearer or farther, all the way in being first person.
 // On the electric scooter (scooter/ride.js moves it; see mount) W / S are the
 // throttle and brake, A / D steer, and Space jumps off. Traveler (minigames/traveler/ride.js,
 // `horse`) is ridden the same way, except that Space and Shift are his: he jumps, and gallops.
@@ -158,11 +159,12 @@ export function createWalkControls(camera, domElement, character) {
   // Start walking at a spot. facing: yaw in radians (0 = north).
   // capture: also grab the pointer (only works right after a click or key press).
   // from: the height to look down from (a landing drone: the spot spawn.js found), else the highest surface there.
-  // view: the pitch to look at (a landing drone hands over its own), else the usual one
+  // view: the pitch to look at and the zoom (a landing drone hands over its own), else the usual pitch and the zoom as it was
   function enter(x, z, facing = yaw, capture = true, from = Infinity, view = null) {
     enabled = true;
     mover.teleport(x, z, from); // nudged out of any wall, standing on whatever is there (and still: no speed carried in)
     yaw = facing;
+    if (view?.zoom) follow.zoom = view.zoom;
     pitch = view?.pitch ?? (firstPerson ? 0 : DEFAULT_PITCH);
     clampPitch();
     heading = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // body faces where the camera faces
@@ -190,8 +192,15 @@ export function createWalkControls(camera, domElement, character) {
     clampPitch();
   }
 
+  // Scrolled or pinched: the camera `factor` times as far away; close enough is first person
+  function zoomBy(factor) {
+    if (!enabled) return;
+    const next = follow.zoomBy(factor, firstPerson);
+    if (next !== firstPerson) { firstPerson = next; clampPitch(); }
+  }
+
   return {
-    update, enter, exit, toggleFirstPerson, capturePointer, turnBy,
+    update, enter, exit, toggleFirstPerson, zoomBy, capturePointer, turnBy,
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     setPeople(fn) { people = fn; },
     get enabled() { return enabled; },
@@ -199,6 +208,8 @@ export function createWalkControls(camera, domElement, character) {
     get yaw() { return yaw; },
     get pitch() { return pitch; },
     get firstPerson() { return firstPerson; },
+    get zoom() { return follow.zoom; },
+    get cameraDistance() { return follow.distance; },
     mount, dismount,
     get riding() { return ride !== null; },
     get ride() { return ride; }, // what is being ridden: the scooter's ride, Traveler's, or null

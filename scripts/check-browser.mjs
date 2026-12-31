@@ -217,11 +217,11 @@ for (const slow of [1, 6]) {
   await toDrone();
   await D(() => window.__debug.drone.flight.place(158, 40, 80));
   await tab(); await page.waitForTimeout(250);
-  await page.keyboard.press('KeyH');
+  await page.keyboard.press('Escape');
   const a = await D(() => ({ ...window.__debug.drone.position })); await page.waitForTimeout(600);
   const b = await D(() => ({ ...window.__debug.drone.position, phase: window.__debug.drone.phase }));
   check('help during the landing: everything holds still', Math.abs(a.y - b.y) < 0.001 && b.phase === 'landing', `${a.y} -> ${b.y} ${b.phase}`);
-  await page.keyboard.press('KeyH');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__debug.drone.phase === null, null, { timeout: 8000, polling: 50 });
   s = await status();
   check('help during the landing: once closed, it lands', s.mode === 'walk' && !s.inside && s.grounded);

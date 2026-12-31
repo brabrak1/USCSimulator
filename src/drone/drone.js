@@ -33,7 +33,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
   const world = { collision: null, surfaces: null, bounds: BOUNDS, people: null };
   const flight = createFlight(world);
   const s = flight.state;
-  const follow = createFollowCamera(camera, { distance: CAMERA_BACK });
+  const follow = createFollowCamera(camera, { distance: CAMERA_BACK, lift: 0 });
   const ui = createDroneHud({ root: hud.root, stack: hud.stack });
   let model = null, ring = null;
   let phase = null; // null (a walker), 'rising', 'flying', 'landing', 'vanish'
@@ -74,7 +74,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     ring.material.opacity = 0.85 * (1 - k);
   }
 
-  // The walker becomes the drone. player: { x, y, z } feet; view: { yaw, pitch, firstPerson } carried over
+  // The walker becomes the drone. player: { x, y, z } feet; view: { yaw, pitch, firstPerson, zoom } carried over
   function start(player, view) {
     ensureModel();
     yaw = view.yaw; firstPerson = !!view.firstPerson; pitch = clampPitch(firstPerson ? view.pitch : Math.max(0.15, view.pitch));
@@ -86,6 +86,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     phase = 'rising'; t = 0; landed = null;
     model.group.visible = true;
     follow.setDistance(CAMERA_BACK);
+    if (view.zoom) follow.zoom = view.zoom;
     follow.reset(s.y - aimOffset());
     show(0);
   }
@@ -97,7 +98,7 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     if (phase !== 'flying') return false;
     phase = 'landing'; t = 0;
     s.vx = s.vy = s.vz = 0;
-    from = { x: s.x, y: s.y, z: s.z, pitch, aim: aimOffset(), distance: follow.distance };
+    from = { x: s.x, y: s.y, z: s.z, pitch, aim: aimOffset(), distance: follow.distance / follow.zoom };
     const across = Math.hypot(spot.x - s.x, spot.z - s.z), down = Math.abs(spot.y + CHEST - s.y);
     to = { x: spot.x, y: spot.y + CHEST, z: spot.z, pitch: walkerPitch(pitch, firstPerson), time: THREE.MathUtils.clamp(across / 6 + down / 14, 0.6, 3.2), across: across > 0.05 ? 0.35 : 0 };
     landed = { spot, onLanded };
@@ -205,6 +206,13 @@ export function createDrone({ scene, lighting, camera, domElement, character, hu
     setWorld(collision, surfaces) { world.collision = collision; world.surfaces = surfaces; },
     setPeople(fn) { world.people = fn; }, // see flight.js
     toggleFirstPerson() { if (phase !== 'flying') return; firstPerson = !firstPerson; follow.reset(s.y - aimOffset()); pitch = clampPitch(pitch); },
+    // Scrolled or pinched, as on foot (walk-controls.js)
+    zoomBy(factor) {
+      if (phase !== 'flying') return;
+      const next = follow.zoomBy(factor, firstPerson);
+      if (next !== firstPerson) { firstPerson = next; pitch = clampPitch(pitch); }
+    },
+    get zoom() { return follow.zoom; },
     notify: (text, seconds) => ui.notify(text, seconds),
     get active() { return phase !== null; }, // a drone (taking off, flying, landing)
     get flying() { return phase === 'flying'; }, // under the player's control
