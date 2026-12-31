@@ -12,7 +12,7 @@ export function createColiseumCrowd(scene, lighting, {showDistance = 650, hideDi
     if (!model && visible) model = createColiseumCrowdModel(scene, lighting);
     if (!model) return;
     if (visible && !paused && Number.isFinite(dt)) elapsed += Math.min(Math.max(dt, 0), 0.1);
-    model.update(elapsed, visible);
+    model.update(elapsed, visible, viewpoint);
   }
   return {update, get model() { return model; }, get visible() { return visible; }};
 }

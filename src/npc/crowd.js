@@ -32,9 +32,9 @@ function figureGeometry() {
   add(0.31, 0.15, 0.19, 0, 0.93, 0, PART.pants, LIMB.body); // hips
   add(0.37, 0.5, 0.22, 0, 1.17, 0, PART.top, LIMB.body); // chest
   add(0.1, 0.08, 0.1, 0, 1.45, 0, PART.skin, LIMB.body); // neck
-  add(0.19, 0.22, 0.2, 0, 1.6, 0.005, PART.skin, LIMB.body); // head
-  add(0.205, 0.08, 0.215, 0, 1.72, -0.01, PART.hair, LIMB.body); // hair
-  add(0.2, 0.12, 0.06, 0, 1.63, -0.09, PART.hair, LIMB.body); // back of the hair
+  add(0.22, 0.24, 0.23, 0, 1.6, 0.005, PART.skin, LIMB.body); // head
+  add(0.25, 0.1, 0.26, 0, 1.745, -0.008, PART.hair, LIMB.body); // hair
+  add(0.25, 0.17, 0.09, 0, 1.63, -0.09, PART.hair, LIMB.body); // back of the hair
   const position = [], normal = [], part = [], limb = [];
   for (const b of boxes) {
     const g = new THREE.BoxGeometry(b.w, b.h, b.d).toNonIndexed();

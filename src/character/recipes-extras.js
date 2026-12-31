@@ -1,62 +1,78 @@
 // Things carried or worn on top: backpacks and small accessories. Backpack
 // and neck pieces become part of the chest (they move with the torso); head
 // pieces become part of the head.
-import * as THREE from 'three';
-import { piece, box, ball, tube, shade } from './parts.js';
+import { piece, box, roundBox, ball, tube, torus, bar, loft, shell, ribbon, skinDepth, shade } from './parts.js';
+import { faceDepth } from './face.js';
+
+const TAU = Math.PI * 2, H = Math.PI / 2;
+
+// A shoulder strap: up the front of the chest (skin: the top's surface), over the shoulder, down the back
+function strap(skin, x, wide, color) {
+  const out = 0.009, points = [];
+  for (const y of [0.03, 0.12, 0.21, 0.29, 0.35, 0.39]) points.push([y, skinDepth(skin, x, y) + out]);
+  points.push([0.442, 0.045], [0.456, 0.0], [0.442, -0.05]);
+  for (const y of [0.39, 0.33]) points.push([y, -skinDepth(skin, x, y) - out]);
+  return [-1, 1].map((s) => piece(ribbon(points, wide, 0.012), color, [s * x, 0, 0]));
+}
 
 export const BACKPACKS = {
   // Full-size school backpack (the original)
-  classic: (color) => {
-    const strap = shade(color, 0.75);
+  classic: (color, skin) => {
+    const dark = shade(color, 0.7), light = shade(color, 1.3);
     return [
-      piece(box(0.29, 0.37, 0.14, 0.05), color, [0, 0.235, -0.185]),
-      piece(box(0.21, 0.15, 0.04, 0.015), shade(color, 1.25), [0, 0.15, -0.262]), // outer pocket
-      piece(box(0.06, 0.02, 0.05, 0.008), strap, [0, 0.43, -0.185]), // carry handle
-      ...[-1, 1].flatMap((s) => [
-        piece(box(0.034, 0.36, 0.012, 0.004), strap, [s * 0.108, 0.26, 0.114]), // straps down the front
-        piece(box(0.034, 0.02, 0.26, 0.006), strap, [s * 0.108, 0.452, -0.01]), // and over the shoulders
-      ]),
+      piece(loft([[0.01, 0.11, 0.05, 0, 3], [0.05, 0.145, 0.076, 0, 3.2], [0.2, 0.15, 0.08, 0, 3.2], [0.34, 0.14, 0.072, 0.006, 3], [0.41, 0.105, 0.05, 0.018, 2.6], [0.435, 0.04, 0.02, 0.024, 2]], { seg: 18 }), color, [0, 0, -0.212]),
+      piece(loft([[0, 0.08, 0.02, 0, 3], [0.03, 0.108, 0.034, 0, 3], [0.12, 0.108, 0.034, 0, 3], [0.155, 0.08, 0.02, 0, 3]], { seg: 14 }), light, [0, 0.055, -0.286]), // outer pocket
+      piece(bar(0.17, 0.006, 0.004), dark, [0, 0.175, -0.3215], { ink: false }), // its zip
+      piece(torus(0.105, 0.0045, 2.6, 12), dark, [0, 0.265, -0.29], { rotate: [-0.05, 0, 0.27], ink: false }), // the main zip, over the top
+      piece(torus(0.024, 0.007, Math.PI, 8), dark, [0, 0.425, -0.2]), // carry handle
+      ...[-1, 1].map((s) => piece(roundBox(0.03, 0.1, 0.075, 0.012), shade(color, 0.82), [s * 0.15, 0.1, -0.21])), // side pockets
+      ...strap(skin, 0.112, 0.036, dark),
     ];
   },
   // Smaller day pack with a rolled top
-  slim: (color) => {
-    const strap = shade(color, 0.72);
+  slim: (color, skin) => {
+    const dark = shade(color, 0.68);
     return [
-      piece(box(0.24, 0.3, 0.1, 0.04), color, [0, 0.25, -0.165]),
-      piece(tube(0.03, 0.03, 0.23, 8), shade(color, 1.2), [0, 0.405, -0.165], { rotate: [0, 0, Math.PI / 2] }), // rolled top
-      piece(box(0.03, 0.12, 0.012, 0.004), strap, [0, 0.33, -0.218]), // buckle strap
+      piece(loft([[0.05, 0.09, 0.036, 0, 3], [0.08, 0.118, 0.056, 0, 3.4], [0.36, 0.122, 0.054, 0.004, 3.4], [0.385, 0.11, 0.04, 0.006, 3]], { seg: 16 }), color, [0, 0, -0.192]),
+      piece(tube(0.034, 0.034, 0.24, 12), shade(color, 1.22), [0, 0.395, -0.19], { rotate: [0, 0, H] }), // rolled top
       ...[-1, 1].flatMap((s) => [
-        piece(box(0.028, 0.34, 0.012, 0.004), strap, [s * 0.105, 0.27, 0.114]),
-        piece(box(0.028, 0.02, 0.25, 0.006), strap, [s * 0.105, 0.452, -0.01]),
+        piece(roundBox(0.024, 0.2, 0.012, 0.004), dark, [s * 0.06, 0.29, -0.25], { ink: false }), // buckle straps
+        piece(roundBox(0.03, 0.026, 0.016, 0.005), '#C9C6BF', [s * 0.06, 0.24, -0.253], { ink: false }),
       ]),
+      ...strap(skin, 0.108, 0.03, dark),
     ];
   },
 };
+
+const cap = (hy, color) => [
+  piece(loft([[0.072, 0.146, 0.156, -0.004], [0.115, 0.146, 0.156, -0.005], [0.165, 0.118, 0.127, -0.008], [0.202, 0.06, 0.065, -0.01], [0.214, 0.008, 0.008, -0.01]], { seg: 18 }), color, [0, hy, 0]),
+  piece(loft([[0, 0.092, 0.115, 0, 2.5], [0.006, 0.094, 0.118, 0, 2.5], [0.012, 0.09, 0.113, 0, 2.5]], { seg: 18, sub: 1 }), shade(color, 0.82), [0, hy + 0.083, 0.155], { rotate: [0.2, 0, 0] }), // brim
+  piece(ball(0.013, 8), shade(color, 0.75), [0, hy + 0.217, -0.01], { ink: false }), // button on top
+  ...[0, H].map((a) => piece(torus(0.1485, 0.0025, Math.PI, 14), shade(color, 0.6), [0, hy + 0.072, -0.006], { rotate: [0, a, 0], scale: [a ? 1.05 : 1, 0.965, 1], ink: false })), // seams
+  piece(roundBox(0.05, 0.04, 0.012, 0.006), '#F1EEE8', [0, hy + 0.135, 0.137], { rotate: [-0.42, 0, 0], ink: false }), // front badge
+];
 
 // Each accessory: { head?(hy, color), chest?(color) }
 export const ACCESSORIES = {
   glasses: {
     head: (hy, color) => [
       ...[-1, 1].flatMap((s) => [
-        piece(new THREE.TorusGeometry(0.018, 0.0035, 5, 12), color, [s * 0.04, hy + 0.012, 0.103]),
-        piece(box(0.004, 0.006, 0.1, 0.001), color, [s * 0.088, hy + 0.016, 0.05], { rotate: [0, s * 0.16, 0] }), // arm over the ear
+        piece(torus(0.032, 0.0042, TAU, 16), color, [s * 0.047, hy + 0.013, faceDepth(0.047, 0.013) + 0.013], { rotate: [0, s * 0.24, 0], ink: false }),
+        piece(bar(0.005, 0.008, 0.13), color, [s * 0.108, hy + 0.02, 0.05], { rotate: [0, s * -0.36, 0], ink: false }), // arm over the ear
       ]),
-      piece(box(0.022, 0.005, 0.004, 0.001), color, [0, hy + 0.016, 0.104]),
+      piece(bar(0.026, 0.006, 0.006), color, [0, hy + 0.019, faceDepth(0, 0.019) + 0.012], { ink: false }),
     ],
   },
   // Baseball cap, worn over short or tied-back hair
-  cap: {
-    head: (hy, color) => [
-      piece(new THREE.SphereGeometry(0.127, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.47), color, [0, hy + 0.028, -0.01], { scale: [0.99, 1.04, 1.06], rotate: [-0.12, 0, 0] }),
-      piece(tube(0.078, 0.078, 0.012, 12), shade(color, 0.85), [0, hy + 0.062, 0.125], { scale: [1, 1, 1.15], rotate: [0.12, 0, 0] }), // brim
-      piece(ball(0.012), shade(color, 0.8), [0, hy + 0.162, -0.012]), // button on top
-    ],
-  },
+  cap: { head: cap },
   // Headphones resting around the neck
   headphones: {
     chest: (color) => [
-      piece(new THREE.TorusGeometry(0.082, 0.011, 5, 14, Math.PI * 1.25), color, [0, 0.452, -0.012], { rotate: [Math.PI / 2, 0, Math.PI * 0.875 + Math.PI / 2] }),
-      ...[-1, 1].map((s) => piece(tube(0.032, 0.032, 0.03, 10), shade(color, 1.3), [s * 0.07, 0.43, 0.058], { rotate: [0.3, 0, Math.PI / 2 + s * 0.5] })),
+      piece(torus(0.094, 0.013, Math.PI * 1.25, 16), color, [0, 0.455, -0.012], { rotate: [H + 0.1, 0, Math.PI * 0.875 + H] }),
+      ...[-1, 1].flatMap((s) => [
+        piece(tube(0.038, 0.038, 0.032, 12), color, [s * 0.078, 0.435, 0.07], { rotate: [0.3, 0, H + s * 0.5] }),
+        piece(tube(0.03, 0.03, 0.036, 12), shade(color, 3), [s * 0.0785, 0.435, 0.07], { rotate: [0.3, 0, H + s * 0.5], ink: false }),
+      ]),
     ],
   },
 };
@@ -64,24 +80,23 @@ export const ACCESSORIES = {
 // ---------- catalog version 2 ----------
 // Headwear: { recipe: (hy, color) => pieces } on the head, with any accessory above
 export const HEADWEAR = {
-  cap: ACCESSORIES.cap.head,
+  cap,
   // Knit beanie: a tall soft crown over the head and a folded, ribbed cuff
   beanie: (hy, color) => {
     const ribs = [];
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; ribs.push(piece(box(0.008, 0.046, 0.008, 0.002), shade(color, 0.86), [Math.sin(a) * 0.124, hy + 0.035, Math.cos(a) * 0.126 - 0.01], { rotate: [0.1, 0, 0] })); }
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; ribs.push(piece(bar(0.005, 0.05, 0.006), shade(color, 0.62), [Math.sin(a) * 0.1545, hy + 0.09, Math.cos(a) * 0.1645 - 0.007], { rotate: [0, a, 0], ink: false })); }
     return [
-      piece(new THREE.SphereGeometry(0.125, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), color, [0, hy + 0.035, -0.012], { scale: [1, 1.22, 1.06], rotate: [-0.16, 0, 0] }),
-      piece(tube(0.123, 0.121, 0.05, 14), shade(color, 0.93), [0, hy + 0.035, -0.01], { scale: [1, 1, 1.03], rotate: [-0.1, 0, 0] }), // folded cuff
+      piece(loft([[0.08, 0.142, 0.152, -0.006], [0.14, 0.136, 0.146, -0.01], [0.2, 0.1, 0.108, -0.018], [0.236, 0.05, 0.054, -0.024], [0.247, 0.01, 0.01, -0.026]], { seg: 18 }), color, [0, hy, 0]),
+      piece(loft([[0.058, 0.147, 0.157, -0.007], [0.072, 0.153, 0.163, -0.007], [0.108, 0.153, 0.163, -0.007], [0.12, 0.146, 0.156, -0.008]], { seg: 20, sub: 1 }), shade(color, 0.9), [0, hy, 0]), // folded cuff
       ...ribs,
-      piece(box(0.035, 0.012, 0.012, 0.004), shade(color, 1.2), [0, hy + 0.04, 0.115]), // little label on the cuff
+      piece(roundBox(0.04, 0.024, 0.012, 0.004), '#F1EEE8', [0, hy + 0.09, 0.156], { ink: false }), // little label on the cuff
     ];
   },
   // Bucket hat: a short round crown and a brim that slopes down all round
   'bucket-hat': (hy, color) => [
-    piece(tube(0.098, 0.122, 0.085, 14), color, [0, hy + 0.105, -0.012]),
-    piece(new THREE.SphereGeometry(0.098, 12, 4, 0, Math.PI * 2, 0, Math.PI * 0.18), color, [0, hy + 0.135, -0.012], { scale: [1, 0.6, 1] }), // the top
-    piece(tube(0.124, 0.188, 0.028, 16), shade(color, 0.9), [0, hy + 0.055, -0.01], { scale: [1, 1, 1.04] }), // brim
-    piece(tube(0.1235, 0.1235, 0.014, 14), shade(color, 0.75), [0, hy + 0.075, -0.012]), // band
+    piece(loft([[0.07, 0.146, 0.155, -0.006], [0.15, 0.128, 0.137, -0.008], [0.195, 0.112, 0.12, -0.01], [0.206, 0.07, 0.075, -0.01]], { seg: 18, sub: 1 }), color, [0, hy, 0]),
+    piece(shell([[0.045, 0.215, 0.224, -0.006], [0.085, 0.142, 0.151, -0.006]], 0, TAU, 0.01, { seg: 22, sub: 1 }), shade(color, 0.9), [0, hy, 0]), // brim
+    piece(tube(0.1465, 0.1485, 0.02, 20), shade(color, 0.65), [0, hy + 0.092, -0.006], { scale: [0.99, 1, 1.055], ink: false }), // band
   ],
 };
 
@@ -89,14 +104,13 @@ export const HEADWEAR = {
 export const BAGS = {
   // Crossbody bag: a strap from the right shoulder over the chest to a small bag at the left hip
   crossbody: (color) => {
-    const strap = shade(color, 0.72);
+    const dark = shade(color, 0.72), loop = [], turned = { rotate: [0, -0.5, 0] };
+    for (let i = 0; i <= 20; i++) { const a = (i / 20) * TAU, s = Math.sin(a), c = Math.cos(a); loop.push([Math.sign(c) * Math.abs(c) ** 0.8 * 0.29, Math.sign(s) * Math.abs(s) ** 0.7 * 0.158]); }
     return [
-      piece(box(0.03, 0.56, 0.01, 0.003), strap, [0.01, 0.24, 0.121], { rotate: [0, 0, 0.66] }), // across the chest
-      piece(box(0.03, 0.52, 0.01, 0.003), strap, [0.01, 0.24, -0.121], { rotate: [0, 0, 0.66] }), // and across the back
-      piece(box(0.03, 0.012, 0.25, 0.004), strap, [-0.155, 0.455, 0], { rotate: [0, 0, 0.35] }), // over the shoulder
-      piece(box(0.17, 0.125, 0.06, 0.02), color, [0.13, 0.03, 0.13], { rotate: [0, -0.35, 0] }), // the bag
-      piece(box(0.172, 0.05, 0.064, 0.014), shade(color, 0.85), [0.13, 0.075, 0.132], { rotate: [0, -0.35, 0] }), // its flap
-      piece(box(0.02, 0.02, 0.012, 0.004), '#C9C6BF', [0.12, 0.055, 0.168], { rotate: [0, -0.35, 0] }), // clasp
+      piece(ribbon(loop, 0.028, 0.01), dark, [0.005, 0.205, -0.002], { rotate: [0, 0, 0.6] }),
+      piece(roundBox(0.18, 0.125, 0.065, 0.024), color, [0.145, 0.0, 0.135], turned), // the bag
+      piece(roundBox(0.186, 0.062, 0.073, 0.018), shade(color, 0.84), [0.145, 0.037, 0.135], turned), // its flap
+      piece(box(0.024, 0.024, 0.012, 0.004), '#D9D5CC', [0.163, 0.005, 0.171], { ...turned, ink: false }), // clasp
     ];
   },
 };

@@ -64,7 +64,7 @@ export const CREDIT_SECTIONS = [
       {
         name: 'USC Village clock tower and Coliseum crowd', by: 'Author not recorded', unknown: true,
         license: 'Not stated in the package',
-        used: 'Supplied as the "Village Tower Package" (trailer version 4): the clock tower\'s detailed model and the Coliseum\'s spectators and warm-up players, installed unchanged. The tower\'s proportions were estimated from photographs; the package names no photographer.',
+        used: 'Supplied as the "Village Tower Package" (trailer version 4): the clock tower\'s detailed model installed unchanged, and the Coliseum\'s first spectators and warm-up players (since redrawn; where people sit and the warm-up lanes are kept). The tower\'s proportions were estimated from photographs; the package names no photographer.',
       },
     ],
   },

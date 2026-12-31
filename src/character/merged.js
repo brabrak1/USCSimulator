@@ -5,6 +5,7 @@
 // shapes, so a student costs one draw call (and one per shadow) instead of
 // about fourteen. Used for campus students; the player is left as it was.
 import * as THREE from 'three';
+import { inkedMesh } from './parts.js';
 
 // What draws the shadow of a figure that is not close: one plain box per body
 // part, on the same skeleton. It is never seen itself. Shadows are drawn once
@@ -46,9 +47,11 @@ export function* mergeFigureSteps(model) {
   const p = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3();
   let at = 0;
   let done = 0;
+  const starts = []; // each part's first corner
   for (const part of parts) {
-    if (done && done % 4 === 0) yield;
+    if (done && done % 5 === 0) yield;
     done++;
+    starts.push(at);
     const g = part.geometry, joint = bones.indexOf(part.parent);
     turn.getNormalMatrix(part.matrixWorld);
     for (let i = 0; i < g.attributes.position.count; i++, at++) {
@@ -59,12 +62,26 @@ export function* mergeFigureSteps(model) {
       skinIndex[at * 4] = joint; skinWeight[at * 4] = 255; // wholly this joint's: parts stay rigid
     }
   }
+  // Every part's own surface first, then every part's ink outline, so the outline is the tail of the shape
+  // and can be left off (parts.js, inkedMesh)
+  const triangles = parts.reduce((sum, part) => sum + part.geometry.index.count, 0) / 3;
+  const index = new (total > 65535 ? Uint32Array : Uint16Array)(triangles * 3);
+  let next = 0, solid = 0;
+  for (const outline of [false, true]) {
+    parts.forEach(({ geometry: g }, k) => {
+      const list = g.index.array, ink = g.userData.inkFrom;
+      for (let i = outline ? ink : 0; i < (outline ? list.length : ink); i++) index[next++] = list[i] + starts[k];
+    });
+    if (!outline) solid = next;
+  }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
   geometry.setAttribute('color', new THREE.BufferAttribute(color, 3, true));
   geometry.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
   geometry.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4, true));
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.userData.inkFrom = solid;
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += PAD;
   geometry.computeBoundingBox();
@@ -87,7 +104,7 @@ export function* mergeFigureSteps(model) {
 
   for (const part of parts) part.removeFromParent(); // their shapes are shared with other characters and stay as they are
   parts.length = 0; // and this figure keeps no hold on them (the functions returned below would otherwise keep the list alive)
-  const body = new THREE.SkinnedMesh(geometry, model.material);
+  const body = inkedMesh(new THREE.SkinnedMesh(geometry, model.material));
   body.name = 'body';
   body.boundingSphere = geometry.boundingSphere.clone(); // the padded standing figure, not re-measured every pose
   body.boundingBox = geometry.boundingBox.clone();
@@ -104,7 +121,8 @@ export function* mergeFigureSteps(model) {
 
   return {
     body, shadow,
-    triangles: total / 3,
+    triangles,
+    showInk: body.userData.showInk, // the outline, on or off
     // Which shadow to cast: 'full' (the figure itself), 'simple' (the boxes), or 'none'
     setShadow(kind) { body.castShadow = kind === 'full'; shadow.visible = kind === 'simple'; },
     // This figure's own shape and skeleton are nobody else's: free them with the figure

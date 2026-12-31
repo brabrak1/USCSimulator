@@ -958,6 +958,21 @@ With no students the same view is 201 draw calls, 2.91 M triangles, about 4.6 ms
 - **Versioning:** each entry carries `since` (and the old accessory-slot caps `until: 1`); a generator only picks entries of its version, and its random draws are named by version, so generator 1's draws are exactly as before. Record schema 2 adds the two slots; `migrateAppearance` upgrades a schema 1 record with both empty and nothing else changed.
 - Seen in the preview (`?students=new`) walking and sitting, every new option on its own figure, and a sample of the 150 (`?students=campus&n=150`).
 
+**Redrawn figures** (December 2026, `src/character/`)
+- The player and all students share a new drawn look, taken from the in-game figures of the DestroyUCLA project: bigger heads with drawn faces (`face.js`: irises, brows, nose, mouth), clothes shaped in one piece round the body, hands with thumbs, three flat tones of light instead of smooth shading, and a dark outline.
+- The catalog, saved looks, skeleton and animation are unchanged: the same student record gives the same outfit in the new style.
+- `parts.js` holds the shaping helpers and the shading; `merged.js` puts the outline at the end of each student's shape so it can be left out. Outlines and lettering are drawn only for students in the nearest band.
+- **Cost:** 11,000 to 17,000 triangles for a figure with its outline (5,400 to 9,500 before), the same number of draw calls. With 60 students around Tommy Trojan: 4.73 million triangles a frame against 4.56 million, 60 frames a second in both (Apple M5, headless Chrome).
+
+**Signs of life** (December 2026, `src/character/animator.js`): everyone, the player and other players included, breathes (the chest swells about 6 mm, a breath every 3.2 to 4.3 s) and blinks (a sixth of a second, every 2 to 6.5 s). Both run to a number worked out from the person's own look, so no two keep time. The chest and the eyelids are small joints of their own (`ribs`, `lids`).
+
+**The Coliseum's crowd** (December 2026, `src/coliseum-fans.js`, `src/coliseum-crowd-model.js`)
+- About 37,000 spectators in the characters' own style: skin and hair from the catalog, cardinal, gold, white, gray and black tops, caps and hats, on cardinal seats. They sit, clap, jump up to cheer, or stand, each at their own times.
+- By distance from the viewer: the nearest 40 within 10 m are whole characters (eight outfits, in anyone's colors) that breathe and blink; to 20 m a simpler outlined figure; beyond, plain blocks in 24 parts of the stands, plainer still in parts over 70 m away. All poses are worked out on the graphics card, so the crowd costs next to nothing between frames.
+- Two squads of eleven in uniform (`src/character/recipes-football.js`: helmet with a cage, pads, numbered jersey, striped pants, long socks, cleats) run the same warm-up lanes as before.
+- **Cost** (Apple M5, headless Chrome, 1280 by 760, median frame before / after): from the field 7.1 / 6.5 ms, sitting among the crowd 6.8 / 8.8 ms, from the top rows 6.9 / 9.3 ms, from the air 8.5 / 9.1 ms.
+- *Tested* by `scripts/check-coliseum-crowd.mjs`, part of `npm run check`.
+
 **Schedules** (`src/npc/schedule.js`)
 - Each day is a list of blocks: `{ kind, start, end, where, activity }`, where `where` is a building, a seat group (`tutor-plaza`, `village-plaza`, `fertitta-terrace`, `hecuba-benches`), or an outdoor place. Made from the student's own seed and the same every day.
 - Every day has: home (a residence hall, or a parking structure for commuters) at both ends; 2 to 4 classes at USC section times (on the hour for 50 minutes, on the half hour for 80, a few labs of 110, some starting ten past) in academic buildings clustered round a "major"; one meal; one or two study periods; at least one break; and an evening (gym, library, dinner, or sitting out) or a commuter's drive home. Long empty stretches get a break outside, at least 75 minutes from another.

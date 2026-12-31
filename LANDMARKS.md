@@ -933,7 +933,8 @@ measurements). Both are git-ignored; nothing from the pack ships.
   return 35.1 m, the end blocks 29.2 m.
 - **End blocks** beside the peristyle (29.2 m, measured), the north-east one
   with narrow vertical slots, the south-east one with a red SC video board
-  (photograph); the **west video board** (measured 56 m wide, top 37.4 m);
+  (photograph); the **west video board** (measured 56 m wide, top 37.4 m; its screen
+  stands 0.7 m in front of the housing, so the two never flicker together);
   the **two light towers** on the north rim (measured 46.8 m); four slimmer
   poles and eleven flagpoles where the LiDAR has them.
 

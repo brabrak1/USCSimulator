@@ -127,7 +127,7 @@ export function createVisuals({ scene, onAdd = null, onFirstFigure = null, prepa
       group.rotation.y = s.agent.heading;
       const near = s.band === NEAR;
       if (near) counts.near++; else counts.mid++;
-      if (f.lettering !== near) { f.lettering = near; for (const l of f.letters) l.visible = near; }
+      if (f.lettering !== near) { f.lettering = near; for (const l of f.letters) l.visible = near; f.character.merged?.showInk(near); } // lettering and the ink outline: only near enough to see
       if (near) { pose(s, dt + (s.owedTime ?? 0)); s.owedTime = 0; s.owedMeters = 0; }
       else poseFar(s, dt, !inView || inView(b.x, b.y + 1, b.z));
       setShadow(s, near && rank < settings.fullShadows && s.away <= settings.fullShadowRange ? 'full' : near && rank < settings.shadowBudget && s.away <= settings.shadowRange ? 'simple' : 'none');

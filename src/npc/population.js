@@ -119,6 +119,7 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     if (startsIn > roughWalk * 1.6) return true;
     const plan = trips.plan(agent, next, pick);
     if (!plan.ok) return true;
+    if (!(plan.distance > 0)) { trips.release(plan, agent.id); return true; } // already there: no walk to be part of the way along
     const walk = (plan.distance / agent.pace) * settings.rate + agent.traits.margin;
     const share = 1 - (startsIn - agent.traits.margin) / walk;
     if (share <= 0.02) { trips.release(plan, agent.id); return true; }

@@ -29,6 +29,14 @@ export { DEFAULT_LOOK } from './model.js';
 // 155 steps a minute (the player, at 3 m/s with a 1.45 m stride, about 250).
 export const studentStride = (speed) => Math.min(2.6, Math.max(1.3, 0.62 + 0.6 * speed));
 
+// Each look breathes and blinks to its own time, so a group never does so together. The same look always
+// gives the same number (0 to 1), however the figure is drawn.
+function lifeSeed(look) {
+  let h = 2166136261;
+  for (const c of [look.skin, look.hair, look.hairstyle, look.topShape, look.top, look.pants, look.shoes, look.scale, look.build, look.number].join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0) / 4294967296;
+}
+
 // options.merged: one drawn object per figure instead of one per body part
 // (for the many campus students; see merged.js). Nothing else differs.
 // options.stride: (speed) => stride length, for a stride that lengthens with
@@ -37,7 +45,8 @@ export const createCharacter = (look = {}, options = {}) => runSteps(createChara
 // The same, a few parts at a time (see buildModelSteps)
 export function* createCharacterSteps(look = {}, options = {}) {
   const model = yield* buildModelSteps(look, options);
-  const animator = createAnimator(model.joints, options.stride ? { stride: options.stride } : {});
+  const seed = lifeSeed(model.look);
+  const animator = createAnimator(model.joints, options.stride ? { stride: options.stride, seed } : { seed });
   animator.update(0, { moved: 0, grounded: true, vy: 0 });
   // A taller or shorter figure is the same skeleton scaled, so its stride
   // covers proportionally more or less ground: the animation is told the

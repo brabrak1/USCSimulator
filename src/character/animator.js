@@ -26,12 +26,15 @@ const toward = (current, target, rate, dt) => current + (target - current) * Mat
 // A pose is a plain list of angles in radians ("forward" = swung toward the front)
 const NAMES = ['thighL', 'thighR', 'kneeL', 'kneeR', 'armL', 'armR', 'elbowL', 'elbowR', 'armOut', 'lean', 'twist', 'sway', 'nod', 'turn'];
 
+const BLINK = 0.17; // seconds
+const SWELL = { depth: 0.045, width: 0.018 }; // how much deeper and wider the chest is on a full breath: 6 and 3 mm
+
 // walkSpeed: the ground speed at which this character takes full walking
 // strides. The player strides out at WALK_SPEED; someone strolling more
 // slowly passes their own pace, so their legs still match the ground covered.
 // stride: (speed) => meters for two walking steps at that speed (campus students lengthen
 // their stride as they speed up); without it, a fixed walking stride of 1.45 m (the player).
-export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null } = {}) {
+export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null, seed = 0 } = {}) {
   let phase = 0; // where we are in the stride (one full turn = two steps)
   let amount = 0; // 0 standing ... 1 fully walking or running
   let gait = 0; // 0 walk ... 1 run
@@ -39,8 +42,19 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
   let air = 0; // 0 on the ground ... 1 in the air
   let landing = 0; // counts down after touching the ground
   let landingDepth = 0;
-  let time = 0;
+  let time = seed * 100; // everyone somewhere else in their breath
+  const breathRate = 1.45 + 0.5 * ((seed * 7.31) % 1); // a breath every 3.2 to 4.3 s
+  const breathing = () => Math.sin(time * breathRate);
+  // Blinks: about a sixth of a second, every 2 to 6.5 s, now and then two together
+  let chance = Math.floor(seed * 233280);
+  const random = () => (chance = (chance * 9301 + 49297) % 233280) / 233280;
+  let nextBlink = time + 0.5 + 5 * random();
   let pelvisY = null;
+  function blink() {
+    if (time > nextBlink + BLINK) nextBlink = time + (random() < 0.12 ? 0.14 : 2 + 4.5 * random());
+    const t = (time - nextBlink) / BLINK;
+    return t <= 0 || t >= 1 ? 0 : t < 0.35 ? t / 0.35 : t < 0.5 ? 1 : (1 - t) / 0.5; // down quickly, up a little slower
+  }
   const ground = {}, airborne = {}, pose = {}, acted = {};
   // The activity being blended in (or out): act 0 = none ... 1 = fully in it
   let activity = null, act = 0, seated = 0, seatHeight = 0.475, wantSeated = 0;
@@ -50,7 +64,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
     const p = phase, a = amount, g = gait;
     const swing = mix(0.46 * reach, 0.82, g) * a;
     const crouch = landing > 0 ? landingDepth * Math.sin(Math.PI * clamp(landing / 0.3, 0, 1)) : 0;
-    const breath = Math.sin(time * 1.7);
+    const breath = breathing();
     for (const [side, q] of [['L', p], ['R', p + Math.PI]]) {
       const other = side === 'L' ? 'R' : 'L';
       ground[`thigh${side}`] = swing * Math.sin(q) + a * mix(0.04, 0.16, g) + crouch * 0.75;
@@ -104,7 +118,7 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
     else if (kind === 'scooter') { p.thighL = 0.2; p.kneeL = 0.22; p.thighR = -0.12; p.kneeR = 0.2; } // front foot by the stem, back foot behind
     else { const g = ground; for (const name of ['thighL', 'thighR', 'kneeL', 'kneeR']) p[name] = g[name]; }
     p.armOut = 0.08;
-    const breath = Math.sin(t * 1.7);
+    const breath = breathing();
     if (kind === 'sit') { // resting: leaning back a little, hands on the thighs, looking about now and then
       p.armL = p.armR = 0.42; p.elbowL = p.elbowR = 0.75; p.lean = -0.06 + 0.01 * breath; p.nod = 0.02; p.turn = 0.35 * Math.sin(t * 0.21) * Math.max(0, Math.sin(t * 0.07));
     } else if (kind === 'study') { // over a book or laptop on the table, writing or typing
@@ -166,6 +180,10 @@ export function createAnimator(joints, { walkSpeed = WALK_SPEED, stride = null }
     j.spine.rotation.set(pose.lean, pose.twist, 0);
     j.pelvis.rotation.set(0, -pose.twist * 0.5, pose.sway);
     j.head.rotation.set(pose.nod, pose.turn - pose.twist * 0.6, 0);
+    // Signs of life, meant to be felt more than seen: the chest swells with each breath, and the eyes blink
+    const full = 0.5 + 0.5 * breathing(), shut = blink();
+    j.ribs?.scale.set(1 + SWELL.width * full, 1, 1 + SWELL.depth * full);
+    j.lids?.scale.set(1, Math.max(0.02, shut), shut > 0 ? 1 : 0.02);
     // Hips ride at the height that puts the lower foot exactly on the ground; seated, on the seat
     const standing = BODY.ankle + Math.max(reachL, reachR);
     const wanted = mix(mix(standing, seatHeight + 0.075, seated), BODY.ankle + BODY.thigh + BODY.shin - 0.03, air);

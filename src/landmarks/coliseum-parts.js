@@ -224,7 +224,7 @@ export function buildEndBlock(b, zone, height, board = false) {
     const n = inwardN(mid);
     b.quad('cardinal', [ax, y0, az], [cx, y0, cz], [cx, y1, cz], [ax, y1, az], n);
     b.quad('colFacade', [cx, y0, cz], [ax, y0, az], [ax, y1, az], [cx, y1, cz], n.map((v) => -v));
-    const lift = (x, z) => [x + n[0] * 0.05, z + n[2] * 0.05];
+    const lift = (x, z) => [x + n[0] * 0.4, z + n[2] * 0.4]; // far enough out not to flicker into the board from across the bowl
     const len = Math.hypot(cx - ax, cz - az), t = 0.28;
     const p0 = lift(ax + (cx - ax) * t, az + (cz - az) * t), p1 = lift(cx - (cx - ax) * t, cz - (cz - az) * t);
     b.sign('SC', p0, p1, y0 + 1.2, y1 - 1.0, '#FFCC00', true, 'sans');
@@ -235,8 +235,14 @@ export function buildEndBlock(b, zone, height, board = false) {
 // The big video board above the west end (measured 56 m wide, top 37.4 m)
 export function buildBoards(b) {
   const x0 = -394.2, x1 = -388.5, z0 = 694.5, z1 = 749.6, y0 = 24.4, y1 = 37.4;
-  b.box('steel', x0 + 2.4, x1 - 0.3, y0, y1, z0, z1, { bottom: true });
-  b.quad('black', [x1 - 0.28, y0 + 0.6, z0 + 0.6], [x1 - 0.28, y0 + 0.6, z1 - 0.6], [x1 - 0.28, y1 - 0.6, z1 - 0.6], [x1 - 0.28, y1 - 0.6, z0 + 0.6], [1, 0, 0]);
+  // The screen stands well in front of the housing, inside a frame with nothing behind it nearer than 0.7 m:
+  // seen from across the bowl (200 m and more) surfaces a few centimeters apart flicker through each other
+  const back = x1 - 1.2, front = x1 - 0.3, screen = x1 - 0.5, edge = 0.6;
+  b.box('steel', x0 + 2.4, back, y0, y1, z0, z1, { bottom: true });
+  b.box('steel', back, front, y0, y0 + edge, z0, z1, { skip: 'left', bottom: true });
+  b.box('steel', back, front, y1 - edge, y1, z0, z1, { skip: 'left', bottom: true });
+  for (const z of [z0, z1 - edge]) b.box('steel', back, front, y0 + edge, y1 - edge, z, z + edge, { skip: 'left top' });
+  b.quad('black', [screen, y0 + edge, z0 + edge], [screen, y0 + edge, z1 - edge], [screen, y1 - edge, z1 - edge], [screen, y1 - edge, z0 + edge], [1, 0, 0]);
   for (const z of row(5, z0 + 2, z1 - 2, {}).map((o) => o.at)) b.box('steel', x0 + 3, x0 + 4.2, 21, y0, z - 0.6, z + 0.6);
 }
 
