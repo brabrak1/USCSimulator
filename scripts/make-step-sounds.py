@@ -51,9 +51,9 @@ def rustle(rng, t, n, lo, hi, first, last):  # dry leaves: the same, but each a 
 
 # Each ground has its own shape as well as its own note, so they are told apart at once:
 def concrete(rng, t, p):  # a tiny bubble, "pip": it rises rather than hits, swelling in and out, with a breath of air round it
-    pitch = p * (430 + 330 * (1 - np.exp(-t / 0.03)))
-    x = np.sin(2 * np.pi * np.cumsum(pitch) / SR) * np.where(t < 0.018, np.sin(np.pi / 2 * np.clip(t / 0.018, 0, 1)) ** 2, np.exp(-(t - 0.018) / 0.02))
-    return peak(x) + 0.12 * brush(rng, t, 1800, 4200, 0, 0.03, 0.035)
+    pitch = p ** 0.45 * (350 + 150 * (1 - np.exp(-t / 0.035)))  # low, a small rise, and takes close in pitch: it is heard hundreds of times
+    x = np.sin(2 * np.pi * np.cumsum(pitch) / SR) * np.where(t < 0.024, np.sin(np.pi / 2 * np.clip(t / 0.024, 0, 1)) ** 2, np.exp(-(t - 0.024) / 0.018))
+    return peak(x) + 0.14 * brush(rng, t, 1200, 3000, 0, 0.03, 0.035)
 
 
 def brick(rng, t, p):  # a hollow, high "tok-tok": heel, then toe
@@ -100,7 +100,7 @@ def heard(x):  # how loud the loudest 50 ms sound to an ear (A-weighted), in dB
 
 STEPS = [1, 1.122, 0.944, 1.06, 0.89]  # each take a little higher or lower, so walking bobs along
 KINDS = {  # name: (how, takes, seconds, loudness)
-    'step-concrete': (concrete, 5, 0.2, -30), 'step-brick': (brick, 5, 0.2, -28), 'step-asphalt': (asphalt, 5, 0.22, -28),
+    'step-concrete': (concrete, 5, 0.2, -34.5), 'step-brick': (brick, 5, 0.2, -28), 'step-asphalt': (asphalt, 5, 0.22, -28),
     'step-dirt': (dirt, 5, 0.3, -28.5), 'step-leaves': (leaves, 5, 0.34, -29), 'step-grass': (grass, 5, 0.46, -30),
     'land': (land, 2, 0.36, -24.7),
 }
