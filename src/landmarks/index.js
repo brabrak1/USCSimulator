@@ -26,6 +26,11 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildBingTheatre } from './bing-theatre.js';
+import { buildKaprielian } from './kaprielian.js';
+import { buildBoothFerris } from './booth-ferris.js';
+import { buildSocialWorkCenter } from './social-work-center.js';
+import { buildMontgomeryRossFisher } from './montgomery-ross-fisher.js';
 import { buildIraniHall } from './irani-hall.js';
 import { buildRoyalStructure } from './royal-structure.js';
 import { buildTaperHall } from './taper-hall.js';
@@ -117,6 +122,11 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/BIT': buildBingTheatre,
+  'usc/KAP': buildKaprielian,
+  'usc/BMH': buildBoothFerris,
+  'usc/SWC': buildSocialWorkCenter,
+  'usc/MRF': buildMontgomeryRossFisher,
   'usc/RRI': buildIraniHall,
   'usc/PSD': buildRoyalStructure,
   'usc/THH': buildTaperHall,
@@ -175,8 +185,9 @@ export const LANDMARK_BUILDINGS = {
 // parts: OpenStreetMap's BMO Stadium grandstands, which repeat the stadium's
 // own outline (bmo.js builds the stands), and "Mail Stop and Card Services",
 // which is only entrance canopies on the McCarthy Way Structure's west face
-// (mccarthy-structure.js draws them)
-export const LANDMARK_ABSORBED = new Set(['relation/9106167', 'way/540931883']);
+// (mccarthy-structure.js draws them), and the Social Work Center's west
+// balcony (social-work-center.js draws it)
+export const LANDMARK_ABSORBED = new Set(['relation/9106167', 'way/540931883', 'way/406924019']);
 // Hand-built landmarks whose towers are still drawn from their own records,
 // untouched (the Medicine Crow Center's 51 m tower)
 export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);

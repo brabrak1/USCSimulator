@@ -130,8 +130,8 @@ export const ACCESS_POINTS = {
     why: "Dauterive Hall's south entrance, at the back of the porch behind the open arch at the foot of the tower; arrival is in front of that arch, outside the south front.",
   }])),
   'usc/BuildingEntrance/159': {
-    approach: [[-121.65, -210.64], [-117.16, -208.23]],
-    why: "Heritage Hall's glass entrance doors, in the loggia behind the arcade. A pier of the arcade stands straight out from the doors, so the route out of the loggia goes through the arch beside it (src/landmarks/heritage.js).",
+    approach: [[-121.67, -212.51], [-116.38, -209.68]],
+    why: "Heritage Hall's glass entrance doors, in the loggia behind the arcade. The arcade's middle arch stands in front of the doors, so the route out of the loggia goes straight through it (src/landmarks/heritage.js).",
   },
   'usc/BuildingEntrance/210': {
     arrive: [-40.71, -40.22],
