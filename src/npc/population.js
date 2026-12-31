@@ -296,7 +296,10 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
   // all of them: detail is measured from the nearest, and students keep their distance from each one).
   // mode: 'walk' (detail is measured from the player) or 'map' (from the camera).
   // inView(x, y, z): whether a point is on screen (optional; figures out of view are posed less).
-  function update(dt, { player = null, players = null, viewpoint = null, time = null, rate = null, mode = 'walk', inView = null } = {}) {
+  // playerIndoors: the player is inside a building (src/interiors/), so nobody outside makes way. The server is not
+  // told, but sees it: a player standing where on campus only walls stand.
+  const indoors = (p) => !!world.collision?.solidAt?.(p.x, p.z, (p.y ?? 0) + 0.5, (p.y ?? 0) + 1.5);
+  function update(dt, { player = null, players = null, viewpoint = null, time = null, rate = null, mode = 'walk', inView = null, playerIndoors = false } = {}) {
     if (!(dt > 0) || !students.length) return;
     if (rate > 0) settings.rate = rate; // the clock was sped up or slowed down (development)
     clock += dt; frame++;
@@ -346,13 +349,14 @@ export function createPopulation({ world, navigation, scene = null, onAdd = null
     }
     if (players) {
       for (const p of players) {
+        if (indoors(p)) continue; // walls between: nobody outside makes way
         let r = playerRecords.get(p.id);
         if (!r) playerRecords.set(p.id, r = { id: 'the player', x: p.x, z: p.z, vx: 0, vz: 0, yields: false, free: false, parked: false, full: true, seen: 0 });
         r.vx = (p.x - r.x) / dt; r.vz = (p.z - r.z) / dt; r.x = p.x; r.z = p.z; r.seen = frame;
         bodies.push(r);
       }
       for (const [id, r] of playerRecords) if (r.seen !== frame) playerRecords.delete(id);
-    } else if (player) {
+    } else if (player && !playerIndoors) {
       const p = playerRecord;
       p.vx = playerBody ? (player.x - playerBody.x) / dt : 0; p.vz = playerBody ? (player.z - playerBody.z) / dt : 0;
       playerBody = playerBody ?? { x: 0, z: 0 }; playerBody.x = player.x; playerBody.z = player.z;

@@ -118,6 +118,24 @@ export const LINKS = [
 //   { approach: [[x, z], ...], why }    the route from the door to a path, when a straight line will not do
 //   { primary: true, why }              the door visitors mainly use, when evidence shows which
 export const ACCESS_POINTS = {
+  // The Music Complex: a sunken garden lies in front of its north doors, so the way out is along
+  // the gallery to the entrance, then over the footbridge to the walk at its north end.
+  ...Object.fromEntries([3699, 3702, 3703, 3704, 3709, 3710, 3711, 3712, 3713].map((n) => [`usc/BuildingEntrance/${n}`, {
+    approach: [[-44.08, -253.87], [-37.635, -266.501]],
+    why: "A door on the Music Complex's north gallery. The garden court in front of it is 3.2 m below the street, so the route runs along the gallery and over the footbridge (src/landmarks/music-complex.js).",
+  }])),
+  'usc/BuildingEntrance/3700': {
+    approach: [[-37.635, -266.501]],
+    why: "The Music Complex's main entrance, straight across the gallery from the footbridge, the only level way over the garden court (src/landmarks/music-complex.js).",
+  },
+  'usc/BuildingEntrance/3708': {
+    approach: [[-27.27, -244.92], [-44.08, -253.87], [-37.635, -266.501]],
+    why: "The door on the north side of the Music Complex's link, just past the gallery's east end. The route goes round the wall's corner onto the gallery, then over the footbridge (src/landmarks/music-complex.js).",
+  },
+  'usc/BuildingEntrance/3697': {
+    approach: [[-48.42, -236.47], [-51.59, -230.51]],
+    why: "The Music Complex's south door, behind a balcony parapet that is open only at its east end; the route leaves by that opening and turns to the path (src/landmarks/music-complex.js).",
+  },
   'usc/BuildingEntrance/209': {
     arrive: [236.83, 124.46],
     why: "Alumni House front door. USC's footprint has a recess at this door; the game draws the front wall flush with the door on it, so the arrival spot is the doorstep at the top of the brick steps, in front of the drawn door.",
@@ -130,8 +148,8 @@ export const ACCESS_POINTS = {
     why: "Dauterive Hall's south entrance, at the back of the porch behind the open arch at the foot of the tower; arrival is in front of that arch, outside the south front.",
   }])),
   'usc/BuildingEntrance/159': {
-    approach: [[-121.65, -210.64], [-117.16, -208.23]],
-    why: "Heritage Hall's glass entrance doors, in the loggia behind the arcade. A pier of the arcade stands straight out from the doors, so the route out of the loggia goes through the arch beside it (src/landmarks/heritage.js).",
+    approach: [[-121.67, -212.51], [-116.38, -209.68]],
+    why: "Heritage Hall's glass entrance doors, in the loggia behind the arcade. The arcade's middle arch stands in front of the doors, so the route out of the loggia goes straight through it (src/landmarks/heritage.js).",
   },
   'usc/BuildingEntrance/210': {
     arrive: [-40.71, -40.22],

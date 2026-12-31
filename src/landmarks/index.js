@@ -26,6 +26,36 @@ import { buildTutorHall } from './tutor-hall.js';
 import { buildSampleHall } from './sample-hall.js';
 import { buildRappEngineering } from './rapp-engineering.js';
 import { buildVivianHall } from './vivian-hall.js';
+import { buildInteractiveMedia } from './interactive-media.js';
+import { buildCinemaSca } from './cinema-sca.js';
+import { buildCinemaScb } from './cinema-scb.js';
+import { buildCinemaScc } from './cinema-scc.js';
+import { buildMcKayCenter } from './mckay-center.js';
+import { buildReligiousCenter } from './religious-center.js';
+import { buildCinemaScx } from './cinema-scx.js';
+import { buildRedstoneStages } from './redstone-stages.js';
+import { buildSchoenfeldHall } from './schoenfeld-hall.js';
+import { buildMusicComplex } from './music-complex.js';
+import { buildUniversityClub } from './university-club.js';
+import { buildRamoHall } from './ramo-hall.js';
+import { buildRaubenheimer } from './raubenheimer.js';
+import { buildScoringStage } from './scoring-stage.js';
+import { buildBingTheatre } from './bing-theatre.js';
+import { buildKaprielian } from './kaprielian.js';
+import { buildBoothFerris } from './booth-ferris.js';
+import { buildSocialWorkCenter } from './social-work-center.js';
+import { buildMontgomeryRossFisher } from './montgomery-ross-fisher.js';
+import { buildIraniHall } from './irani-hall.js';
+import { buildRoyalStructure } from './royal-structure.js';
+import { buildTaperHall } from './taper-hall.js';
+import { buildNorrisCinema } from './norris-cinema.js';
+import { buildGinsburg } from './ginsburg.js';
+import { buildSeeleyMudd } from './seeley-mudd.js';
+import { buildPhysicalEducation } from './physical-education.js';
+import { buildDavidson } from './davidson.js';
+import { buildDowneyStructure } from './downey-structure.js';
+import { buildSalvatoriLetters } from './salvatori-letters.js';
+import { buildDenney } from './denney.js';
 import { buildBookstore } from './bookstore.js';
 import { buildHedcoNeurosciences } from './hedco-neurosciences.js';
 import { buildOlinHall } from './olin-hall.js';
@@ -106,6 +136,30 @@ export const LANDMARK_BUILDINGS = {
   'usc/SKS': buildSampleHall,
   'usc/RRB': buildRappEngineering,
   'usc/VHE': buildVivianHall,
+  'usc/JMC': buildMcKayCenter,
+  'usc/URC': buildReligiousCenter,
+  'usc/AES': buildSchoenfeldHall,
+  'usc/TMC': buildMusicComplex,
+  'usc/KSH': buildUniversityClub,
+  'usc/RHM': buildRamoHall,
+  'usc/MUS': buildRaubenheimer,
+  'usc/JWS': buildScoringStage,
+  'usc/BIT': buildBingTheatre,
+  'usc/KAP': buildKaprielian,
+  'usc/BMH': buildBoothFerris,
+  'usc/SWC': buildSocialWorkCenter,
+  'usc/MRF': buildMontgomeryRossFisher,
+  'usc/RRI': buildIraniHall,
+  'usc/PSD': buildRoyalStructure,
+  'usc/THH': buildTaperHall,
+  'usc/NCT': buildNorrisCinema,
+  'usc/GCS': buildGinsburg,
+  'usc/SGM': buildSeeleyMudd,
+  'usc/PED': buildPhysicalEducation,
+  'usc/DCC': buildDavidson,
+  'usc/PSA': buildDowneyStructure,
+  'usc/GFS': buildSalvatoriLetters,
+  'usc/DRB': buildDenney,
   'usc/BKS': buildBookstore,
   'usc/HNB': buildHedcoNeurosciences,
   'usc/OHE': buildOlinHall,
@@ -143,6 +197,13 @@ export const LANDMARK_BUILDINGS = {
   'usc/HOH': buildHoffman,
   ...VILLAGE_BUILDINGS,
   ...CINEMA_BUILDINGS,
+  // After CINEMA_BUILDINGS, which also lists these
+  'usc/SCE': buildRedstoneStages,
+  'usc/SCX': buildCinemaScx,
+  'usc/SCA': buildCinemaSca,
+  'usc/SCB': buildCinemaScb,
+  'usc/SCC': buildCinemaScc,
+  'usc/SCI': buildInteractiveMedia,
   ...ATHLETICS_BUILDINGS,
   ...ROW_HOUSES,
   'usc/CLS': buildColiseum,
@@ -153,8 +214,9 @@ export const LANDMARK_BUILDINGS = {
 // parts: OpenStreetMap's BMO Stadium grandstands, which repeat the stadium's
 // own outline (bmo.js builds the stands), and "Mail Stop and Card Services",
 // which is only entrance canopies on the McCarthy Way Structure's west face
-// (mccarthy-structure.js draws them)
-export const LANDMARK_ABSORBED = new Set(['relation/9106167', 'way/540931883']);
+// (mccarthy-structure.js draws them), and the Social Work Center's west
+// balcony (social-work-center.js draws it)
+export const LANDMARK_ABSORBED = new Set(['relation/9106167', 'way/540931883', 'way/406924019']);
 // Hand-built landmarks whose towers are still drawn from their own records,
 // untouched (the Medicine Crow Center's 51 m tower)
 export const LANDMARK_KEEPS_TOWERS = new Set(['usc/DMC']);

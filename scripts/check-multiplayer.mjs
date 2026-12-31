@@ -10,6 +10,7 @@ import { createIdentity } from '../server/identity.mjs';
 import { chooseInterest, createGrid } from '../server/interest.mjs';
 import { createMoveGuard } from '../server/movement.mjs';
 import { STATUE_SPOTS } from '../src/landmarks/statue-spots.js';
+import { ENTRANCES } from '../src/interiors/entrances.js';
 import { parseClientMessage, cleanName, CLOSE, MODE, PROTOCOL_VERSION, encodeEntry, decodeEntry, encodeStudent, decodeStudent } from '../src/net/protocol.js';
 import { NET } from '../src/net/settings.js';
 import { visibleSignature, playerAppearance, checkPlayerAppearance, assignPlayerAppearance, PLAYER_APPEARANCE_VERSION } from '../src/net/player-appearance.js';
@@ -291,6 +292,12 @@ const knows = (c, nid) => { let seen = false; for (const m of c.conn.inbox) { if
   const memory = guard.start({ x: 0, y: 10, z: 0, m: 0 }, 0);
   check('falling from a terrace is believable', guard.check(memory, { x: 0.5, y: 6, z: 0, m: 0 }, null, 0.5) === null);
   check('rising 20 m in a second on foot is not', guard.check(memory, { x: 0.5, y: 26, z: 0, m: 0 }, null, 1.5) === 'speed');
+  // In at a building's entrance and out again, however far off its interior's door is; nowhere else, and not in the air
+  const { at: [x, z, y], to } = Object.values(ENTRANCES).flat().reduce((best, e) => (Math.hypot(e.at[0] - e.to[0], e.at[1] - e.to[1]) > Math.hypot(best.at[0] - best.to[0], best.at[1] - best.to[1]) ? e : best));
+  const door = guard.start({ x, y, z, m: 0 }, 0), inside = { x: to[0], y: 0, z: to[1], m: 0 };
+  check('going in at a far entrance is believable', guard.check(door, inside, null, 0.1) === null);
+  check('...and coming out again', guard.check(door, { x, y, z, m: 0 }, null, 0.2) === null);
+  check('...but not a jump of that length from somewhere else', guard.check(guard.start({ x: x + 6, y, z, m: 0 }, 0), inside, null, 0.1) === 'speed');
 }
 
 // ---------- recovering: a correction is a state the browser can take, and then is believed ----------

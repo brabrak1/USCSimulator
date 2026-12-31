@@ -40,14 +40,17 @@ const meshes = new Map();
 const toGrid = (x, z) => [x * Math.cos(1.0814) - z * Math.sin(1.0814), x * Math.sin(1.0814) + z * Math.cos(1.0814)];
 const covered = (id, x, z, y) => {
   const [gx, gz] = toGrid(x, z);
-  if (id === 'usc/MCB') return y > 9.9 && gx > -78 && gx < -56 && gz > -391 && gz < -378.3; // over the porch
-  if (id === 'usc/ASC') return y > 3.2 && y < 9.2 && gx > 100.5 && gx < 117.6 && gz > -178.3 && gz < -169.9; // inside the box over the entrance
+  if (id === 'usc/MCB') return y > 9.9 && gx > -78 && gx < -56 && gz > -391 && gz < -383.0; // over the porch
+  if (id === 'usc/ASC') {
+    if (y > 7.9 && y < 13.4 && gx > 92.6 && gx < 94.2 && gz > -171.8 && gz < -137.7) return true; // inside the upper floor where it stands out over the south walls
+    return y > 3.2 && y < 9.2 && gx > 100.5 && gx < 117.6 && gz > -178.3 && gz < -169.9; // inside the box over the entrance
+  }
   return false;
 };
 // How far behind the outline the first surface may be: window recesses; at Michelson, the open porch
 const DEPTH = { 'usc/ASC': 1.0, 'usc/ANN': 1.2, 'usc/MCB': 12, 'way/426628802': 4.7 }; // the row houses: 1.0; the Moon's west building: its carport
 const { ROW_HOUSES } = await import('../src/landmarks/row-houses.js');
-const targets = [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 20]], ['usc/MCB', [1.6, 7, 12]]];
+const targets = [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 17]], ['usc/MCB', [1.6, 7, 12, 18]]];
 // The 28th Street houses and the Moon apartments: every box of each, from all round
 for (const id of Object.keys(ROW_HOUSES)) for (const [k, ring] of outline(id).rings.entries()) if (area(ring) > 8) targets.push([id, [1.6, 4.4], k]);
 for (const [id, heights, ringIndex = 0] of targets) {
@@ -113,7 +116,7 @@ check('Cowlings and Ilium keeps its upper floors', upper.some((ring) => inside(r
 
 // ---------- Michelson's arcade ----------
 const c = Math.cos(1.0814), s = Math.sin(1.0814), scene = (x, z) => [x * c + z * s, -x * s + z * c];
-const pier = scene(-77.6 + 0.45, -378.4 - 0.65), front = scene(-77.6 + 0.45, -378.4 + 0.6), arch = scene(-67.1, -378.4 - 0.65);
+const pier = scene(-76.7, -384.3), front = scene(-76.7, -382.5), arch = scene(-67.1, -384.3);
 check('an arcade pier blocks walking where it is drawn', world.collision.buildingAt(...pier) !== null);
 check('the forecourt in front of the arcade is open', world.collision.buildingAt(...front) === null);
 check('the middle arch is open to walk through', world.collision.buildingAt(...arch) === null);

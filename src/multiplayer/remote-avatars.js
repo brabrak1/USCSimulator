@@ -208,6 +208,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
       if (rev !== records.get(p.nid)?.rev) { dropFigure(figure); continue; } // changed again meanwhile
       if (p.figure) dropFigure(p.figure);
       figure.group.name = `player #${p.nid}`;
+      figure.group.userData.goesInside = true; // drawn indoors too (src/interiors/interiors.js)
       scene.add(figure.group);
       lighting?.addShadows(figure.group);
       figure.merged?.setShadow('none');

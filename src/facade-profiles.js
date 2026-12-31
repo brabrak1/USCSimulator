@@ -81,7 +81,15 @@ export const FACADES = {
   // University Club (King Stoops): Romanesque brown brick, tall paired windows, tile roof
   'usc/KSH': { preset: 'revival', wall: '#9C5C42', trim: '#CDB898', style: 'paired', floor: 4.2, bay: 3.2, win: [2.0, 2.4], panes: [2, 4], base: 0.6, cornice: 0.4 },
   // College Academic Services: white painted brick, small square windows
-  'usc/CAS': { material: 'brick', wall: '#EBE8E2', trim: '#EFEDE8', frame: '#3E4144', style: 'square', floor: 4.0, bay: 3.6, win: [1.2, 1.3], sill: 1.2, panes: [2, 2], base: 0.2, cornice: 0.4, lintel: 0, recess: 0.4 },
+  'usc/CAS': { material: 'brick', wall: '#EBE8E2', trim: '#EFEDE8', frame: '#8A7B62', style: 'square', floor: 4.0, bay: 3.6, win: [1.2, 1.3], sill: 1.2, panes: [2, 2], base: 0.2, cornice: 0.15, lintel: 0, recess: 0.4,
+    faces: [ // from three street photographs; the south side was not seen
+      { facing: 81, within: 20, region: [160, -212, 172, -198], bay: 4.3, win: [1.3, 1.85], sill: 0.4, panes: [3, 2], ground: 'storefront', groundWin: [1.9, 2.0] },
+      { facing: 81, within: 20, region: [160, -198, 172, -184], bay: 3.6, win: [1.3, 1.85], sill: 0.4, panes: [3, 2], ground: 'blank' },
+      { facing: 27, within: 20, bay: 6, win: [1.4, 1.85], sill: 0.4, panes: [2, 1], ground: 'blank' },
+      { facing: 342, within: 20, bay: 1.9, win: [1.25, 2.1], sill: 0.4, panes: [1, 1], ground: 'blank' },
+      { facing: 297, within: 20, region: [156, -212, 160, -208], bay: 4.6, win: [2.2, 1.85], sill: 0.4, panes: [2, 1], ground: 'storefront', groundWin: [2.0, 2.2] },
+      { facing: 297, within: 20, bay: 5.5, groundBay: 3.6, win: [2.2, 1.85], sill: 0.4, panes: [2, 1], ground: 'storefront', groundWin: [2.3, 2.2] },
+    ] },
   // Fisher Building: tan brick ends with a central bay of exposed-aggregate concrete and deep windows
   'usc/MRF': { preset: 'concrete', wall: '#D2C8B8', floor: 3.6, bay: 2.6, win: [2.0, 1.6], panes: [1, 1], groundHeight: 4.0, ground: 'storefront', faces: [{ facing: 45, within: 30, material: 'brick', wall: '#C38463', style: 'slot', win: [0.8, 3.0], bay: 6 }] },
   // Social Work Center: orange-red brick with stone-capped window bays
@@ -94,22 +102,30 @@ export const FACADES = {
   'usc/NCT': { material: 'stucco', wall: '#D8CDB6', trim: '#7E9F94', frame: '#3C4044', style: 'slot', floor: 12, bay: 4.4, win: [0.9, 8.5], sill: 0.4, base: 0, cornice: 1.0, lintel: 0, recess: 0.7 },
   // Booth Ferris Rehearsal Hall: windowless orange brick framed in cream concrete
   'usc/BMH': { wall: '#B0603F', trim: '#E4DCCB', style: 'none', base: 0.3, cornice: 1.4 },
-  // Drama Center (old Touchstone/Stonier group): Romanesque brick with stone bands, round-headed windows
-  'usc/DAB': { preset: 'revival', wall: '#A65F45', material: 'striped', stripes: [1.2, 0.26], style: 'arched', floor: 4.6, bay: 3.6, win: [1.2, 2.6], panes: [2, 4], base: 1.0, cornice: 0.8 },
+  // Drama Center (the 1920s-style brick church on 34th Street): plain red-brown brick, a few grouped round-headed windows; north side not seen
+  'usc/DAB': { preset: 'revival', wall: '#A65F45', material: 'brick', frame: '#3F3A34', style: 'none', panes: [2, 4], base: 0.3, cornice: 0.6, lintel: 0,
+    faces: [
+      { facing: 298, within: 20, region: [88, -284, 91, -280], style: 'arched', floor: 17, bay: 6.1, win: [1.1, 2.75], sill: 3.2 },
+      { facing: 208, within: 20, region: [88, -270, 92, -266], style: 'arched', groundHeight: 4.2, floor: 13, sill: 2.2, ground: 'arched', groundBay: 1.8, groundWin: [0.7, 1.7], bay: 1.0, win: [0.6, 1.9], panes: [1, 2] },
+      { facing: 208, within: 20, region: [95.5, -266, 98, -263], style: 'arched', floor: 17, bay: 5, win: [2.6, 3.8], sill: 1.8, glass: '#2A2622', panes: [1, 1], lintel: 0.2 },
+      { facing: 118, within: 20, region: [103, -273, 105.2, -270], style: 'arched', groundHeight: 8, floor: 13, sill: 2.2, ground: 'arched', groundBay: 2.0, groundWin: [1.4, 2.4], bay: 5, win: [1.1, 1.7], glass: '#2A2622', panes: [1, 1] },
+      { facing: 208, within: 20, region: [107.3, -276.2, 111.4, -273.9], style: 'arched', groundHeight: 5.2, floor: 13, sill: 2.4, ground: 'arched', groundBay: 2.2, groundWin: [1.1, 2.5], bay: 0.75, win: [0.55, 1.5], panes: [1, 2] },
+      { facing: 118, within: 20, region: [115, -284, 119, -279], style: 'none', trim: '#CFC9BD', groundTrim: true, groundHeight: 4.2, floor: 3.4, band: 0.35, cornice: 0.4 },
+    ] },
   // Music Complex: dark red brick with cream plaster window boxes, tile roofs
   'usc/TMC': { wall: '#8E4B3B', trim: '#E6DCC4', frame: '#E6DCC4', style: 'square', floor: 4.2, bay: 3.4, win: [1.0, 1.3], sill: 1.6, panes: [1, 1], base: 0.3, cornice: 0.5, lintel: 0.3, recess: 0.6 },
   // Bing Theatre: windowless salmon plaster over a cream lower storey
   'usc/BIT': { material: 'stucco', wall: '#D4A28B', trim: '#E6DFD0', style: 'none', groundHeight: 4.5, groundTrim: true, base: 0.2, cornice: 1.0 },
   // Carson Television Center: cream plaster, dark metal windows
-  'usc/CTV': { preset: 'stucco', wall: '#E3DCCB', frame: '#4A4E52', floor: 4.0, bay: 4.0, win: [1.4, 2.2], panes: [2, 2], cornice: 0.5 },
+  'usc/CTV': { preset: 'stucco', wall: '#E3DCCB', trim: '#EDE6D6', frame: '#4A4E52', style: 'none', base: 0, cornice: 0.45, faces: [{ region: [-33.5, -271, -29.5, -264.3], style: 'square', groundHeight: 2.7, floor: 8, bay: 1.8, win: [1.2, 1.45], sill: 0.7, panes: [2, 1], recess: 0.8 }] },
   // Scoring Stage: windowless dark red brick under a tile roof
   'usc/JWS': { wall: '#8C4A39', trim: '#E2D8C2', style: 'none', base: 0.2, cornice: 0.4 },
   // Schoenfeld Symphonic Hall: windowless cream plaster under a tile roof
   'usc/AES': { preset: 'stucco', wall: '#E4DAC5', style: 'none', cornice: 0.3 },
   // Craftsman houses on campus: painted wood siding
-  'usc/CLH': { preset: 'stucco', material: 'siding', wall: '#E2D0A6', frame: '#F2EEE2', floor: 3.2, bay: 3.0, win: [1.1, 1.5] },
-  'usc/AHN': { preset: 'stucco', material: 'siding', wall: '#E8DBB8', frame: '#F2EEE2', floor: 3.2, bay: 3.0, win: [1.1, 1.5] },
-  'usc/JEP': { preset: 'stucco', material: 'siding', wall: '#6E4C3D', trim: '#E9E2CF', frame: '#E9E2CF', floor: 3.2, bay: 3.0, win: [1.1, 1.4] },
+  'usc/CLH': { preset: 'stucco', material: 'siding', wall: '#D9C49C', trim: '#EFE6CC', frame: '#EFE8D2', floor: 3.2, groundHeight: 3.5, bay: 2.4, win: [1.1, 1.5], sill: 1.05, panes: [1, 2], lintel: 0.12, base: 0, cornice: 0.25, faces: [{ facing: 208, within: 20, region: [76.2, -281.8, 77.3, -280.7], band: 0.3, ground: 'tall', groundWin: [1.4, 1.75] }, { facing: 208, within: 20, band: 0.3 }, { facing: 298, within: 20, bay: 3.2 }, { facing: 118, within: 20, region: [86.2, -288.2, 87.2, -286.9], style: 'none' }] },
+  'usc/AHN': { preset: 'stucco', material: 'siding', wall: '#E8DBB8', trim: '#BFC3B0', frame: '#343A38', floor: 3.2, bay: 3.0, win: [1.1, 1.5], groundHeight: 2.95, sill: 1.4, panes: [1, 2], lintel: 0.1, faces: [{ facing: 207, within: 20, region: [120.4, -260, 125, -257], bay: 4.4, win: [0.8, 1.5], ground: 'tall', groundWin: [2.2, 1.25] }, { facing: 207, within: 20, region: [116, -262, 120.4, -259], bay: 4, win: [0.8, 1.5], ground: 'blank' }] },
+  'usc/JEP': { preset: 'stucco', material: 'siding', wall: '#6E4C3D', trim: '#6F6259', frame: '#E9E2CF', floor: 3.25, bay: 3.0, win: [1.2, 1.65], sill: 1.3, panes: [1, 2], cornice: 5.1, faces: [{ facing: 298, within: 20, bay: 2.1 }, { facing: 208, within: 20, region: [131, -258.5, 133, -256], bay: 2.0 }] },
   // University Religious Center: cream plaster with tall strips of glass
   'usc/URC': { preset: 'stucco', wall: '#E0D3BF', frame: '#5B6064', style: 'slot', floor: 3.6, bay: 4.4, win: [1.6, 3.1], sill: 0.3, cornice: 0.6 },
   // Kaufman Dance Center: red brick in a diamond pattern, cream stone, tall pointed windows
@@ -117,8 +133,16 @@ export const FACADES = {
   // Norris Dental Science: brown brick and cream concrete, long window bands
   'usc/DEN': { preset: 'midBrick', wall: '#93604A', trim: '#E2D8C4', floor: 3.8, bay: 3.6, win: [3.6, 1.6], panes: [3, 1], groundHeight: 4.2, groundTrim: true, ground: 'storefront', cornice: 0.8 },
   // --- Jefferson Boulevard, McCarthy Way to Vermont ---
-  // Lyon Center: plain light concrete mass over brick, round concrete columns at the walk
-  'usc/LRC': { preset: 'concrete', wall: '#D3D0C9', style: 'none', groundHeight: 4.6, ground: 'storefront', faces: [{ facing: 180, within: 100, groundTrim: false }], cornice: 1.2 },
+  // Lyon Center: a brick base and concrete fascia under a plain concrete box; the south side was not seen
+  'usc/LRC': { material: 'brick', wall: '#B4654F', trim: '#D0CDC6', frame: '#3A3C3F', glass: '#4A545E', style: 'none', floor: 30, bay: 6.2, sill: 0.75, panes: [3, 1], base: 0, lintel: 0, recess: 0.6, groundHeight: 3.85, ground: 'blank', band: 1.7, cornice: 10.85, faces: [
+    { region: [-236, -425.5, -226, -415.2], band: 0, cornice: 0.3 },
+    { region: [-223, -418, -219.5, -415], band: 0, cornice: 0.3 },
+    { facing: 118, within: 55, region: [-248, -415, -233, -388], material: 'concrete', wall: '#D0CDC6', trim: '#B4654F', style: 'ribbon', bay: 3.0, win: [3.0, 1.85], sill: 1.15, panes: [1, 1], groundHeight: 5.55, floor: 7.85, band: 1.1, cornice: 0, ground: 'storefront', groundWin: [2.7, 3.2] },
+    { facing: 28, within: 10, region: [-241, -426, -238.5, -424], bay: 5.2, ground: 'storefront', groundWin: [4.6, 3.2] },
+    { facing: 28, within: 10, region: [-275, -444, -248.5, -429], ground: 'tall', groundWin: [4.9, 2.75] },
+    { facing: 298, within: 20, region: [-325, -458, -307, -418], band: 0, cornice: 13.0 },
+    { region: [-325, -421, -246.5, -381], band: 0, cornice: 13.0 },
+  ] },
   // McKay Center: red brick, cream stone trim, gables
   'usc/JMC': { preset: 'revival', wall: '#AF5A42', floor: 4.6, bay: 4.0, win: [1.4, 2.4], groundHeight: 5.0, ground: 'tall' },
   // Hall of Champions wing: smooth salmon brick, dark ribbon windows
@@ -134,7 +158,7 @@ export const FACADES = {
   // Engemann Student Health: red brick over a cream base striped with brick, tall round-headed windows
   'usc/ESH': { preset: 'revival', wall: '#A9583F', floor: 3.9, bay: 3.4, win: [1.3, 2.0], groundHeight: 5.5, ground: 'arched', groundWin: [2.3, 4.6], groundTrim: true, material: 'brick' },
   // Uytengsu Aquatics Center: brick gatehouse with cream stone arches
-  'usc/UAC': { preset: 'revival', wall: '#AE5B43', style: 'none', groundHeight: 4.6, ground: 'arcade', groundWin: [3.0, 4.0] },
+  'usc/UAC': { preset: 'revival', wall: '#AE5B43', style: 'none', groundHeight: 5.4, floor: 8, ground: 'blank', groundTrim: false, band: 0.2, base: 0.8, cornice: 0.55, lintel: 0.18, faces: [{ facing: 118, within: 20, region: [-240.7, -357.4, -236.7, -353.4], ground: 'arched', groundBay: 4.25, groundWin: [2.2, 2.7], panes: [2, 3] }] },
   // Our Savior Parish center: Italianate red brick with cream stone, tile roof
   'usc/OSP': { preset: 'revival', wall: '#AD5A43', floor: 4.0, bay: 3.0, win: [1.1, 2.1], panes: [2, 3], base: 0.9, cornice: 0.7 },
   // Hebrew Union College: tan brick panels between white piers under a white fascia
@@ -147,7 +171,8 @@ export const FACADES = {
   // Irani Hall: red brick with limestone panels, white-framed windows, glass stair bay
   'usc/RRI': { preset: 'revival', wall: '#A7523D', style: 'square', floor: 3.9, bay: 3.0, win: [1.5, 1.8], panes: [2, 2], base: 0.6, cornice: 0.7, lintel: 0 },
   // Marks Tennis Stadium: salmon brick wall with a concrete cap
-  'usc/MTS': { wall: '#C67C63', trim: '#C9C4B8', style: 'none', base: 0.2, cornice: 0.6 },
+  'usc/MTS': { wall: '#C67C63', trim: '#A8A291', style: 'none', base: 0.1, cornice: 1.6 },
+  'usc/BDF': { material: 'stucco', wall: '#34383B', trim: '#7C8184', style: 'none', base: 0, cornice: 0.1, faces: [{ region: [-473, -327, -410, -280], material: 'concrete', wall: '#CFC8BA', trim: '#D8D2C6', cornice: 0.3 }, { region: [-477, -319, -474.5, -317], material: 'concrete', wall: '#CFC8BA', trim: '#D8D2C6', cornice: 0.3 }] },
   // Ginsburg Hall: orange brick with tall strips of glass and bronze fins
   'usc/GCS': { wall: '#C2694C', trim: '#E2DED5', frame: '#6B5A45', glass: '#46525C', style: 'slot', floor: 4.2, bay: 2.6, win: [1.1, 3.8], sill: 0.2, base: 0.4, cornice: 0.6, lintel: 0, groundHeight: 5.0, ground: 'storefront', groundTrim: true },
   // Olin Hall: red brick ends and long glass walls under a white fascia
@@ -156,8 +181,14 @@ export const FACADES = {
   'usc/SGM': { preset: 'midBrick', wall: '#C7745A', trim: '#E6DED0', frame: '#E6DED0', floor: 3.7, bay: 3.0, win: [3.0, 1.6], panes: [3, 1], groundHeight: 12, ground: 'blank', base: 0.3, cornice: 0.6 },
   // Denney Research Center: white concrete, window bands with louvers, brick infill below
   'usc/DRB': { preset: 'concrete', wall: '#E5E2DA', style: 'ribbon', floor: 3.6, bay: 3.0, win: [3.0, 1.3], sill: 1.1, panes: [4, 1], groundHeight: 3.2, ground: 'blank' },
-  // Dornsife Neuroscience Imaging: brown-red brick with a cream band, grouped windows
-  'usc/DNI': { preset: 'midBrick', wall: '#9E553E', trim: '#E2D8C2', frame: '#EEEAE0', style: 'square', floor: 4.0, bay: 3.0, win: [2.5, 1.5], panes: [3, 1], band: 0.6, cornice: 0.5 },
+  // Dornsife Neuroscience Imaging: brown-red brick; its east bay is stone below, one dark window band, brick above.
+  // The cream band and grouped windows east of it belong to the pavilion on piers, not to these walls.
+  'usc/DNI': { preset: 'midBrick', wall: '#9E553E', trim: '#E2D8C2', frame: '#EEEAE0', style: 'square', floor: 4.0, bay: 3.0, win: [2.5, 1.5], panes: [3, 1], band: 0, cornice: 0.15,
+    faces: [
+      { region: [-299.6, -91.4, -298.5, -90.3], trim: '#CBC4B6', groundTrim: true, ground: 'blank', groundHeight: 5.1, floor: 3.8, style: 'square', bay: 4.2, win: [3.7, 1.55], sill: 0.35, panes: [4, 1], frame: '#3B3A38' },
+      { region: [-298.7, -96.1, -297.0, -94.6], trim: '#CBC4B6', groundTrim: true, ground: 'blank', groundHeight: 5.1, style: 'none' },
+      { region: [-306.6, -79.0, -305.5, -78.0], style: 'none' },
+    ] },
   // Biegler Hall: red brick bays between white concrete piers, steel windows
   'usc/BHE': { preset: 'midBrick', wall: '#9C4F3B', trim: '#EAE7DF', frame: '#5E5F60', style: 'square', floor: 3.8, bay: 4.5, win: [3.3, 1.5], sill: 0.7, panes: [4, 2], groundHeight: 2.4, ground: 'tall', groundWin: [3.3, 1.2], groundTrim: true, band: 0, lintel: 0.25, base: 0.6, cornice: 0.6, faces: [{ region: [-301.7, -13.1, -300.7, -12.2], style: 'none', material: 'stucco', wall: '#EAE7DF' }] },
   // Vivian Hall: red brick with a tower of window bands
@@ -223,8 +254,9 @@ export const FACADES = {
   'way/406923990': { wall: '#CFC7B6', material: 'stone', trim: '#CFC7B6', style: 'none', floor: 3.4, base: 0, cornice: 0.2 },
   // Iovine and Young Hall: red brick with cream stone, white-framed windows, a projecting bay
   'usc/IYH': { preset: 'revival', wall: '#A2513E', style: 'sash', floor: 3.9, bay: 2.6, win: [1.2, 2.2], panes: [2, 3], groundHeight: 4.6, ground: 'tall', groundWin: [2.0, 3.0], cornice: 0.8 },
-  // Harris Residence Hall: red brick and cream window bands, three floors
-  'usc/HRH': { preset: 'midBrick', wall: '#A85840', trim: '#E2D9C6', frame: '#E9E5DC', style: 'square', floor: 3.2, bay: 3.4, win: [2.6, 1.4], panes: [3, 1], band: 0.3 },
+  // Harris Residence Hall: three brick floors over a pale stone ground floor, blank pale west end
+  'usc/HRH': { preset: 'midBrick', material: 'striped', stripes: [1.6, 0.14], wall: '#B87C60', trim: '#E2D9C6', frame: '#E9E5DC', style: 'square', floor: 3.2, bay: 3.35, win: [2.3, 1.46], sill: 1.34, panes: [3, 1], groundHeight: 3.6, groundTrim: true, ground: 'tall', groundWin: [2.3, 1.3], base: 0.3, cornice: 0.2,
+    faces: [{ region: [319, -113, 323.5, -106], style: 'none', ground: 'blank', groundTrim: false, material: 'stucco', wall: '#E2D9C6' }] },
   // College and University residence halls: red brick piers, cream spandrels, steel windows
   'usc/COL': { preset: 'midBrick', wall: '#B87C60', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.0, bay: 3.6, win: [2.6, 1.75], sill: 1.05, panes: [3, 1], band: 0.7, cornice: 0.2, faces: [
     { region: [403.9, -11.0, 404.9, -9.9], style: 'none' }, // blank brick east end
@@ -233,7 +265,10 @@ export const FACADES = {
     { region: [409.5, -18.7, 410.5, -17.7], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 },
     { region: [397.1, -29.8, 398.1, -28.8], style: 'none' },
   ] },
-  'usc/URH': { preset: 'midBrick', wall: '#A85B42', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.2, bay: 4.0, win: [2.6, 1.4], panes: [3, 1], band: 0.7 },
+  'usc/URH': { preset: 'midBrick', wall: '#B87C60', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 2.9, bay: 3.6, win: [2.6, 1.4], panes: [3, 1], band: 0.7, cornice: 0.2, faces: [
+    { region: [428.8, -58.4, 429.8, -57.4], style: 'none' }, // blank brick beside the stair tower
+    { region: [428.3, -51.9, 429.4, -50.8], material: 'concrete', wall: '#A79C8E', style: 'none', band: 0.3 }, // the paneled tower
+    { region: [428.8, -55.5, 429.8, -54.5], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 }] }, // its glazed side
   // Davidson Conference Center: tan brick, tall glass slots, white roof overhang
   'usc/DCC': { wall: '#C38E70', trim: '#EAE5D9', frame: '#4A4A4A', style: 'slot', floor: 4.2, bay: 4.0, win: [1.0, 3.8], sill: 0.2, base: 0.3, cornice: 0.8, lintel: 0, recess: 0.8 },
   // Galen Center: red brick with cream stone bands and tall slots
@@ -322,6 +357,21 @@ export const FACADES = {
   'usc/SPA': { preset: 'stucco', wall: '#E9DFC9', frame: '#6B5A48', style: 'arched', floor: 3.4, bay: 3.0, win: [0.9, 1.8], panes: [1, 2] },
   // Child care centre (second building): beige plaster, brown fascia
   'usc/ABX': { preset: 'stucco', wall: '#DCCDB0', trim: '#7A6450', frame: '#5C4C40', floor: 3.4, bay: 4.0, win: [2.0, 1.2], cornice: 0.5 },
+  // Temporary Research Facility: a cluster of trailers, tan grooved siding, dark brown toward Jefferson; courts and west ends unseen
+  'usc/TRF': { material: 'metal', wall: '#C2A083', trim: '#5E534B', frame: '#DAD7CE', glass: '#46525A', style: 'sash', floor: 3.8, groundHeight: 2.9, bay: 6.2, win: [1.2, 1.5], sill: 1.3, panes: [1, 1], base: 0.2, cornice: 0.12, band: 0.15, lintel: 0.1, recess: 0.4, faces: [{ facing: 0, within: 30, region: [-445, -521, -441, -518], wall: '#5A4B44', bay: 12.3, win: [1.1, 1.3], sill: 1.35, band: 0 }, { facing: 0, within: 30, region: [-530, -521, -420, -518], wall: '#5A4B44', style: 'none', band: 0 }, { facing: 180, within: 30, region: [-458, -468, -454, -465], bay: 9.2 }, { facing: 90, within: 45, style: 'none' }, { facing: 270, within: 45, style: 'none' }] },
+  // Jefferson Boulevard structure: concrete columns and bands over open decks, brown bars at the walk, ribbed fascia, brick stair corners
+  'usc/PSB': { preset: 'concrete', wall: '#D2CFC9', trim: '#BDBAB3', frame: '#5B4A42', glass: '#37383A', style: 'square', floor: 3.1, bay: 5.4, win: [4.85, 1.65], sill: 1.4, panes: [1, 1], recess: 1.0, groundHeight: 3.2, ground: 'storefront', groundWin: [4.85, 2.6], base: 0.2, cornice: 1.5,
+    faces: [
+      { region: [-428, -460, -423, -451], material: 'brick', wall: '#A9583C', style: 'none', ground: 'same', base: 0, cornice: 0.3 },
+      { region: [-317, -483, -311, -476], material: 'brick', wall: '#A9583C', style: 'none', ground: 'same', base: 0, cornice: 0.3 },
+      { region: [-395, -521, -388, -516], material: 'brick', wall: '#A9583C', style: 'none', ground: 'same', base: 0, cornice: 0.3 },
+      { region: [-352, -418, -344, -412], material: 'brick', wall: '#A9583C', style: 'none', ground: 'same', base: 0, cornice: 0.3 },
+      { facing: 298, within: 30, bay: 9.6, win: [8.95, 1.65], groundWin: [8.95, 2.6] },
+    ] },
+  // Facilities Trailer One: low tan service building with a thin dark roof edge; east and south walls unseen
+  'usc/FTO': { material: 'stucco', wall: '#BFA084', trim: '#5E4F42', style: 'none', floor: 5, base: 0, cornice: 0.25, lintel: 0, faces: [{ facing: 270, within: 20, style: 'square', bay: 4, win: [1.2, 1.6], sill: 1.8, panes: [1, 1], frame: '#4A4038', glass: '#3C444B', recess: 0.5 }] },
+  // Zone Management Trailer: beige panel trailer with a thin dark eave; only the south wall has been seen
+  'usc/ZMT': { material: 'concrete', wall: '#CDBCA6', trim: '#7A6E62', frame: '#4A4642', glass: '#3A4450', style: 'none', floor: 4.0, base: 0, cornice: 0.15, lintel: 0, recess: 0.4, faces: [{ facing: 180, within: 30, style: 'square', bay: 4.6, win: [1.5, 1.2], sill: 1.6, panes: [1, 1] }] },
   // --- Parking structures: open decks read as dark bands ---
   // Shrine structure: red brick and cream stone courses, Gothic arches at the walk
   'usc/SHP': { preset: 'revival', wall: '#A0583F', glass: '#3A3A38', frame: '#C9C6BE', style: 'ribbon', floor: 3.2, bay: 5.2, win: [4.6, 1.5], sill: 1.0, panes: [3, 1], band: 0.35, groundHeight: 6.0, ground: 'arched', groundWin: [2.4, 4.6], groundTrim: true },

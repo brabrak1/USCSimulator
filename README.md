@@ -259,6 +259,7 @@ Adding `?stats` to the page address shows frame rate, `?debug` exposes developer
 index.html          loading screen and menu
 src/                the app
   landmarks/        hand-built buildings, statues, and the kit they share
+  interiors/        inside 108 buildings (E at their doors): New North, Taper Hall's first floor, the Village, Parkside and EVK dining halls, Bovard, Doheny, Tutor, Heritage Hall, Norris Cinema, the Lyon Center, and 100 more on generic layouts (classrooms, labs, offices, clinics, dorms), with the students in them (people.js). `node scripts/build-interiors.mjs` refits the generic ones
   character/        the student: shape, look, and animation; the catalog and generator for other students' looks
   player/           movement: walking, gravity, jumping, stairs
   nav/              walking network, doors, and routes for campus characters
@@ -290,7 +291,7 @@ survey/             offline LiDAR processing (reference only)
 
 Built so far: buildings, ground, lighting, trees and planting, hand-built landmarks, fountains, statues, the intro, the walking character with jumping, walkable stairs at the Tutor Campus Center, Dauterive Hall, Doheny Library, and the Alumni House, a tested walking network with surveyed building doors, 400 students with daily schedules who use it, sit at the tables and benches, and say where they are going when asked, a campus clock with day and night and drifting clouds, the fraternity and sorority houses along West 28th Street, the Coliseum with its sunken bowl, peristyle, and tower, the track stadium, Rawlinson Stadium, a corner map, place names shown on arrival, an electric scooter, a map for choosing where to begin, a drone, and a shared online campus for up to 100 players.
 
-Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, students only go indoors at verified doors and are not shown inside, and there are no lamps or lit windows at night yet (the night is moonlit).
+Known gaps: the Coliseum and Mudd Hall are not yet modeled by hand, the ground is flat, bridges and upper-level walkways cannot be walked, most students seen inside buildings are not the ones who walked in from outside, most interiors are made-up generic layouts, and there are no lamps or lit windows at night yet (the night is moonlit).
 
 Planned, in order: lamps at their real locations and a rideable bicycle. Multiplayer is built and tested locally but not yet deployed (see Multiplayer). Details are in [SPEC.md](SPEC.md).
 

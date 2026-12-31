@@ -20,6 +20,12 @@ export const BRICKS = {
   vivianBrick: '#B5614B', // Vivian Hall of Engineering's red shafts (by eye)
   hughesBrick: '#B4705C', // Hughes Electrical Engineering Center's pinkish-brown brick (by eye)
   sampleBrick: '#B07D69', // Sample Hall's and Ronald Tutor Hall's soft pinkish-brown brick mix (by eye)
+  physedBrick: '#A86E58', // the Physical Education Building's mixed red-brown brick
+  iraniBrick: '#A7523D', // Irani Hall's red brick
+  ginsburgBrick: '#B4654F', // Ginsburg Hall's warm red brick
+  heritageHallBrick: '#C38D78', // Heritage Hall's salmon brick
+  scoringBrick: '#8C4A39', // the Scoring Stage's dark red-brown brick (by eye)
+  lettersBrick: '#C38A68', // Grace Ford Salvatori Hall's tan-pink brick
   marksBrick: '#A9614E', // David X. Marks Tower's red-brown brick (by eye)
   andrusBrick: '#D69E88', // Andrus Gerontology Center's tan-pink brick (by eye from sunlit photos)
 };
@@ -34,6 +40,7 @@ export const PALETTE = {
   bronzeGreen: color('#5E6B55'), // weathered bronze
   limestone: color('#E6DBC6'), // smooth pale stone
   travertine: color('#D9C7A6'), // warmer stone
+  birnkrantPanel: color('#B7A58F'), // Birnkrant's pebbled tan-grey wall panels (by eye, between sunlit and shaded photos)
   castStone: color('#D5CBB8'),
   granite: color('#8E8A86'),
   paleGranite: color('#B8B5AE'), // light grey granite (Tommy Trojan's pedestal)
