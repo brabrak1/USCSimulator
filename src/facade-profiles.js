@@ -233,7 +233,10 @@ export const FACADES = {
     { region: [409.5, -18.7, 410.5, -17.7], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 },
     { region: [397.1, -29.8, 398.1, -28.8], style: 'none' },
   ] },
-  'usc/URH': { preset: 'midBrick', wall: '#A85B42', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 3.2, bay: 4.0, win: [2.6, 1.4], panes: [3, 1], band: 0.7 },
+  'usc/URH': { preset: 'midBrick', wall: '#B87C60', trim: '#E2D9C6', frame: '#EAE6DD', style: 'square', floor: 2.9, bay: 3.6, win: [2.6, 1.4], panes: [3, 1], band: 0.7, cornice: 0.2, faces: [
+    { region: [428.8, -58.4, 429.8, -57.4], style: 'none' }, // blank brick beside the stair tower
+    { region: [428.3, -51.9, 429.4, -50.8], material: 'concrete', wall: '#A79C8E', style: 'none', band: 0.3 }, // the paneled tower
+    { region: [428.8, -55.5, 429.8, -54.5], style: 'curtain', bay: 1.3, win: [1.3, 2.3], sill: 0.4, band: 0.3 }] }, // its glazed side
   // Davidson Conference Center: tan brick, tall glass slots, white roof overhang
   'usc/DCC': { wall: '#C38E70', trim: '#EAE5D9', frame: '#4A4A4A', style: 'slot', floor: 4.2, bay: 4.0, win: [1.0, 3.8], sill: 0.2, base: 0.3, cornice: 0.8, lintel: 0, recess: 0.8 },
   // Galen Center: red brick with cream stone bands and tall slots

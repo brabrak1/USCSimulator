@@ -19,7 +19,6 @@
 // exactly as before; the roof opening is cut to stand clear of it.
 import { Builder, rectangle } from './kit.js';
 import { wall, row } from './kit-walls.js';
-import { addWalls } from '../walls.js';
 import { CAMPUS_GRID } from './campus-grid.js';
 
 const X0 = 95.0, X1 = 144.8; // south and north ends of the long wings
@@ -56,34 +55,52 @@ function screen(b, from, to, centers, width = STEP - PIER) {
 }
 
 // A long wall of tall narrow windows between brick fins
-const fins = (length, blank) => row(Math.floor((length - blank * 2) / 1.5), blank, length - blank, { y: 0.8, w: 0.55, h: 8.9, depth: 0.45, reveal: 'brick', fill: 'glass' });
+const SLOT = { y: 0.8, w: 0.55, h: 8.9, depth: 0.45, reveal: 'brick', fill: 'glass' };
+const fins = (length, blank) => row(Math.floor((length - blank * 2) / 1.5), blank, length - blank, SLOT);
 
-function wing(b, { z0, z1 }, outerFace) {
+function wing(b, { z0, z1 }) {
   const length = X1 - X0;
-  // The three tall arched windows in the middle of the east wing's outer wall
-  const arched = [-1, 0, 1].map((i) => ({ at: length / 2 + i * 4.9, y: 0, w: 3.7, h: 9.3, arch: 'round', depth: 0.9, reveal: 'limestone', fill: 'glass', bars: { across: 5, up: 1 }, barLayer: 'door', barWidth: 0.12 }));
+  // The faces away from the courtyard have fins right up to both corners
+  // (photographs), about 1.22 m apart: the plan draws four to a column bay
+  const outerFins = row(40, 0.5, length - 0.5, SLOT);
   const west = z0 === WEST.z0;
   // West face (outside is toward -z), then east face
-  wall(b, 'brick', [X1, z0], [X0, z0], 0, SOFFIT, west ? fins(length, 8) : fins(length, 3));
-  wall(b, 'brick', [X0, z1], [X1, z1], 0, SOFFIT, west ? fins(length, 3) : outerFace ? arched : []);
+  wall(b, 'brick', [X1, z0], [X0, z0], 0, SOFFIT, west ? outerFins : fins(length, 3));
+  wall(b, 'brick', [X0, z1], [X1, z1], 0, SOFFIT, west ? fins(length, 3) : outerFins);
   wall(b, 'brick', [X0, z0], [X0, z1], 0, SOFFIT); // south end: plain brick
   wall(b, 'brick', [X1, z1], [X1, z0], 0, SOFFIT); // north end
 }
 
 export function buildDmc({ layers, record, index }) {
   const b = new Builder(layers, CAMPUS_GRID, index);
-  wing(b, WEST, false);
-  wing(b, EAST, true);
-  b.sign('Dr. Joseph Medicine Crow', [X0 + 4, EAST.z1], [X0 + 12.5, EAST.z1], 3.75, 4.2, '#3A2A22');
-  b.sign('Center for International and Public Affairs', [X0 + 4, EAST.z1], [X0 + 17, EAST.z1], 3.15, 3.6, '#3A2A22');
+  wing(b, WEST);
+  wing(b, EAST);
+  // The name, on the blank north end of the east wing (DMC-1.jpg; sizes are
+  // estimated from it by perspective). The lines stand a little further apart
+  // than in the photograph, so that their boxes do not overlap.
+  const left = EAST.z1 - 1.5; // both lines start here
+  b.sign('Dr. Joseph Medicine Crow', [X1, left], [X1, left - 4.2], 4.74, 5.33, '#0E0C0B', true);
+  b.sign('Center for International and Public Affairs', [X1, left], [X1, left - 6.6], 4.14, 4.73, '#0E0C0B', true);
 
-  // The pavilion wing keeps its ordinary brick-and-window walls: no
-  // photograph shows it. It is the record's only outline between the wings.
+  // The pavilion wing: fins on its two long walls, plain brick ends. The
+  // north wall shows through the arches in photographs; the south wall and
+  // the ends follow the plan only. It is the record's only outline between the wings.
+  const gridZ = (p) => p.x * b.sin + p.z * b.cos, gridX = (p) => p.x * b.cos - p.z * b.sin;
   const pavilion = record.polygons.map(([outer]) => outer).find((ring) => {
-    const z = ring.reduce((sum, p) => sum + p.x * b.sin + p.z * b.cos, 0) / ring.length; // grid z
+    const z = ring.reduce((sum, p) => sum + gridZ(p), 0) / ring.length;
     return ring.length <= 6 && z > WEST.z1 && z < EAST.z0;
   });
-  if (pavilion) addWalls(layers, pavilion, false, SOFFIT, false, index);
+  if (pavilion) {
+    const xs = pavilion.map(gridX), zs = pavilion.map(gridZ);
+    const px0 = Math.min(...xs), px1 = Math.max(...xs), pz0 = Math.min(...zs), pz1 = Math.max(...zs);
+    const length = pz1 - pz0;
+    const slots = row(32, 0.4, length - 0.4, SLOT);
+    const exit = 17.5; // the exit-only door in the south wall (entrance 205), meters from its west end
+    wall(b, 'brick', [px1, pz1], [px1, pz0], 0, SOFFIT, slots); // north
+    wall(b, 'brick', [px0, pz0], [px0, pz1], 0, SOFFIT, slots.filter((o) => Math.abs(o.at - exit) > 1.0)); // south
+    wall(b, 'brick', [px1, pz0], [px0, pz0], 0, SOFFIT); // west end
+    wall(b, 'brick', [px0, pz1], [px1, pz1], 0, SOFFIT); // east end
+  }
 
   // Screens of arches. Across the two ends they run from wing to wing.
   const between = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => columnZ(i) + STEP / 2 - WEST.z1);

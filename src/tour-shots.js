@@ -6,7 +6,7 @@
 // To test that no path passes through a building or tree, open the page
 // with ?debug and run __debug.checkTour() in the browser console.
 export const TOUR_SHOTS = [
-  { place: 'Bovard Administration Building', seconds: 11, from: [36, 22, 54], to: [27, 19, 36], look: [6.8, 18, -35.2] },
+  { place: 'Bovard Administration Building', seconds: 11, from: [36, 22, 54], to: [27, 19, 36], look: [2.6, 18, -37.4] },
   { place: 'Los Angeles Memorial Coliseum', seconds: 12, from: [-2, 60, 660], to: [-24, 50, 692], look: [-190, 12, 722] },
   { place: 'Doheny Memorial Library · Alumni Park', seconds: 11, from: [38, 26, -34], to: [50, 23, -16], look: [128, 8, 28] },
   { place: 'Tommy Trojan · Hahn Plaza', seconds: 10, from: [8.5, 3.2, 8], to: [4.5, 2.8, 10], look: [0, 5, 0] },

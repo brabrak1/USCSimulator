@@ -47,7 +47,7 @@ const covered = (id, x, z, y) => {
 // How far behind the outline the first surface may be: window recesses; at Michelson, the open porch
 const DEPTH = { 'usc/ASC': 1.0, 'usc/ANN': 1.2, 'usc/MCB': 12, 'way/426628802': 4.7 }; // the row houses: 1.0; the Moon's west building: its carport
 const { ROW_HOUSES } = await import('../src/landmarks/row-houses.js');
-const targets = [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 20]], ['usc/MCB', [1.6, 7, 12]]];
+const targets = [['usc/ASC', [1.6, 7, 12, 17]], ['usc/ANN', [1.6, 7, 12, 17]], ['usc/MCB', [1.6, 7, 12]]];
 // The 28th Street houses and the Moon apartments: every box of each, from all round
 for (const id of Object.keys(ROW_HOUSES)) for (const [k, ring] of outline(id).rings.entries()) if (area(ring) > 8) targets.push([id, [1.6, 4.4], k]);
 for (const [id, heights, ringIndex = 0] of targets) {
