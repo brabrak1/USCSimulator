@@ -41,6 +41,9 @@
 //   MP_TLS_CERT, MP_TLS_KEY    file paths: serve wss:// directly (usually a proxy does TLS instead)
 //   DATA                       a folder that keeps the count of unique players (players.txt; see visitors.mjs).
 //                              Unset: counted in memory only, so from 0 again after a restart
+//   MP_CHAT                    1: players near each other can send each other preset messages (default 0; see chat.mjs)
+//   MP_ADMIN_KEY               at least 32 characters: lets its holder freeze or nuke chat and read the saved chat, on
+//                              the page /mp/admin (owner-page.mjs). Unset: nobody can
 //   MP_METRICS                 1 to answer /mp/metrics from anywhere (default: only from this machine)
 //   NODE_ENV=production        production defaults (above)
 import { existsSync } from 'node:fs';
@@ -65,8 +68,12 @@ export function loadConfig(env = process.env) {
   const origins = (env.MP_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
   const secret = env.MP_SECRET ?? '';
   if (secret && secret.length < 32) throw new Error('MP_SECRET must be at least 32 characters long.');
+  const adminKey = env.MP_ADMIN_KEY ?? '';
+  if (adminKey && adminKey.length < 32) throw new Error('MP_ADMIN_KEY must be at least 32 characters long.');
   return {
     production,
+    chat: { ...NET.chat, enabled: flag(env.MP_CHAT, false) },
+    adminKey: adminKey || null,
     host: env.MP_HOST || '0.0.0.0',
     port: number(env.MP_PORT, number(env.PORT, 8787)),
     path: NET.path,
@@ -110,6 +117,7 @@ export function describe(config) {
     `capacity ${config.capacity}`, `tick ${config.tickRate}/s`,
     `origins ${config.origins.length ? config.origins.join(' ') : config.production ? '(same origin only)' : '(any localhost)'}`,
     `secret ${config.secret ? 'set' : 'random for this run'}`, `world ${config.world ?? 'off'}`, `students ${config.npc}`, `send buffer ${Math.round(config.sendBuffer / 1024)} KB`,
+    `chat ${config.chat.enabled ? 'on' : 'off'}`,
     config.staticDir ? `static ${config.staticDir}` : null, config.tls ? 'tls on' : null,
     `players counted ${config.dataDir ? `in ${config.dataDir}` : 'in memory only'}`,
   ].filter(Boolean).join(', ');

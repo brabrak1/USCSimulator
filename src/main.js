@@ -103,6 +103,7 @@ let mode = 'walk'; // 'walk' (on foot or riding the scooter) or 'drone'
 const hud = createHud({
   onSound: (yes) => { sound.mute(!yes); intro.setSound(yes); }, // the Sound switch in the help panel
   onLook: (id) => { lighting.setLook(id); saveLookChoice(id); dayNight.refresh(); }, // the Lighting choice there
+  onChat: (yes) => multiplayer?.chat.setHidden(!yes), // the Chat switch there
   onPamphlet: () => pamphlet.show(mode === 'drone' ? drone.position : walkControls.position), // the button there
   onToggleMode: () => state === 'exploring' && toggleMode(),
   // While help is open nothing moves: held keys are forgotten and the pointer is handed back
@@ -403,7 +404,15 @@ const multiplayer = multiplayerWanted ? createMultiplayer({
   query, env: import.meta.env, scene, camera, lighting, hud, clock, students, character,
   localState, onCorrection: applyCorrection, onWentIn: (m) => interiors.wentIn(m),
   blocked: (from, to) => !!campus?.collision && (interiors.inside?.world.collision ?? campus.collision).raycast(from.x, from.z, to.x, to.z, from.y, to.y) < 0.98,
+  chat: {
+    ownHead: (out) => (mode === 'walk' && !drone.active && character.group.visible ? out.set(walkControls.position.x, walkControls.position.y + 2.15 + (walkControls.ride?.horse ? 1.1 : 0), walkControls.position.z) : null),
+    canOpen: () => state === 'exploring' && !hud.helpOpen && !minigames.busy,
+    onOpen() { chatHadPointer = document.pointerLockElement === canvas; clearInput(); if (chatHadPointer) document.exitPointerLock(); },
+    // After sending (or Enter on nothing) the mouse looks around again at once; after Esc the browser wants a click first
+    onClose(sent) { clearInput(); canvas.focus({ preventScroll: true }); if (sent && chatHadPointer) walkControls.capturePointer(); chatHadPointer = false; },
+  },
 }) : null;
+let chatHadPointer = false; // the pointer was captured when the chat opened
 
 // ---------- sound (src/audio/sound.js) ----------
 // Everyone's footsteps. What is underfoot: ground-material.js
@@ -530,7 +539,7 @@ let wasCaptured = false;
 function openHelpOnRelease() {
   const captured = document.pointerLockElement === canvas;
   if (wasCaptured && !captured) setTimeout(() => {
-    if (state === 'exploring' && !hud.helpOpen && !minigames.busy && !touch.active && !document.pointerLockElement && document.hasFocus()) hud.toggleHelp();
+    if (state === 'exploring' && !hud.helpOpen && !minigames.busy && !touch.active && !multiplayer?.chat.isOpen && !document.pointerLockElement && document.hasFocus()) hud.toggleHelp();
   }, 60);
   wasCaptured = captured;
 }
@@ -677,6 +686,8 @@ function shortcut(actions, { repeat = false, event = null } = {}) {
     summonScooter();
   } else if (action === 'scooterMode' && mode === 'walk') {
     scooter.cycleMode();
+  } else if (action === 'chat' || action === 'players') {
+    if (playingOnline && multiplayer.chat.open(action)) event?.preventDefault(); // (the browser’s own use of the key, as quick find)
   } else if (action === 'minimap') {
     surroundings.minimap?.toggleHidden();
   } else if (action === 'minimapSize') {

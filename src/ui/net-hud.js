@@ -18,6 +18,8 @@ const CSS = `
   .net-notice { order: 2; width: max-content; max-width: min(540px, 100%); padding: 9px 16px; white-space: normal;
     border-radius: var(--glass-radius-small); font-size: 13.5px; text-align: center; line-height: 1.45; }
   .net-notice::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
+  .net-pill, .net-button { white-space: nowrap; }
+  @media (max-width: 560px) { .net-row { flex-wrap: wrap; justify-content: flex-end; max-width: 250px; } }
   @media (prefers-reduced-motion: reduce) { .net-pill i { animation: none !important; } }
 `;
 
@@ -85,5 +87,6 @@ export function createNetHud({ hud, onRetry, onNewAppearance }) {
     get text() { return pill.textContent; },
     get noticeText() { return notice.hidden ? '' : notice.textContent; },
     newAppearanceButton: look, pill,
+    row, // (the chat's buttons go here too)
   };
 }

@@ -29,6 +29,9 @@ import { chooseInterest, createGrid, due } from './interest.mjs';
 import { createMoveGuard } from './movement.mjs';
 import { createIdentity, randomSeed } from './identity.mjs';
 import { createVisitors } from './visitors.mjs';
+import { createChat } from './chat.mjs';
+import { hasSlur } from './name-filter.mjs';
+import { NET } from '../src/net/settings.js';
 import { BOUNDS } from '../src/projection.js';
 import { indoorsAt } from '../src/interiors/doorways.js';
 
@@ -77,6 +80,11 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     link.conn.close(code, reason);
     finish(link);
   }
+
+  const chat = createChat({
+    settings: config.chat, dir: config.dataDir, now, wallNow, log,
+    send: (player, message) => { if (player.link) send(player.link, message); }, players: () => players.values(),
+  });
 
   // ---------- refusing ----------
   // A refused message counts against the connection; too many in a while and it is closed
@@ -138,6 +146,8 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       case 'ask': return askStudent(player, msg);
       case 'map': return watchMap(player, msg.on);
       case 'in': player.indoors = msg.b; player.heardIn = 0; return tellWentIn(player);
+      case 'say': return chat.say(player, msg.x);
+      case 'block': return block(player, msg.w, msg.on);
       case 'ping': return send(link, { t: 'pong', c: msg.c, s: wallNow() });
       case 'bye': close(link, 1000, 'bye'); return;
       case 'hello': strike(link, 'invalid', 'Already introduced.'); return;
@@ -189,7 +199,8 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       else assigned = assignPlayerAppearance(msg.ap, { taken: (sig) => signatures.has(sig) && signatures.get(sig) !== guest, newSeed });
       signatures.set(assigned.signature, guest);
       player = {
-        nid: session?.nid ?? nextNid++, guest, link: null,
+        nid: session?.nid ?? nextNid++, guest, pid: identity.publicId(guest), link: null,
+        blocked: new Set(), // pids of the players this one has blocked (their browser keeps the list and sends it after joining)
         name: null, ap: assigned.ap, signature: assigned.signature, rev: session?.rev ?? 1, why: assigned.why,
         spawned: false, state: null, seq: 0, stateAt: at, memory: null,
         scooter: null, kseq: 0, scooterAt: at,
@@ -210,7 +221,10 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.watching = false; player.mapSent = null; // a new connection asks again for the starting map's players (map)
     player.indoors = null; // (a browser indoors says so again)
     player.students.clear(); // a new connection knows no students yet: everyone near is sent afresh
-    player.name = cleanName(msg.name, config.limits.nameLength) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
+    player.blocked.clear(); // (sent again by the browser)
+    const asked = cleanName(msg.name, config.limits.nameLength), badName = !!asked && (hasSlur(asked) || hasSlur(msg.name.slice(0, 200))); // (as asked too: cleaning drops signs that may stand for letters)
+    if (badName) { log(`p${player.nid} asked for a name that is not allowed`); player.name = null; }
+    player.name = (badName ? null : asked) ?? player.name ?? `Guest ${String(1000 + (player.nid * 7919) % 9000)}`;
     player.lastQ = -1;
 
     // Carrying on mid-play (a reconnect): from where the browser says, if believable from where the server last had them
@@ -223,6 +237,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       clock: clock(), capacity: config.capacity, online: players.size, resumed: player.spawned,
       ...(player.spawned ? { state: player.state, sc: player.scooter } : {}),
       cfg: { sendRate: config.sendRate ?? 15, heartbeat: config.heartbeat, tickRate: config.tickRate },
+      chat: chat.state, ...(chat.keeps ? { chatKept: true } : {}), ...(badName ? { badName } : {}),
       npc: students ? students.count : 0, // the server runs the campus students: the browser only draws them
     });
     if (correction) correct(player, correction);
@@ -401,21 +416,22 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
   // Everyone put down on campus, as dots: [[nid, x, z]] in whole meters, as one JSON text. Those still choosing,
   // disconnected (kept for a reconnect), or campus students are not players here; a watcher is never put down, so
   // it is never in its own list
-  function mapText() {
+  function mapText(blocked = null) {
     const list = [];
-    for (const p of players.values()) if (p.spawned && p.state) list.push(`[${p.nid},${Math.round(p.state.x)},${Math.round(p.state.z)}]`);
+    for (const p of players.values()) if (p.spawned && p.state && !blocked?.has(p.pid)) list.push(`[${p.nid},${Math.round(p.state.x)},${Math.round(p.state.z)}]`);
     return `{"t":"pm","p":[${list.join(',')}]}`;
   }
   // A browser opening (on) or closing its starting map: the players at once, then from sweep() while they change
   function watchMap(player, on) {
     player.watching = on && !player.spawned;
     player.mapSent = null;
-    if (player.watching) { player.mapSent = mapText(); send(player.link, player.mapSent); } // the first never skipped
+    if (player.watching) { player.mapSent = mapText(player.blocked); send(player.link, player.mapSent); } // the first never skipped
   }
   function sendMapPlayers() {
     let text = null;
     for (const p of players.values()) {
       if (!p.watching) continue;
+      if (p.blocked.size) { const own = mapText(p.blocked); if (own !== p.mapSent) { p.mapSent = own; send(p.link, own, true); } continue; }
       text ??= mapText(); // made once a second, and only while someone is choosing where to begin
       if (text !== p.mapSent) { p.mapSent = text; send(p.link, text, true); }
     }
@@ -436,6 +452,14 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     player.lastAsk = at;
     const answer = students.ask({ id: player.nid, x: player.state.x, y: player.state.y, z: player.state.z }, msg.s);
     send(player.link, answer.ok ? { t: 'said', s: msg.s, ok: true, text: answer.text, kind: answer.kind } : { t: 'said', s: msg.s, ok: false, why: answer.why });
+  }
+
+  // Players this one does not want to see: from now on their browser is told nothing of them (broadcast, chat and the
+  // starting map leave them out), so they disappear. The blocked players are not told.
+  function block(player, pids, on) {
+    for (const pid of pids) { if (!on) player.blocked.delete(pid); else if (pid !== player.pid && player.blocked.size < NET.blocks) player.blocked.add(pid); }
+    player.chosen = null; // who they see is worked out again at the next broadcast
+    if (player.watching) watchMap(player, true);
   }
 
   function newAppearance(player) {
@@ -486,7 +510,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
         grid.near(viewer.state.x, viewer.state.z, reach, (nid) => {
           if (nid === viewer.nid) return;
           const p = players.get(nid);
-          if (p?.spawned) others.push({ key: nid, x: p.state.x, z: p.state.z });
+          if (p?.spawned && !viewer.blocked.has(p.pid)) others.push({ key: nid, x: p.state.x, z: p.state.z });
         });
         viewer.chosen = chooseInterest(viewer.state, others, (key) => viewer.view.has(key), settings);
         let gone = null;
@@ -501,7 +525,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
         const seen = viewer.view.get(nid);
         if (!seen) {
           const known = viewer.known.get(nid) === p.rev;
-          (added ??= []).push({ n: nid, name: p.name, rev: p.rev, ...(known ? {} : { ap: p.ap }), s: encodeEntry(nid, p.state, (at - p.stateAt) * 1000), k: encodeScooter(nid, p.scooter) });
+          (added ??= []).push({ n: nid, p: p.pid, name: p.name, rev: p.rev, ...(known ? {} : { ap: p.ap }), s: encodeEntry(nid, p.state, (at - p.stateAt) * 1000), k: encodeScooter(nid, p.scooter) });
           viewer.known.set(nid, p.rev);
           viewer.view.set(nid, { seq: p.seq, kseq: p.kseq });
           continue;
@@ -549,9 +573,11 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       for (const p of players.values()) send(p.link, { t: 'count', online: players.size, capacity: config.capacity }, true);
     }
     sendMapPlayers();
+    chat.sweep();
   }
 
   function shutdown() {
+    chat.flush();
     for (const link of [...links]) { send(link, { t: 'err', code: 'shutdown', msg: 'The campus server is restarting.' }); close(link, CLOSE.shutdown, 'shutdown'); }
   }
 
@@ -560,6 +586,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
     // The campus students, once loaded (index.mjs); without them browsers run their own
     setStudents(next) { students = next; },
     get students() { return students; },
+    chat, // (the owner's switch and the saved chat: index.mjs)
     get online() { return players.size; },
     get everJoined() { return visitors.count; },
     // For the status page and the checks
@@ -570,6 +597,7 @@ export function createGame({ config, findSpawn = null, now = () => performance.n
       return {
         online: players.size, spawned: [...players.values()].filter((p) => p.spawned).length, connections: links.size, sessions: sessions.size, looks: signatures.size,
         ...Object.fromEntries(Object.entries(stats).filter(([key]) => key !== 'tickMs')),
+        chat: { state: chat.state, ...chat.stats },
         students: students ? students.info() : null,
         tick: { count: tick, mean: ticks.reduce((a, b) => a + b, 0) / (ticks.length || 1), p50: pick(0.5), p99: pick(0.99), max: ticks.at(-1) ?? 0 },
       };

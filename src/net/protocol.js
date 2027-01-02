@@ -18,15 +18,19 @@
 //   ping    { t, c }                  heartbeat; c: browser time (ms)
 //   ask     { t, s }                  ask campus student number s where they are going (they must be within reach)
 //   map     { t, on }                 on: 1 while the starting map is open (send me pm), 0 once it closes
+//   say     { t, x }                  a chat message, x: the id of a preset one (chat-messages.js; only to a server whose chat is on)
+//   block   { t, w: [pid], on }       on: 1 send me nothing more of these players (not even that they are there), 0 do again
 //   bye     { t }                     leaving (page closed)
 //
 // Server -> browser
-//   welcome { t, v, nid, token, name, ap, rev, why, clock, capacity, online, resumed, state?, sc?, npc }
+//   welcome { t, v, nid, token, name, ap, rev, why, clock, capacity, online, resumed, state?, sc?, npc, chat, chatKept?, badName? }
+//              chat: on, frozen or off. chatKept: messages are kept. badName: true when the name asked for was refused
 //              npc: how many campus students the server runs (0: none; the browser then runs its own)
 //   full    { t, capacity }           the campus is full (then closed with CLOSE.full)
 //   err     { t, code, msg }          a refused message, or why the connection is closing
 //   spawned { t, r, ok, x, y, z, h, why?, msg? }
-//   add     { t, p: [{ n, name, rev, ap?, s, k }] }   players now in range: ap only when not already known at this rev
+//   add     { t, p: [{ n, p, name, rev, ap?, s, k }] }   players now in range: p (pid) is the same on every visit, for
+//              muting and blocking, and says nothing about who they are; ap only when not already known at this rev
 //   rm      { t, n: [nid], why }      players out of range ('range') or gone ('left')
 //   u       { t, ts, p: [entry], k: [scooter] }       movement of players in range (only what changed)
 //   ap      { t, n, ap, rev, why }    an appearance changed (also sent to its owner)
@@ -37,6 +41,10 @@
 //   count   { t, online, capacity }
 //   nu      { t, ts, p: [student] }   campus students in range: new ones and those that changed (only what changed)
 //   nr      { t, s: [number] }        campus students out of range, or gone indoors
+//   say     { t, n, p, x, heard? }   a chat message: n and p who (nid, pid), x the id of a preset one; the sender gets it
+//              back too, with how many were sent it (server/chat.mjs)
+//   unsaid  { t, why, msg }           my chat message was not sent, and why
+//   chat    { t, state }              the owner changed chat for everyone: on, frozen (nobody can send) or off (gone)
 //   said    { t, s, text, kind }      a student's answer to ask (or ok: false when they could not be asked)
 //   pm      { t, p: [[nid, x, z]] }   for the starting map (only after map on, and only before being put down): every other
 //              player on campus, in whole meters; at once, then about once a second while it changes. Only players
@@ -119,6 +127,7 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const coordinate = (v) => finite(v) && Math.abs(v) < 1e5;
 const integer = (v, max = 2 ** 31) => Number.isInteger(v) && v >= 0 && v < max;
 const TOKEN = /^[A-Za-z0-9._-]{1,200}$/;
+const PID = /^[A-Za-z0-9_-]{12}$/;
 const OTHERS = ['n', 'nid', 'id', 'target', 'player', 'owner']; // a field naming a player: only ever the sender's own
 
 // A state (st, or hello's resume) with every number checked. -> the state, or null
@@ -180,6 +189,12 @@ export function parseClientMessage(text, maxBytes = NET.limits.maxMessageBytes) 
     case 'in': // the building the player is in (its record id), or null
       if (m.b !== null && !(typeof m.b === 'string' && /^[\w/ .-]{1,40}$/.test(m.b))) return { ok: false, error: 'invalid' };
       return { ok: true, msg: { ...out, t: 'in', b: m.b } };
+    case 'say':
+      if (typeof m.x !== 'string' || !/^[a-z0-9-]{1,24}$/.test(m.x)) return { ok: false, error: 'invalid' };
+      return { ok: true, msg: { ...out, t: 'say', x: m.x } };
+    case 'block':
+      if (!Array.isArray(m.w) || !m.w.length || m.w.length > 100 || !m.w.every((p) => typeof p === 'string' && PID.test(p)) || ![0, 1, true, false].includes(m.on)) return { ok: false, error: 'invalid' };
+      return { ok: true, msg: { ...out, t: 'block', w: m.w, on: m.on === 1 || m.on === true } };
     case 'bye': return { ok: true, msg: { ...out, t: 'bye' } };
     default: return { ok: false, error: 'unknown-type' };
   }

@@ -31,7 +31,7 @@ const KEYBOARD = `
   <p class="tip"><b>Tight space?</b> Scroll in until you are in first person. Scroll out to step back again.</p>
   <h3>Electric scooter</h3>${rows([[keys('B'), `Call it to you, then ${keys('E')} to get on`], [keys('R'), 'Change speed: Eco, Sport, Sports +']])}
   <h3>Drone</h3>${rows([[keys('Tab'), 'Take off, and land again'], [keys('E Q'), 'Up, down']])}
-  <h3>Any time</h3>${rows([[keys('M N'), 'Hide or resize the corner map'], [keys('Esc'), 'Help, settings and this pamphlet']])}`;
+  <h3>Any time</h3>${rows([[keys('/ P'), 'Online: chat, and players near you (mute or block)'], [keys('M N'), 'Hide or resize the corner map'], [keys('Esc'), 'Help, settings and this pamphlet']])}`;
 const TOUCH = `
   ${rows([['Left thumb', 'Walk'], ['Drag right', 'Look around'], [keys('Jump'), 'Jump'], [keys('Run'), 'Sprint until you tap it again'], [keys('Talk'), 'Open doors, talk to students, play']])}
   <p class="tip"><b>Tight space?</b> Spread two fingers on the right until you are in first person. Pinch to step back again.</p>

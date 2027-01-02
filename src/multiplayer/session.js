@@ -3,6 +3,7 @@
 //   net/identity.js          the guest kept in this browser (credential, name, appearance)
 //   remote-avatars.js        other players, drawn
 //   local-character.js       this player's own figure, in the appearance the server gave
+//   chat.js                  chat bubbles and the message picker, and muting and blocking players
 //   ui/net-hud.js            the connection pill, "New appearance", notices
 // and the campus clock (clock.js), which follows the server's time while online.
 // The campus students: while online the server runs them for everyone (so all
@@ -17,6 +18,7 @@ import { createNetClient } from '../net/client.js';
 import { createGuestStore } from '../net/identity.js';
 import { NET } from '../net/settings.js';
 import { createRemoteAvatars } from './remote-avatars.js';
+import { createChat } from './chat.js';
 import { createNetHud } from '../ui/net-hud.js';
 
 // The server's address: ?server=wss://… on the page, else VITE_MULTIPLAYER_URL at build time, else this site's
@@ -33,14 +35,16 @@ export const statusUrl = (url) => url.replace(/^ws(s?):/, 'http$1:').replace(/\/
 // clock: the campus clock. students: the campus students (campus-students.js).
 // character: createLocalCharacter(). localState(): this player's state for the network, or null while not on campus.
 // onWentIn({ b, p }): students who went into building b (server/students.mjs wentIn).
+// chat: { ownHead, canOpen, onOpen, onClose } (chat.js).
 // onCorrection(c): put the player where the server says ({ x, y, z, h, m, sc }). blocked(from, to): a wall between.
-export function createMultiplayer({ query, env, scene, camera, lighting, hud, clock, students, character, localState, onCorrection, onWentIn = () => {}, blocked }) {
+export function createMultiplayer({ query, env, scene, camera, lighting, hud, clock, students, character, localState, onCorrection, onWentIn = () => {}, blocked, chat: chatOptions }) {
   const url = serverUrl(query, env);
   const store = createGuestStore();
   const client = createNetClient({ url, store, resume: () => localState() });
   const remotes = createRemoteAvatars({ scene, lighting, camera, root: hud.root, blocked });
   const ui = createNetHud({ hud, onRetry: () => client.retry()?.catch(() => {}), onNewAppearance: () => client.newAppearance() });
   ui.setVisible(false);
+  const chat = createChat({ hud, camera, client, remotes, blocked, notify: ui.notify, buttons: ui.row, ...chatOptions });
   let welcome = null, receivedAt = 0, offsetUsed = null, joined = false;
   let indoors = null; // the building the player is in
   let mapPlayers = null; // watchPlayers(fn): the starting map's dots
@@ -100,7 +104,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
   window.addEventListener('pagehide', () => { if (joined) client.leave(); });
 
   return {
-    url, store, client, remotes, ui,
+    url, store, client, remotes, ui, chat,
     // Join with this display name. -> the welcome; rejects with .code 'full', 'unreachable', 'replaced', 'outdated'
     async join(name) {
       store.save({ name });
@@ -124,6 +128,7 @@ export function createMultiplayer({ query, env, scene, camera, lighting, hud, cl
       const state = localState();
       if (state) client.sendState(state);
       remotes.frame(dt, { serverNow: client.serverNow(), focus });
+      chat.frame(dt);
     },
     // Which building the player is in now (a record id), or null: told to the server when it changes
     setIndoors(b) { if (b === indoors) return; indoors = b; client.indoors(b); },

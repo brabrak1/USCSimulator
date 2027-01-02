@@ -41,12 +41,13 @@ const HELP_HTML = `
     </div>
   </div>
   <p class="both"><b>Minigames</b> &nbsp; Ride the scooter into students to start a streak &nbsp;·&nbsp; <b>E</b> by the band on Hahn Plaza to play &nbsp;·&nbsp; <b>E</b> at the arcade cabinet by Tommy Trojan to guard him &nbsp;·&nbsp; <b>E</b> at Traveler’s statue on Hahn Plaza to ride him (<b>Shift</b> gallop, <b>Space</b> jump, <b>E</b> let him go) &nbsp;·&nbsp; Five students in one streak and DPS gives chase</p>
-  <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>Esc</b> help and settings</p>
+  <p class="both"><b>Tab</b> walk / drone &nbsp;·&nbsp; <b>/</b> chat (online) &nbsp;·&nbsp; <b>P</b> players near you, to mute or block someone &nbsp;·&nbsp; <b>M</b> corner map on or off &nbsp;·&nbsp; <b>N</b> corner map larger or smaller &nbsp;·&nbsp; <b>Esc</b> help and settings</p>
   <p class="both clock-note">Campus time runs eight times as fast as real time. The clock stops while this help is open.</p>
   <p class="both touch-note"><b>Touch</b> left thumb to move, drag on the right to look around, pinch there to zoom (all the way in for first person); the buttons jump, ride, fly and change the view (they change with what you are doing). <b>?</b> opens this help.</p>
   <div class="settings">
     <h2>Settings</h2>
     <button type="button" class="sound-switch" role="switch" aria-checked="true"><span>Sound</span><i></i><b>On</b></button>
+    <button type="button" class="sound-switch chat-switch" role="switch" aria-checked="true" hidden><span>Chat</span><i></i><b>On</b></button>
     <div class="look-choice" role="radiogroup" aria-label="Lighting"><span>Lighting</span>${LOOKS.map((look) => `<button type="button" role="radio" aria-checked="false" data-look="${look.id}"><b>${look.name}</b><small>${look.note}</small></button>`).join('')}</div>
   </div>
   <button type="button" class="open-pamphlet">Open the orientation pamphlet</button>
@@ -128,7 +129,7 @@ const CSS = `
   [hidden] { display: none !important; }
 `;
 
-export function createHud({ onToggleMode, onPamphlet = () => {}, onHelpChange = () => {}, onSound = () => {}, onLook = () => {} }) {
+export function createHud({ onToggleMode, onPamphlet = () => {}, onHelpChange = () => {}, onSound = () => {}, onLook = () => {}, onChat = () => {} }) {
   installGlass();
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -210,6 +211,14 @@ export function createHud({ onToggleMode, onPamphlet = () => {}, onHelpChange = 
     setSound(yes);
     onSound(yes);
   });
+  // ...chat shown or not (only offered where the campus has chat)
+  const chatSwitch = help.querySelector('.chat-switch');
+  const setChat = (yes) => {
+    chatSwitch.hidden = yes === null;
+    chatSwitch.setAttribute('aria-checked', String(!!yes));
+    chatSwitch.querySelector('b').textContent = yes ? 'On' : 'Off';
+  };
+  chatSwitch.addEventListener('click', () => { chatSwitch.blur(); onChat(chatSwitch.getAttribute('aria-checked') !== 'true'); });
   // ...and how dramatic the light is
   const lookButtons = [...help.querySelectorAll('[data-look]')];
   const setLook = (id) => { for (const b of lookButtons) b.setAttribute('aria-checked', String(b.dataset.look === id)); };
@@ -253,6 +262,7 @@ export function createHud({ onToggleMode, onPamphlet = () => {}, onHelpChange = 
     },
     // The whole gameplay interface is hidden during the loading screen and intro
     setVisible(visible) { root.hidden = !visible; },
+    setChat, // what the Chat switch shows: true, false, or null for no switch
     setSound, // what the Sound switch shows
     setLook, // which Lighting choice is marked
     toggleHelp() { setHelp(help.hidden); },

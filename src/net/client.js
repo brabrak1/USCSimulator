@@ -15,6 +15,7 @@
 // Events (on(name, fn)): status, welcome, add, rm, u, ap, c, count, spawned, err,
 // and for the campus students the server runs: nu (updates), nr (out of range), said (an answer);
 // who: the students who went into the building the player is in;
+// say, unsaid, chat: chat between players (protocol.js);
 // pm: where everyone on campus is, for the starting map (only while watchMap(true))
 import { PROTOCOL_VERSION, CLOSE } from './protocol.js';
 import { NET } from './settings.js';
@@ -123,6 +124,7 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
       case 'nu': case 'nr': case 'said': emit(m.t, m); return;
       case 'pm': if (mapWanted) emit('pm', m); return;
       case 'who': emit('who', m); return;
+      case 'say': case 'unsaid': case 'chat': emit(m.t, m); return;
     }
   }
 
@@ -217,6 +219,10 @@ export function createNetClient({ url, store, resume = () => null, WebSocketImpl
     askStudent(n) { return send({ t: 'ask', s: n }); },
     // The building the player is in, or null (the server then tells who goes in there: who events)
     indoors(b) { return status === 'online' && send({ t: 'in', b }); },
+    // A chat message, by its id (chat-messages.js); the answer is a say event (sent) or unsaid (not, and why). -> false if not connected
+    say(id) { return status === 'online' && send({ t: 'say', x: id }); },
+    // Stop (or start again) hearing anything of these players (pids, at most 100)
+    block(pids, on) { return status === 'online' && send({ t: 'block', w: pids, on: on ? 1 : 0 }); },
     // For checks: the connection breaks as a network failure would (the client then reconnects by itself)
     simulateDrop() { if (ws) ws.close(4999, 'simulated drop'); },
     // Server time now, in milliseconds (the clock of the welcome and of every update), or null before the first pong

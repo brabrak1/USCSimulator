@@ -78,7 +78,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     return record;
   }
 
-  // Players coming into range: [{ n, name, rev, ap?, s, k }]
+  // Players coming into range: [{ n, p, name, rev, ap?, s, k }]
   function add(list, serverNow) {
     for (const info of list) {
       if (info.ap) remember(info.n, info.rev, info.ap);
@@ -97,7 +97,7 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
         if (kept) { cache.delete(info.n); if (kept.rev === record.rev) { p.figure = kept.figure; p.figure.group.visible = true; } else dropFigure(kept.figure); }
         players.set(info.n, p);
       }
-      p.name = info.name;
+      p.name = info.name; p.pid = info.p ?? null;
       const s = decodeEntry(info.s);
       p.track.push((serverNow - s.age) / 1000, s);
       setScooter(p, decodeScooter(info.k), true);
@@ -368,15 +368,20 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     }
   }
 
+  // Just above a player's head (or their drone)
+  function overHead(p, out) {
+    const s = p.pose;
+    const lift = isDroneMode(s.m) ? 0.45 : (s.m === MODE.ride ? SCOOTER.deck : s.m === MODE.horse ? HORSE.seat : 0) + 1.95 * (records.get(p.nid)?.look.scale ?? 1) + 0.18;
+    return out.set(s.x, s.y + lift, s.z);
+  }
+
   // ---------- name tags ----------
   function tagsUpdate(dt) {
     if (!names) return;
     let shown = 0;
     for (const p of ranked) {
       if (shown >= settings.names || p.dist > settings.nameRange) { hideTag(p); continue; }
-      const s = p.pose, record = records.get(p.nid);
-      const lift = isDroneMode(s.m) ? 0.45 : (s.m === MODE.ride ? SCOOTER.deck : s.m === MODE.horse ? HORSE.seat : 0) + 1.95 * (record?.look.scale ?? 1) + 0.18;
-      head.set(s.x, s.y + lift, s.z);
+      overHead(p, head);
       // Hidden behind walls (checked a few times a second), off screen, or too close to read past
       p.tagCheck -= dt;
       if (p.tagCheck <= 0) { p.tagCheck = 0.25; p.tagHidden = blocked(camera.position, head); }
@@ -411,6 +416,10 @@ export function createRemoteAvatars({ scene, lighting, camera, root = null, bloc
     // Where each other player stands (for not putting anyone down on top of them): fn(x, y, z, mode)
     forEach(fn) { for (const p of players.values()) fn(p.pose.x, p.pose.y, p.pose.z, p.pose.m); },
     someoneAt(x, z, radius) { for (const p of players.values()) if (!isDroneMode(p.pose.m) && Math.hypot(p.pose.x - x, p.pose.z - z) < radius) return true; return false; },
+    // Just above player nid's head, for their chat bubble; null when they are not in range
+    headOf(nid, out) { const p = players.get(nid); return p ? overHead(p, out) : null; },
+    // Everyone in range, nearest first: [{ pid, name, dist }]
+    people() { return [...players.values()].filter((p) => p.pid).sort((a, b) => a.dist - b.dist).map((p) => ({ pid: p.pid, name: p.name, dist: p.dist })); },
     get count() { return players.size; },
     // For checks: what is drawn
     info() {

@@ -112,6 +112,8 @@ Everyone who chooses **Explore campus** joins one shared public campus on one se
 - **The campus students are shared.** Online, the server runs the 400 campus students for everyone, so all players see the same students in the same places, doing the same things. Ask one where they are going and they stop and turn to you for everyone, and the answer comes from the server. If the connection is lost, your browser runs its own students again until it reconnects. Offline play is unchanged.
 - **What stays yours.** Your camera, menus and help.
 - **Time.** Online, the campus clock and day and night follow the server, so everyone has the same time. Opening help does not stop the clock online; offline it still does.
+- **Chat (/).** Where the campus has it switched on, send a preset message ("Hi!", "Follow me!", "Race you there!") to players within 25 m in the same building (or outdoors). **/** opens the messages: press its number, click or tap to send one; **Q** and **E** (shown at either end of the groups) or a click change group; **/** or **Esc** closes. It floats over your head in a bubble for a few seconds and then is gone from the screen. Nobody can type their own words.
+- **Mute and block (P).** The Players list shows who is near, nearest first, with the last thing each said. **Mute** hides what someone says. **Block** removes them from your campus completely: figure, name, scooter, drone, sounds, chat and map dot. Only you are affected, they are not told, it lasts over later visits in the same browser, and **Undo** is in the same list. It works with chat off too.
 - **Connection.** The pill at the top right says *Online · N on campus*, or that it is reconnecting. If the connection drops you keep playing and it reconnects by itself, as the same player in the same place. Reloading the page brings you back to the starting map as the same player, never as a second copy. A full campus says so, with **Try again** and **Play offline**.
 
 ### Running it on your computer
@@ -137,6 +139,24 @@ Open http://localhost:5173 in two different browsers (or one normal and one priv
 - **The campus students** (`server/students.mjs`) are the game's own students (`src/npc/`, the same schedules, routes and seats), run once on the server on the shared clock, with full detail near any player. Each browser is told about the students outdoors within 200 m of its player (650 m from the drone), at most 160 of them, nearer ones more often (every 2, 5 or 10 updates within 45, 100 and 200 m). A student is sent only when something about them changed, so a seated student costs nothing until they get up. A student's look comes from their number, so only their place and what they are doing are sent. The browser draws them with the usual figures and moves them smoothly between updates (`src/multiplayer/remote-students.js`). Asking a student goes to the server, which checks that you are close enough.
 - **Smooth movement.** Other players are shown about a tenth of a second in the past and moved smoothly between updates, with that delay adapting to the connection. They are not predicted ahead, so they stop exactly where they stopped.
 
+### Chat and moderation
+
+Chat is **off** unless the server is started with `MP_CHAT=1`. To try it on your computer: `MP_CHAT=1 npm run dev`.
+
+**Only preset messages.** They are all in `src/net/chat-messages.js`; edit that list to add or change one (at most 9 in a group). A browser sends only a message's id, the server refuses anything that is not on the list, and the other browsers look the words up themselves, so even a changed browser cannot put its own words on someone's screen. One message every 2 seconds.
+
+**Names are the only words players write.** They go through a word filter (`server/name-filter.mjs`), whether chat is on or not: slurs, including ones disguised with dots, spaces, digits, stretched or look-alike letters. A refused name becomes `Guest 1234`. The filter knows words, not meaning, so a nasty name in ordinary words can get through; players can block whoever has it.
+
+**Chat is kept.** With a `DATA` folder (on Fly.io, the volume), every message is saved in `chat-log/`, one file a day, and survives restarts and deploys: the time, the player's name and public id, the message, and how many were sent it. No addresses. The message picker tells players so. Only past 500 MB in all (millions of messages) are the oldest days deleted. Without a `DATA` folder, as in `npm run dev`, nothing is kept; add `DATA=some-folder` to keep it.
+
+**Freeze or nuke it.** Set `MP_ADMIN_KEY` (at least 32 characters: `fly secrets set MP_ADMIN_KEY=$(openssl rand -hex 32)`, after noting the key down), then open `/mp/admin` on the site, on a phone too, and enter the key once. Three buttons, which work at once for everyone and last over restarts:
+
+- **Freeze**: nobody can send anything.
+- **Nuke**: chat vanishes from every screen, bubbles and button included. The saved chat is not deleted.
+- **Chat on**: back to normal.
+
+The same page shows the saved chat, day by day.
+
 ### Settings
 
 The server reads environment variables (all optional; full list at the top of `server/config.mjs`):
@@ -147,6 +167,8 @@ The server reads environment variables (all optional; full list at the top of `s
 | `MP_CAPACITY` | 100 | Players at once |
 | `MP_NPC` | 400 | Campus students the server runs for everyone (up to 600). `0`: none, and each browser runs its own as before |
 | `MP_SECRET` | random per start | Signs guest credentials (at least 32 characters). Set it in production so reconnecting works across restarts. Never put it in a file in the repository |
+| `MP_CHAT` | 0 | `1`: preset messages between players near each other (see Chat and moderation) |
+| `MP_ADMIN_KEY` | none | Opens the owner's page, `/mp/admin`: freeze or nuke chat, read the saved chat (at least 32 characters). A secret |
 | `MP_ALLOWED_ORIGINS` | see below | Web addresses whose pages may connect, comma-separated. Unset: any localhost page in development, and only the server's own address in production |
 | `MP_STATIC_DIR` | none | Also serve the built site from this folder (for example `dist`), so one process does everything |
 | `MP_WORLD` | auto | `grid` (the spawn grid only, for small servers), `full` (build the campus world), `auto` (grid if present), `0` (neither) |
@@ -188,6 +210,8 @@ Keep it at **exactly one machine**: the campus lives in one process, so two mach
 | `npm run server` | Starts the campus server |
 | `npm run spawn-grid` | Rebuilds the server's spawn grid and checks it against the game's own spawn finder |
 | `npm run check-multiplayer` | Server and connection checks without a browser (part of `npm run check`) |
+| `npm run check-chat` | That only preset messages can be sent, who gets them, blocking, freeze and nuke, the log, the name filter (part of `npm run check`) |
+| `node scripts/check-browser-chat.mjs` | Chat, muting and blocking in two real browsers (how to start it is at the top of the file) |
 | `npm run check-browser-multiplayer` | Several real browsers on one campus: seeing each other, looks, reloading, reconnecting, new appearance, a late joiner, walking to flying, leaving, the shared clock, a full campus. Needs the server and `npm run dev` running and Playwright, as `check-browser` |
 | `npm run check-browser-recovery` | The real game recovering from a server correction with one correction and no kick: a server restart while flying with a scooter parked, taking off or landing while the connection is down, a drone told it has no scooter, and a correction while riding (or parked) in a Coliseum tunnel. Runs its own campus server; needs `npm run dev` running and Playwright, as `check-browser` |
 | `npm run check-browser-controls` | The controls in the real game: on a desktop, keys and mouse behave as they always have (walking, sprinting, jumping, mouse look, the camera, the scooter, the drone, M / N / Esc) with no touch overlay; on a phone, the joystick and looking at once, each mode's buttons, cancelled touches, help opening over a held thumb, losing focus; and keys and touch together (letting go of one never lets go of the other). Needs `npm run dev` running and Playwright, as `check-browser` |
@@ -204,7 +228,7 @@ Measured on an Apple M5 MacBook Pro (Node 24, the server started as in the Docke
 - **First visit download**: 13.6 MB of site files are sent as 3.2 MB.
 
 **Limitations and next steps.**
-- **Not checked by the server.** Walls (see above) and the content of names beyond length and allowed characters. There are no reporting or moderation tools.
+- **Not checked by the server.** Walls (see above) and the content of names beyond length, allowed characters and the word filter.
 - **One process, one region.** The campus does not survive a server restart, apart from saved names and looks. Players reconnect by themselves after a restart, and are put back at the starting map if the server has no record of them.
 - **Simulated load, local machine.** The load test uses simulated players on the same machine as the server, so real network delay, real browsers on slow computers, and a real 512 MB Fly machine still need testing.
 - **Next steps:** test the deployed server with the load test and a few real players, add server-side wall checks if cheating becomes a problem, and add markers for players on the corner map.

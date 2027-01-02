@@ -38,6 +38,15 @@ export const NET = {
     strikeWindow: 60,
   },
 
+  // Preset chat messages between players near each other (chat-messages.js, server/chat.mjs). Off unless the server is
+  // started with MP_CHAT=1
+  chat: {
+    range: 25, // meters a message carries
+    every: 2, // seconds between one player's messages
+    logBytes: 500e6, // the chat log in all (millions of messages); past this the oldest days are deleted
+  },
+  blocks: 500, // players one player can have blocked
+
   // Plausible movement, checked by the server (server/movement.mjs). Speeds in m/s, with headroom over the
   // game's own limits (walk 3, run 8, scooter 30, Traveler 20, drone 24 level and 9 climbing) for network timing.
   movement: {

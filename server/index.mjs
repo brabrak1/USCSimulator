@@ -6,11 +6,13 @@
 import http from 'node:http';
 import https from 'node:https';
 import { readFileSync, createReadStream, statSync } from 'node:fs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { loadConfig, describe } from './config.mjs';
 import { createGame } from './game.mjs';
+import { OWNER_PAGE } from './owner-page.mjs';
 import { createVisitors } from './visitors.mjs';
 
 export async function startServer(env = process.env, { log = (line) => console.log(`[mp ${new Date().toISOString()}] ${line}`) } = {}) {
@@ -76,11 +78,33 @@ export async function startServer(env = process.env, { log = (line) => console.l
     response.writeHead(200, headers);
     createReadStream(file).pipe(response);
   }
+  // The owner's chat controls, for whoever holds MP_ADMIN_KEY (sent as "Authorization: Bearer <key>")
+  const digest = (text) => createHash('sha256').update(text).digest();
+  const isOwner = (request) => !!config.adminKey && timingSafeEqual(digest(request.headers.authorization ?? ''), digest(`Bearer ${config.adminKey}`));
+  function admin(request, response, what) {
+    if (!isOwner(request)) { response.writeHead(404).end(); return; } // as if there were nothing here
+    const now = () => ({ chat: game.chat.state, available: game.chat.available, online: game.online });
+    if (what === 'state' && request.method === 'GET') { json(request, response, 200, now()); return; }
+    if (what === 'chat-log' && request.method === 'GET') { json(request, response, 200, { days: game.chat.days() }); return; }
+    if (what.startsWith('chat-log/') && request.method === 'GET') {
+      const text = game.chat.day(what.slice(9));
+      if (text === null) response.writeHead(404).end(); else response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }).end(text);
+      return;
+    }
+    const next = { 'chat/on': 'on', 'chat/freeze': 'frozen', 'chat/nuke': 'off' }[what];
+    if (next && request.method === 'POST') { game.chat.setState(next); json(request, response, 200, now()); return; }
+    response.writeHead(404).end();
+  }
   const handler = (request, response) => {
     const url = request.url.split('?')[0];
     if (request.method === 'OPTIONS') { response.writeHead(204, { ...corsFor(request), 'Access-Control-Allow-Methods': 'GET' }).end(); return; }
     if (url === '/healthz') { response.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
     if (url === '/health' && request.method === 'GET') { json(request, response, 200, { ok: true, players: game.online, everJoined: game.everJoined }); return; }
+    if (url === `${config.path}/admin` && config.adminKey && request.method === 'GET') {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' }).end(OWNER_PAGE);
+      return;
+    }
+    if (url.startsWith(`${config.path}/admin/`)) { admin(request, response, url.slice(config.path.length + 7)); return; }
     if (url === `${config.path}/status`) { json(request, response, 200, game.status()); return; }
     if (url === `${config.path}/metrics`) {
       if (!config.metricsOpen && !loopback(request)) { response.writeHead(403).end(); return; }

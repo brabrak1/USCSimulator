@@ -20,6 +20,8 @@ export const KEYS = {
   scooterMode: ['KeyR'], // riding: Eco, Sport, Sports +
   toggleMode: ['Tab'],
   toggleView: ['KeyV'],
+  chat: ['Slash'], // online: the preset messages
+  players: ['KeyP'], // online: who is near, to mute or block someone
   help: ['Escape'],
   minimap: ['KeyM'], // show or hide the corner map
   minimapSize: ['KeyN'], // larger or smaller corner map

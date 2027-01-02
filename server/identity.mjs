@@ -25,6 +25,9 @@ export function createIdentity(secret = null) {
       const expected = Buffer.from(sign(parts[1])), given = Buffer.from(parts[2]);
       return expected.length === given.length && timingSafeEqual(expected, given) ? parts[1] : null;
     },
+    // What others may know a guest by: the same on every visit (while the secret stays the same), and nothing can be
+    // worked out from it, neither the guest id nor the credential
+    publicId: (guest) => createHmac('sha256', key).update(`public.${guest}`).digest('base64url').slice(0, 12),
     // A short, harmless label for the log (never the token)
     label: (guest) => `guest:${String(guest).slice(0, 6)}`,
   };
